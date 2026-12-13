@@ -81,8 +81,10 @@ jobs:
           --package conventional-changelog-conventionalcommits@9.3.1
           semantic-release
 
-  # To repeat a Deploy, re-run only this job: it reuses the build above and
-  # publishes nothing.
+  # To repeat a failed Deploy, re-run only this job, and only in the newest run
+  # that published a Release. It reuses the build above and publishes nothing.
+  # "Re-run all jobs" does not work: the release job finds nothing new to
+  # publish, so this job is skipped and the run still turns green.
   deploy:
     name: Deploy
     needs: release
