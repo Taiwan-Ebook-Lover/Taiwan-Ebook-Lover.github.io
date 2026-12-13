@@ -1,4 +1,10 @@
 module.exports = {
+  parserPreset: {
+    parserOpts: {
+      // commitlint's default pattern plus an optional `!` (breaking change) before the colon.
+      headerPattern: /^(\w*)(?:\((.*)\))?!?: (.*)$/,
+    },
+  },
   rules: {
     'type-enum': [
       2,
