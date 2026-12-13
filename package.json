@@ -1,6 +1,6 @@
 {
   "name": "ebook",
-  "version": "2.2.1",
+  "version": "0.0.0-semantically-released",
   "private": true,
   "dependencies": {
     "@fortawesome/fontawesome-svg-core": "^1.2.36",
@@ -82,7 +82,6 @@
     "husky": "^9.1.6",
     "less-plugin-npm-import": "^2.1.0",
     "postcss": "^8.3.6",
-    "semantic-release": "^23.0.8",
     "typescript": "~4.5.2",
     "vite": "^2.9.13",
     "vite-plugin-checker": "^0.3.4"

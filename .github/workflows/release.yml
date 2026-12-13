@@ -4,42 +4,110 @@ on:
   push:
     branches: main
 
+permissions: {}
+
+# One run at a time. A waiting run may be replaced by a newer one, which then
+# releases the commits of both.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
-  main:
-    name: Release and deploy
+  release:
+    name: Release
     runs-on: ubuntu-latest
     permissions:
-      contents: write
-      issues: write
-      pull-requests: write
+      contents: write # push the tag and create the GitHub Release
+      issues: write # comment on released issues
+      pull-requests: write # comment on released pull requests
+    outputs:
+      version: ${{ steps.release.outputs.version }}
     steps:
-      - name: Checkout 🛎️
-        uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v7
         with:
+          fetch-depth: 0
           persist-credentials: false
 
-      - name: Use Node.js (LTS) 🔨
-        uses: actions/setup-node@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
 
-      - name: Install dependencies 🔩
-        run: yarn
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
 
-      - name: Release new version 🔖
-        env:
-          GH_TOKEN: ${{ secrets.GH_TOKEN }}
-        run: npx semantic-release
+      # `vite build` does not fail on type errors. Library declarations are
+      # skipped because the installed @types/react versions conflict.
+      - name: Check types
+        run: yarn tsc --noEmit --skipLibCheck
 
-      - name: Build 📦️
+      - name: Build
         run: yarn build
         env:
           VITE_API_BASE_URL: ${{ secrets.VITE_API_BASE_URL }}
           VITE_GTAG_ID: ${{ secrets.VITE_GTAG_ID }}
           VITE_LOG_ROCKET_ID: ${{ secrets.VITE_LOG_ROCKET_ID }}
 
-      - name: Deploy 🚀
-        uses: JamesIves/github-pages-deploy-action@4.1.7
+      # Uploaded before the Release is created, so that every Release has a
+      # build to deploy. The site needs `.nojekyll` and `.well-known`.
+      - name: Upload build
+        uses: actions/upload-artifact@v7
+        with:
+          name: build
+          path: build
+          include-hidden-files: true
+          if-no-files-found: error
+          overwrite: true # a full re-run uploads the same name again
+
+      # semantic-release needs a newer Node than the build does.
+      - name: Setup Node.js for semantic-release
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      # Sets the `version` output only when a new Release was published.
+      - name: Release
+        id: release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: >-
+          npx --yes
+          --package semantic-release@25.0.9
+          --package @semantic-release/commit-analyzer@13.0.1
+          --package @semantic-release/release-notes-generator@14.1.1
+          --package @semantic-release/github@12.0.11
+          --package @semantic-release/exec@7.1.0
+          --package conventional-changelog-conventionalcommits@9.3.1
+          semantic-release
+
+  # To repeat a failed Deploy, re-run only this job, and only in the newest run
+  # that published a Release. It reuses the build above and publishes nothing.
+  # "Re-run all jobs" does not work: the release job finds nothing new to
+  # publish, so this job is skipped and the run still turns green.
+  deploy:
+    name: Deploy
+    needs: release
+    # `!cancelled()` lets a published Release go online even if a later step,
+    # such as commenting on its issues, made the release job fail.
+    if: ${{ !cancelled() && needs.release.outputs.version != '' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # push to gh-pages
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Download build
+        uses: actions/download-artifact@v8
+        with:
+          name: build
+          path: build
+
+      - name: Deploy
+        uses: JamesIves/github-pages-deploy-action@fa24774553152dd7873cd16ebd8d959b010c5445 # v4.9.0
         with:
           branch: gh-pages
           folder: build
