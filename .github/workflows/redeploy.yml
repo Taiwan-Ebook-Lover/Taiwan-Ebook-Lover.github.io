@@ -1,0 +1,82 @@
+name: Redeploy
+
+# Builds and deploys the latest Release again. It never creates a Release.
+# To repeat it, start a new run. Re-running only the deploy job of an older run
+# skips the search for the latest Release, so it could deploy an older one.
+on: workflow_dispatch
+
+permissions: {}
+
+# Shared with the deploy job in release.yml. It covers the whole run, not only
+# the deploy job: otherwise a Release published during the build could go online
+# first and then be replaced by the older one built here.
+concurrency:
+  group: pages
+  queue: max
+
+jobs:
+  build:
+    name: Build latest Release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      # Unique per attempt, because deploy-pages fails when a run holds two
+      # artifacts with the same name.
+      artifact: github-pages-${{ github.run_attempt }}
+    steps:
+      - name: Find latest Release
+        id: latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag="$(gh release view --json tagName --jq .tagName)"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Redeploying $tag" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ steps.latest.outputs.tag }}
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
+
+      - name: Build
+        run: yarn build
+        env:
+          VITE_API_BASE_URL: ${{ secrets.VITE_API_BASE_URL }}
+          VITE_GTAG_ID: ${{ secrets.VITE_GTAG_ID }}
+          VITE_LOG_ROCKET_ID: ${{ secrets.VITE_LOG_ROCKET_ID }}
+
+      # The site needs the hidden `.well-known` folder.
+      - name: Upload build
+        uses: actions/upload-pages-artifact@v5
+        with:
+          name: github-pages-${{ github.run_attempt }}
+          path: build
+          include-hidden-files: true
+
+  deploy:
+    name: Deploy
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write # create the Pages deployment
+      id-token: write # prove to Pages which workflow is deploying
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v5
+        with:
+          artifact_name: ${{ needs.build.outputs.artifact }}

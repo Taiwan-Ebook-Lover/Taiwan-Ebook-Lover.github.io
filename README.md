@@ -4,12 +4,6 @@
   <a href="https://github.com/semantic-release/semantic-release">
     <img alt="semantic-release: angular" src="https://img.shields.io/badge/semantic--release-angular-e10079?logo=semantic-release">
   </a>
-  <a href="https://lgtm.com/projects/g/Taiwan-Ebook-Lover/Taiwan-Ebook-Lover.github.io/alerts/">
-    <img alt="Total alerts" src="https://img.shields.io/lgtm/alerts/g/Taiwan-Ebook-Lover/Taiwan-Ebook-Lover.github.io.svg?logo=lgtm&logoWidth=18"/>
-  </a>
-  <a href="https://lgtm.com/projects/g/Taiwan-Ebook-Lover/Taiwan-Ebook-Lover.github.io/context:javascript">
-    <img alt="Language grade: JavaScript" src="https://img.shields.io/lgtm/grade/javascript/g/Taiwan-Ebook-Lover/Taiwan-Ebook-Lover.github.io.svg?logo=lgtm&logoWidth=18"/>
-  </a>
   <br />
   <a href="https://sonarcloud.io/summary/new_code?id=Taiwan-Ebook-Lover_Taiwan-Ebook-Lover.github.io">
     <img alt="Lines of Code" src="https://sonarcloud.io/api/project_badges/measure?project=Taiwan-Ebook-Lover_Taiwan-Ebook-Lover.github.io&metric=ncloc"/>

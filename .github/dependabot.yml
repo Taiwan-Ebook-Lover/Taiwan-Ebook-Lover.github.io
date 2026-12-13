@@ -1,0 +1,23 @@
+version: 2
+
+# `include: scope` adds the dependency type after the prefix: `(deps)` or `(deps-dev)`.
+updates:
+  # Titles: `ci(deps): ...`
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: ci
+      include: scope
+
+  # Titles: `chore(deps): ...` or `chore(deps-dev): ...`. The release rules rely on them.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    # Security updates only: 0 turns off version updates and does not limit security updates.
+    open-pull-requests-limit: 0
+    commit-message:
+      prefix: chore
+      include: scope
