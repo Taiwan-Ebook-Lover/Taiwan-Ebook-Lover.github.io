@@ -2,7 +2,7 @@
 <h3 align="center">台灣電子書搜尋服務，一次搜齊 9 間台灣線上書店 🔍</h3>
 <p align="center">
   <a href="https://github.com/semantic-release/semantic-release">
-    <img alt="semantic-release: angular" src="https://img.shields.io/badge/semantic--release-angular-e10079?logo=semantic-release">
+    <img alt="semantic-release: conventionalcommits" src="https://img.shields.io/badge/semantic--release-conventionalcommits-e10079?logo=semantic-release">
   </a>
   <a href="https://lgtm.com/projects/g/Taiwan-Ebook-Lover/Taiwan-Ebook-Lover.github.io/alerts/">
     <img alt="Total alerts" src="https://img.shields.io/lgtm/alerts/g/Taiwan-Ebook-Lover/Taiwan-Ebook-Lover.github.io.svg?logo=lgtm&logoWidth=18"/>
