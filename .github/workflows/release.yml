@@ -22,6 +22,9 @@ jobs:
       pull-requests: write # comment on released pull requests
     outputs:
       version: ${{ steps.release.outputs.version }}
+      # Unique per attempt, because deploy-pages fails when a run holds two
+      # artifacts with the same name.
+      artifact: github-pages-${{ github.run_attempt }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -50,15 +53,13 @@ jobs:
           VITE_LOG_ROCKET_ID: ${{ secrets.VITE_LOG_ROCKET_ID }}
 
       # Uploaded before the Release is created, so that every Release has a
-      # build to deploy. The site needs `.nojekyll` and `.well-known`.
+      # build to deploy. The site needs the hidden `.well-known` folder.
       - name: Upload build
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-pages-artifact@v5
         with:
-          name: build
+          name: github-pages-${{ github.run_attempt }}
           path: build
           include-hidden-files: true
-          if-no-files-found: error
-          overwrite: true # a full re-run uploads the same name again
 
       # semantic-release needs a newer Node than the build does.
       - name: Setup Node.js for semantic-release
@@ -81,10 +82,10 @@ jobs:
           --package conventional-changelog-conventionalcommits@9.3.1
           semantic-release
 
-  # To repeat a failed Deploy, re-run only this job, and only in the newest run
-  # that published a Release. It reuses the build above and publishes nothing.
-  # "Re-run all jobs" does not work: the release job finds nothing new to
-  # publish, so this job is skipped and the run still turns green.
+  # To repeat a failed Deploy, run the Redeploy workflow. Do not re-run this job:
+  # in an older run it would put an older Release back online. "Re-run all jobs"
+  # does not work either: the release job finds nothing new to publish, so this
+  # job is skipped and the run still turns green.
   deploy:
     name: Deploy
     needs: release
@@ -92,22 +93,19 @@ jobs:
     # such as commenting on its issues, made the release job fail.
     if: ${{ !cancelled() && needs.release.outputs.version != '' }}
     runs-on: ubuntu-latest
+    # Shared with redeploy.yml, so that two deployments never overlap.
+    concurrency:
+      group: pages
+      queue: max
     permissions:
-      contents: write # push to gh-pages
+      pages: write # create the Pages deployment
+      id-token: write # prove to Pages which workflow is deploying
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
-      - name: Download build
-        uses: actions/download-artifact@v8
-        with:
-          name: build
-          path: build
-
       - name: Deploy
-        uses: JamesIves/github-pages-deploy-action@fa24774553152dd7873cd16ebd8d959b010c5445 # v4.9.0
+        id: deployment
+        uses: actions/deploy-pages@v5
         with:
-          branch: gh-pages
-          folder: build
+          artifact_name: ${{ needs.release.outputs.artifact }}
