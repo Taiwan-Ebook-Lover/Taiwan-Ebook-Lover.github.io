@@ -16,7 +16,6 @@ status: accepted
 ## Considered Options
 
 - **保留 styled-components，與 Tailwind 並存**：兩套樣式寫法會長期並存，決定全拔。
-- **shadcn/ui、自寫元件**：與 Radix UI 一起評估過，選 Radix UI。
 - **只跟系統切換深淺色（Tailwind 預設的 `prefers-color-scheme`）**：現在的網站有切換鈕，新版要維持同樣功能。
 - **每個元件直接寫 `bg-white dark:bg-zinc-900`**：換主題或調整透明度要改遍所有元件；語意色變數只要改一處。
 
