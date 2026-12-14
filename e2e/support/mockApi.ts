@@ -1,0 +1,118 @@
+export interface Bookstore {
+  id: string;
+  displayName: string;
+  website: string;
+  isOnline: boolean;
+  status: string;
+}
+
+export interface Book {
+  id: string;
+  title: string;
+  link: string;
+  price: number;
+  priceCurrency: string;
+  thumbnail: string;
+  about: string;
+  authors: string[];
+}
+
+export interface SearchResponse {
+  id: string;
+  keywords: string;
+  totalQuantity: number;
+  results: Array<{ bookstore: Bookstore; isOkay: boolean; status: string; books: Book[] }>;
+}
+
+export interface ReceivedSearch {
+  keyword: string;
+  bookstoreIds: string[];
+}
+
+const bookstore = (id: string, displayName: string, isOnline = true): Bookstore => ({
+  id,
+  displayName,
+  website: `https://${id}.example.com/`,
+  isOnline,
+  status: isOnline ? 'Active' : 'Inactive',
+});
+
+const book = (id: string, title: string, price: number): Book => ({
+  id,
+  title,
+  price,
+  priceCurrency: 'TWD',
+  link: `https://books.example.com/${id}`,
+  thumbnail: `https://books.example.com/${id}.jpg`,
+  about: `${title}的簡介`,
+  authors: ['測試作者'],
+});
+
+// The ids must be ones the site knows, because it keeps its own list of bookstore ids.
+export const readmoo = bookstore('readmoo', 'Readmoo 讀墨');
+export const kobo = bookstore('kobo', '樂天 kobo');
+export const pubu = bookstore('pubu', 'Pubu 電子商城');
+export const failing = bookstore('taaze', 'Taaze 讀冊生活');
+export const offline = bookstore('hyread', 'HyRead 電子書', false);
+
+export const bookstores = [readmoo, kobo, pubu, failing, offline];
+
+export const booksByStore: Record<string, Book[]> = {
+  [readmoo.id]: [book('r1', '測試書甲', 300), book('r2', '測試書乙', 1200)],
+  [kobo.id]: [book('k1', '測試書丙', 90), book('k2', '測試書丁', 450)],
+  [pubu.id]: [book('p1', '測試書戊', 200)],
+};
+
+/** Stands in for the search backend, with the same endpoints and response shapes. */
+export class MockApi {
+  readonly receivedSearches: ReceivedSearch[] = [];
+  isBookstoreListDown = false;
+  isSearchDown = false;
+
+  private readonly records = new Map<string, SearchResponse>();
+
+  /** Stores a finished search, so that a test can open it by its id. */
+  addRecord(keyword: string, bookstoreIds: string[] = []): SearchResponse {
+    const results = bookstores
+      .filter(({ id, isOnline }) => isOnline && (!bookstoreIds.length || bookstoreIds.includes(id)))
+      .map((store) => ({
+        bookstore: store,
+        isOkay: store !== failing,
+        status: store === failing ? 'Crawler failed.' : 'Crawler success.',
+        books: booksByStore[store.id] ?? [],
+      }));
+    const record = {
+      id: `e2eRecord${this.records.size + 1}`,
+      keywords: keyword,
+      totalQuantity: results.reduce((total, { books }) => total + books.length, 0),
+      results,
+    };
+    this.records.set(record.id, record);
+    return record;
+  }
+
+  respond(method: string, url: URL): { status: number; json: unknown } {
+    if (url.pathname.endsWith('/v1/bookstores')) {
+      return this.isBookstoreListDown
+        ? { status: 500, json: {} }
+        : { status: 200, json: bookstores };
+    }
+    if (method === 'GET') {
+      // The real backend answers an unknown id with 200 and an empty object.
+      const id = url.pathname.split('/').pop() ?? '';
+      return { status: 200, json: this.records.get(id) ?? {} };
+    }
+
+    const search = {
+      keyword: url.searchParams.get('q') ?? '',
+      // Accepts `bookstores[]=a&bookstores[]=b` as well as `bookstores=a&bookstores=b`.
+      bookstoreIds: [
+        ...url.searchParams.getAll('bookstores[]'),
+        ...url.searchParams.getAll('bookstores'),
+      ],
+    };
+    this.receivedSearches.push(search);
+    if (this.isSearchDown) return { status: 500, json: {} };
+    return { status: 201, json: this.addRecord(search.keyword, search.bookstoreIds) };
+  }
+}
