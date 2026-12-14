@@ -23,7 +23,7 @@ status: accepted
 
 - **自己用 web-vitals 搭 headless browser 量 LCP**：可行，但 Lighthouse CI 已包好多次量測、取中位數與報告。
 - **量測結果擋 CI 或部署**：不採用，只把結果寫進 PR。
-- **鍵盤、焦點、縮放列成發版前的手動清單**：專案沒有 QA，改寫成 Playwright 測試，只留沒辦法可靠自動化的 VoiceOver。
+- **鍵盤、焦點、縮放列成產生 Release 前的手動清單**：專案沒有 QA，改寫成 Playwright 測試，只留沒辦法可靠自動化的 VoiceOver。
 
 ## Consequences
 

@@ -21,7 +21,7 @@ status: accepted
 
 ## Consequences
 
-- 第一階段畫面與行為都不變，所以 E2E 可以先對線上舊版寫，作為重寫的驗收基準（見 ADR 0008）。
-- 合併回 main 的 commit 必須帶 `BREAKING CHANGE`，semantic-release 才會產生 major Release（見 ADR 0001 與 `release.config.js`）。
+- 第一階段畫面與行為都不變，所以 E2E 可以先對線上舊版寫，作為重寫的驗收基準（見 ADR 0008）。唯一的例外是深淺色切換：舊版沒有，是第一階段新增的功能（見 ADR 0004）。
+- 長期分支內至少要有一個 commit 帶 `BREAKING CHANGE`，semantic-release 才會產生 major Release（見 ADR 0001 與 `release.config.js`）。PR 以 merge commit 併入，預設的合併訊息不符合 commit 規範，不能靠它觸發。
 - 重寫期間 main 上的修正不會自動出現在長期分支，需要另外帶過去。
 - Liquid glass 不在第一階段範圍。它在手機上 `backdrop-filter` 的效能、文字對比度與無障礙仍待決定，第二階段實作時再量測並另寫 ADR。
