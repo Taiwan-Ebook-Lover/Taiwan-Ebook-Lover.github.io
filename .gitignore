@@ -79,3 +79,7 @@ typings/
 
 # Compiled
 public/*.css
+
+# Playwright
+/test-results
+/playwright-report
