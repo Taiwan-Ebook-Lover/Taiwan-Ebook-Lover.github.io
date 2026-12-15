@@ -2,16 +2,16 @@
 status: accepted
 ---
 
-# 品質門檻 LCP 2.5 秒與 WCAG AA，在 PR 量測並留言，不擋 CI 與部署
+# 品質門檻 LCP 3 秒與 WCAG AA，在 PR 量測並留言，不擋 CI 與部署
 
-現況沒有任何品質門檻。重寫後要求 LCP 在 2.5 秒內，無障礙符合 WCAG AA。
+現況沒有任何品質門檻。重寫後要求 LCP 在 3 秒內，無障礙符合 WCAG AA。
 
 **共同原則**：在 PR 量測，結果寫進 PR 留言；每次 push 重新量測並更新同一則留言。量測結果不擋 CI，也不擋部署。
 
 **LCP**：
 
 - PR 上用 Lighthouse CI 對 `vite preview` 的建置結果跑數次，取中位數，看這次改動有沒有讓 LCP 變差。
-- 線上真實使用者的 LCP 由 web-vitals 送進 Sentry 追蹤，2.5 秒的目標以這個為準。
+- 線上真實使用者的 LCP 由 web-vitals 送進 Sentry 追蹤，3 秒的目標以這個為準。
 
 **WCAG AA**，分三層：
 
