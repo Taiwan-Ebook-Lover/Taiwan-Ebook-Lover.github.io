@@ -23,14 +23,17 @@ test.beforeEach(async ({ page, api }) => {
       body: '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="420"/>',
     });
   });
-  // Only the shifts of covers count. The header has images of its own.
+  // The shifts of anything in the results count. A cover that moves the cards is not a source
+  // of the shift itself, because it has no size before it loads.
   await page.addInitScript(() => {
     type LayoutShift = PerformanceEntry & { sources: Array<{ node: Node | null }> };
     new PerformanceObserver((list) => {
-      const isOfCover = (list.getEntries() as LayoutShift[])
+      const isInResults = (list.getEntries() as LayoutShift[])
         .flatMap(({ sources }) => sources)
-        .some(({ node }) => node instanceof HTMLImageElement && /covers/.test(node.src));
-      if (isOfCover) document.documentElement.dataset.coverShifted = '';
+        .some(({ node }) =>
+          (node instanceof Element ? node : node?.parentElement)?.closest('[role=tabpanel]'),
+        );
+      if (isInResults) document.documentElement.dataset.resultsShifted = '';
     }).observe({ type: 'layout-shift' });
   });
   await page.goto(`/searches/${id}`);
@@ -53,7 +56,7 @@ test('書封捲到附近才載入，載入時版面不位移', async ({ page }) 
         requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 100)));
       }),
   );
-  expect(await page.locator('html').getAttribute('data-cover-shifted')).toBeNull();
+  expect(await page.locator('html').getAttribute('data-results-shifted')).toBeNull();
 
   await covers(page).last().scrollIntoViewIfNeeded();
   await expect.poll(() => covers(page).last().evaluate(isLoaded)).toBe(true);
