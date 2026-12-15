@@ -120,6 +120,62 @@ test.describe('在結果頁再次搜尋', () => {
     expect(api.receivedSearches).toEqual([{ keyword: '哈利波特', bookstoreIds: [] }]);
   });
 
+  for (const action of ['在搜尋框按 Enter', '在書店篩選按確認']) {
+    test(`沒有修改時${action}，留在原本的紀錄`, async ({ page, api }) => {
+      const { id } = api.addRecord('小王子', [readmoo.id, kobo.id]);
+      await page.goto(`/searches/${id}?order=priceDesc`);
+      await expect(bookTitles(page)).toHaveCount(4);
+      const historyLength = await page.evaluate(() => history.length);
+
+      if (action === '在搜尋框按 Enter') {
+        await keywordInput(page).press('Enter');
+      } else {
+        await page.getByRole('button', { name: '篩選書店' }).click();
+        // Undoing a change leaves nothing to search either.
+        await page.getByRole('checkbox', { name: kobo.displayName }).uncheck();
+        await page.getByRole('checkbox', { name: kobo.displayName }).check();
+        await confirmButton(page).click();
+        await expect(page.getByRole('dialog')).toBeHidden();
+      }
+
+      // A search that did start would be the first one the API receives.
+      await searchFor(page, '哈利波特');
+      await expectAddress(page, '/searches/e2eRecord2?order=priceDesc');
+      expect(api.receivedSearches.map(({ keyword }) => keyword)).toEqual(['哈利波特']);
+      expect(await page.evaluate(() => history.length)).toBe(historyLength + 1);
+    });
+  }
+
+  test('只有空白的關鍵字不搜尋', async ({ page, api }) => {
+    const { id } = api.addRecord('小王子');
+    await page.goto(`/searches/${id}`);
+    await expect(bookTitles(page)).toHaveCount(5);
+    await searchFor(page, '  ');
+    await searchFor(page, '哈利波特');
+
+    await expectAddress(page, '/searches/e2eRecord2');
+    expect(api.receivedSearches.map(({ keyword }) => keyword)).toEqual(['哈利波特']);
+  });
+
+  test('搜尋失敗後改排序不重新搜尋，按 Enter 才重試', async ({ page, api }) => {
+    const failed = page.getByText('oops！搜尋出了點問題，請稍後再試。');
+    api.isSearchDown = true;
+    await page.goto('/searches?q=123');
+    await expect(failed).toBeVisible();
+    const attempts = api.receivedSearches.length;
+
+    await changeOrder(page, '綜合排序', '價格由低至高');
+    await changeOrder(page, '價格由低至高', '價格由高至低');
+    await expectAddress(page, '/searches?q=123&order=priceDesc');
+    await expect(failed).toBeVisible();
+    expect(api.receivedSearches).toHaveLength(attempts);
+
+    api.isSearchDown = false;
+    await keywordInput(page).press('Enter');
+    await expectAddress(page, '/searches/e2eRecord1?order=priceDesc');
+    expect(api.receivedSearches).toHaveLength(attempts + 1);
+  });
+
   test('搜尋失敗後保留全部設定', async ({ page, api }) => {
     const { id } = api.addRecord('小王子', [kobo.id]);
     await page.goto(`/searches/${id}?order=priceDesc`);
@@ -207,7 +263,7 @@ test.describe('不合法的參數回到預設', () => {
     });
   }
 
-  for (const query of ['q=', 'q=a&q=b', 'bookstores=kobo&order=priceAsc']) {
+  for (const query of ['q=', 'q=%20%20', 'q=a&q=b', 'bookstores=kobo&order=priceAsc']) {
     test(`沒有可用的關鍵字時回首頁：/searches?${query}`, async ({ page }) => {
       await page.goto(`/searches?${query}`);
 
@@ -290,7 +346,7 @@ test('等待結果時改排序，不重複搜尋，結果用新的排序', async
 test.describe('手機的搜尋面板', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test('點面板外面關閉：有修改才重新搜尋', async ({ page, api }) => {
+  test('按確認或點面板外面關閉：有修改才重新搜尋', async ({ page, api }) => {
     const { id } = api.addRecord('小王子');
     await page.goto(`/searches/${id}`);
     const openPanel = page.getByRole('button', { name: '打開搜尋面板' });
@@ -302,6 +358,12 @@ test.describe('手機的搜尋面板', () => {
     await openPanel.click();
     await expect(keywordInput(page)).toHaveValue('小王子');
     await closePanel();
+    await expectAddress(page, `/searches/${id}`);
+    expect(api.receivedSearches).toEqual([]);
+
+    await openPanel.click();
+    await confirmButton(page).click();
+    await expect(page.getByRole('dialog')).toBeHidden();
     await expectAddress(page, `/searches/${id}`);
     expect(api.receivedSearches).toEqual([]);
 

@@ -8,7 +8,7 @@ export const useStartSearch = () => {
   const showToast = useToast();
 
   return ({ q, bookstores, order }: SearchSettings) => {
-    if (!q) return;
+    if (!q?.trim()) return;
     if (bookstores?.length === 0) return showToast('請選擇至少一家書店。');
     navigate({ to: '/searches', search: { q, bookstores, order } });
   };

@@ -60,9 +60,13 @@ const searchRoute = createRoute({
   path: '/',
   validateSearch: validateSearchSettings,
   loaderDeps: ({ search }) => search,
-  loader: async ({ deps: { q, bookstores, order } }) => {
+  loader: async ({ deps: { q, bookstores, order }, location }) => {
     if (!q) throw redirect({ to: '/', replace: true });
-    const searchId = await queryClient.fetchQuery(newSearchQuery({ keyword: q, bookstores }));
+    const query = newSearchQuery({ keyword: q, bookstores });
+    // The router runs the loader of a failed search again, but a new order is no reason to.
+    const failure = queryClient.getQueryState(query.queryKey)?.error;
+    if (failure && location.state.changesOnlyOrder) throw failure;
+    const searchId = await queryClient.fetchQuery(query);
     throw redirect({
       to: '/searches/$searchId',
       params: { searchId },
@@ -118,5 +122,9 @@ export const router = createRouter({
 declare module '@tanstack/react-router' {
   interface Register {
     router: typeof router;
+  }
+
+  interface HistoryState {
+    changesOnlyOrder?: boolean;
   }
 }

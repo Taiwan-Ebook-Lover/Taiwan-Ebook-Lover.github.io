@@ -22,18 +22,24 @@ const ResultsLayout = () => {
   const [keyword, setKeyword] = useDraft(current.q ?? '');
   const [bookstores, setBookstores] = useDraft(current.bookstores);
 
-  const search = () => startSearch({ q: keyword, bookstores, order });
-
   const searchIfEdited = () => {
     const isEdited =
       keyword !== (current.q ?? '') || String(bookstores) !== String(current.bookstores);
-    if (isEdited) search();
+    if (isEdited) startSearch({ q: keyword, bookstores, order });
+  };
+
+  // The results of an unchanged search are already here. Without a record, the search is
+  // still running or has failed, and then this tries it again.
+  const search = () => {
+    if (searchId) searchIfEdited();
+    else startSearch({ q: keyword, bookstores, order });
   };
 
   const changeOrder = (next: Order | undefined) =>
     navigate({
       to: '.',
       search: (previous) => ({ ...previous, order: next }),
+      state: { changesOnlyOrder: true },
       // The address of a running search is temporary, so it gets only one history entry.
       replace: !searchId,
     });
