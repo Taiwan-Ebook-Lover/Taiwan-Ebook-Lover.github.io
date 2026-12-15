@@ -16,17 +16,15 @@ const staticTags = async (request: APIRequestContext, path: string) => {
     html,
     meta,
     title: html.match(/<title>(.*?)<\/title>/)?.[1],
-    canonical: html.match(/<link rel="canonical" href="([^"]*)"/)?.[1],
   };
 };
 
 test.describe('不執行 JS 的爬蟲', () => {
   test('首頁有標題、說明、網址與分享預覽', async ({ request }) => {
-    const { title, canonical, meta } = await staticTags(request, '/');
+    const { html, title, meta } = await staticTags(request, '/');
 
     expect(title).toBe('台灣電子書搜尋');
-    expect(canonical).toBe(homeUrl);
-    expect(meta.description).toContain('電子書');
+    expect(meta.description).toBe('台灣電子書搜尋服務，一次搜齊各大台灣線上書店，輕鬆比價。');
     expect(meta).toMatchObject({
       'og:title': title,
       'og:description': meta.description,
@@ -38,6 +36,8 @@ test.describe('不執行 JS 的爬蟲', () => {
       'twitter:image': meta['og:image'],
     });
     expect(meta).not.toHaveProperty('robots');
+    // The results pages share this HTML, so a canonical link would contradict their noindex.
+    expect(html).not.toContain('rel="canonical"');
   });
 
   test('分享預覽圖由網站提供，尺寸與宣告相符', async ({ request }) => {
@@ -69,11 +69,11 @@ test.describe('不執行 JS 的爬蟲', () => {
 
   test('深層連結的 404 頁與首頁有相同的分享預覽', async ({ request }) => {
     const sharePreview = async (path: string) => {
-      const { title, canonical, meta } = await staticTags(request, path);
+      const { html, title, meta } = await staticTags(request, path);
       const tags = Object.entries(meta).filter(([name]) =>
         /^(description$|og:|twitter:)/.test(name),
       );
-      return { title, canonical, tags };
+      return { title, tags, hasCanonical: html.includes('rel="canonical"') };
     };
 
     expect(await sharePreview('/404.html')).toEqual(await sharePreview('/'));
