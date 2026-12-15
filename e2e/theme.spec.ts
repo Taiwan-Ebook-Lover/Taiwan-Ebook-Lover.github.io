@@ -3,8 +3,10 @@ import { expect, expectHomePage, test } from './support/test';
 
 /** Reads a pixel of the page background from a screenshot: what a visitor really sees. */
 const backgroundTone = async (page: Page) => {
-  const height = page.viewportSize()?.height ?? 0;
-  const screenshot = await page.screenshot({ clip: { x: 4, y: height - 4, width: 1, height: 1 } });
+  const viewport = page.viewportSize();
+  if (!viewport) throw new Error('The page has no fixed viewport.');
+  const clip = { x: 4, y: viewport.height - 4, width: 1, height: 1 };
+  const screenshot = await page.screenshot({ clip });
   const brightness = await page.evaluate(async (png) => {
     const image = new Image();
     image.src = `data:image/png;base64,${png}`;

@@ -277,6 +277,11 @@ test.describe('取樣', () => {
       }
       expect(sentry.replay).toBe('');
       expect(sentry.events).toEqual([]);
+
+      // A replay of every visit would be sent only after some seconds. This shows at once that
+      // the replay was waiting for an error.
+      await throwError(page, '造訪的最後');
+      await expect.poll(() => sentry.replayTypes).toEqual(['buffer']);
     });
   }
 });

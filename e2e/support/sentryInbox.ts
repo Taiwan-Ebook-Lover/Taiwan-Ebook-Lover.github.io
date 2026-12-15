@@ -93,6 +93,13 @@ export class SentryInbox {
       .join('\n');
   }
 
+  /** Why each replay was sent: `buffer` for an error, and `session` for a visit chosen at random. */
+  get replayTypes(): string[] {
+    return this.ofType('replay_event').map(
+      ({ payload }) => JSON.parse(payload.toString()).replay_type,
+    );
+  }
+
   get replayRequests(): NetworkRequest[] {
     return this.replay
       .split('\n')
