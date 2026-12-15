@@ -62,12 +62,6 @@ jobs:
           path: build
           include-hidden-files: true
 
-      # semantic-release needs a newer Node than the build does.
-      - name: Setup Node.js for semantic-release
-        uses: actions/setup-node@v7
-        with:
-          node-version: 24
-
       # Sets the `version` output only when a new Release was published.
       - name: Release
         id: release
