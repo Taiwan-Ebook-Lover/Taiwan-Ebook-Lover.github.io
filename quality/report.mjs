@@ -2,7 +2,9 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename } from 'node:path';
 
-const LCP_TARGET_MS = 2500;
+const LCP_TARGET_SECONDS = 2.5;
+// GitHub rejects a comment of more than 65,536 characters.
+const MAX_ELEMENTS_PER_REASON = 20;
 const lighthouseDir = 'quality-results/lighthouse';
 const axeDir = 'quality-results/axe';
 const { COMMIT_SHA, BASE_REF, RUN_URL } = process.env;
@@ -31,9 +33,9 @@ const lcpTable = () => {
     const measured = all.filter(Number.isFinite);
     const values = all.map((lcp) => (Number.isFinite(lcp) ? seconds(lcp) : '失敗')).join('、');
     if (!measured.length) return `| \`${path}\` | 失敗 | ⚠️ 沒有結果 | ${values} |`;
-    const result = median(measured);
-    const verdict = result <= LCP_TARGET_MS ? '✅ 以內' : '⚠️ 超過';
-    return `| \`${path}\` | **${seconds(result)} 秒** | ${verdict} | ${values} |`;
+    const result = seconds(median(measured));
+    const verdict = Number(result) <= LCP_TARGET_SECONDS ? '✅ 以內' : '⚠️ 超過';
+    return `| \`${path}\` | **${result} 秒** | ${verdict} | ${values} |`;
   });
   return ['| 頁面 | LCP 中位數 | 對照 2.5 秒 | 各次（秒） |', '|---|---|---|---|', ...rows].join(
     '\n',
@@ -67,12 +69,17 @@ const axeReport = () => {
   }
   const details = Object.entries(rules).flatMap(([id, { help, helpUrl, reasons }]) => [
     `- [\`${id}\`](${helpUrl})：\`${help}\``,
-    ...Object.entries(reasons).flatMap(([reason, selectors]) => [
-      `  - \`${reason}\``,
-      ...Object.entries(selectors).map(
+    ...Object.entries(reasons).flatMap(([reason, selectors]) => {
+      const places = Object.entries(selectors).map(
         ([selector, names]) => `    - \`${selector}\`（${names.join('、')}）`,
-      ),
-    ]),
+      );
+      const hidden = places.length - MAX_ELEMENTS_PER_REASON;
+      return [
+        `  - \`${reason}\``,
+        ...places.slice(0, MAX_ELEMENTS_PER_REASON),
+        ...(hidden > 0 ? [`    - 另外 ${hidden} 個元素`] : []),
+      ];
+    }),
   ]);
   return [
     '| 頁面狀態 | 違規規則數 | 規則 |',
