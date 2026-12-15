@@ -4,6 +4,10 @@ import * as Sentry from '@sentry/react';
 import { router } from '@/router';
 import type { BookstoreFailure, FetchCall } from './monitoring';
 
+// An empty VITE_API_BASE_URL means that the API has the same origin as the site.
+const apiUrl = new URL(`${import.meta.env.VITE_API_BASE_URL}/v1/`, window.location.origin).href;
+const escapedApiUrl = apiUrl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 Sentry.init({
   dsn: import.meta.env.VITE_SENTRY_DSN,
   environment: import.meta.env.MODE,
@@ -17,7 +21,8 @@ Sentry.init({
     Sentry.replayIntegration({
       // The site only shows public search results. Inputs and images keep their default mask.
       maskAllText: false,
-      networkDetailAllowUrls: [`${import.meta.env.VITE_API_BASE_URL}/v1/`],
+      // A string would also match in the middle of another address.
+      networkDetailAllowUrls: [new RegExp(`^${escapedApiUrl}`)],
     }),
   ],
   tracesSampleRate: 0.1,

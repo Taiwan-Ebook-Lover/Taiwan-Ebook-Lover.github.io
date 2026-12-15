@@ -93,6 +93,30 @@ test('搜尋完成時，失敗的書店送一次訊息，重新開啟紀錄不�
   expect(sentry.events.filter(({ message }) => message)).toHaveLength(1);
 });
 
+test('Replay 只收搜尋 API 的內容，不收其他網域', async ({ page, sentry }) => {
+  // The same path on another site, and an address that only mentions the API.
+  const otherUrls = [
+    'https://other.invalid/v1/bookstores',
+    `https://other.invalid/v1/bookstores?from=${VITE_API_BASE_URL}/v1/`,
+    `${VITE_API_BASE_URL}.other.invalid/v1/bookstores`,
+  ];
+  const apiUrl = `${VITE_API_BASE_URL}/v1/bookstores`;
+  await page.goto('/');
+  await sentryIsConnected(sentry);
+  await page.evaluate(
+    (urls) => Promise.all(urls.map(async (url) => (await fetch(url)).text())),
+    [...otherUrls, apiUrl],
+  );
+  await throwError(page, '測試錯誤');
+
+  const bodyOf = (url: string) =>
+    sentry.replayRequests.find(({ description }) => description === url)?.data.response?.body;
+  await expect.poll(() => bodyOf(apiUrl)).toEqual(expect.any(Array));
+  const recordedUrls = sentry.replayRequests.map(({ description }) => description);
+  expect(recordedUrls).toEqual(expect.arrayContaining(otherUrls));
+  expect(otherUrls.map(bodyOf)).toEqual([undefined, undefined, undefined]);
+});
+
 test('API 的資料讓結果頁出錯時，Replay 有那份資料', async ({ page, api, sentry }) => {
   const { id, results } = api.addRecord('小王子', [readmoo.id]);
   Object.assign(results[0], { books: null });
