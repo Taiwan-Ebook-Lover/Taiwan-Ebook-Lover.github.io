@@ -5,10 +5,14 @@ import { useParams } from '@tanstack/react-router';
 import { Tabs } from 'radix-ui';
 import { useState } from 'react';
 import { type SearchRecord, searchRecordQuery } from '@/api/searches';
+import { scrollToTop } from '@/lib/scroll';
 import BookCard from './BookCard';
 import BookstoreTabs from './BookstoreTabs';
 
 const allTab = 'all';
+
+/** About as many books as fit on the first screen. Their covers load at once. */
+const firstScreenBooks = 4;
 
 const Results = ({ results }: Pick<SearchRecord, 'results'>) => {
   const [currentTab, setCurrentTab] = useState(allTab);
@@ -19,7 +23,7 @@ const Results = ({ results }: Pick<SearchRecord, 'results'>) => {
 
   const changeTab = (tab: string) => {
     setCurrentTab(tab);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollToTop();
   };
 
   return (
@@ -40,6 +44,7 @@ const Results = ({ results }: Pick<SearchRecord, 'results'>) => {
                 key={`${index} ${book.link}`}
                 book={book}
                 bookstore={bookstore}
+                coverLoading={index < firstScreenBooks ? 'eager' : 'lazy'}
                 onSelectBookstore={changeTab}
               />
             ))}

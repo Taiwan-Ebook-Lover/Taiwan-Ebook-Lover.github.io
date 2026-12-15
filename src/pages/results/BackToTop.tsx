@@ -1,6 +1,7 @@
 import { faCircleChevronUp } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useSyncExternalStore } from 'react';
+import { scrollToTop } from '@/lib/scroll';
 
 const visibleFrom = 400;
 
@@ -17,7 +18,7 @@ const BackToTop = () => {
     <button
       type="button"
       aria-label="回到頁首"
-      onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+      onClick={scrollToTop}
       className="fixed right-[25px] bottom-[55px] z-10 flex cursor-pointer rounded-full bg-surface text-[2.5rem] text-primary xs:right-[65px] md:right-[105px]"
     >
       <FontAwesomeIcon icon={faCircleChevronUp} widthAuto />

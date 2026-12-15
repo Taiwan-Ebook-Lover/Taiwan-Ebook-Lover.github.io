@@ -5,6 +5,7 @@ import { bookstoreLogo } from '@/lib/bookstoreLogo';
 interface BookCardProps {
   book: Book;
   bookstore: Bookstore;
+  coverLoading: 'eager' | 'lazy';
   onSelectBookstore: (id: string) => void;
 }
 
@@ -18,14 +19,15 @@ const formatPrice = ({ price, priceCurrency }: Book) =>
         maximumFractionDigits: 0,
       }).format(price);
 
-const BookCard = ({ book, bookstore, onSelectBookstore }: BookCardProps) => (
+const BookCard = ({ book, bookstore, coverLoading, onSelectBookstore }: BookCardProps) => (
   <article className="relative mb-[2rem] grid h-[15rem] grid-cols-[8rem_minmax(0,1fr)] grid-rows-[1.5rem_2.55rem_1fr_3rem] gap-x-[2rem] gap-y-[0.5rem] leading-[1.5] xs:grid-cols-[10rem_minmax(0,1fr)] sm:grid-cols-[11rem_minmax(0,1fr)] md:grid-cols-[12rem_minmax(0,1fr)]">
     <div className="row-span-4 flex min-h-0 items-center justify-center">
+      {/* An outline, because a border would show as a dot that shifts when the cover loads. */}
       <img
         src={book.thumbnail}
         alt=""
-        loading="lazy"
-        className="max-h-full max-w-full rounded-[0.5rem] border border-border-subtle object-contain"
+        loading={coverLoading}
+        className="max-h-full max-w-full rounded-[0.5rem] object-contain outline -outline-offset-1 outline-border-subtle"
       />
     </div>
     {/* Above the link of the title, which covers the whole card. */}
