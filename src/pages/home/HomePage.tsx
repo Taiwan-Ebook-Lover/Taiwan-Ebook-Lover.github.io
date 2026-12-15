@@ -1,6 +1,6 @@
-import { faTwitter } from '@fortawesome/free-brands-svg-icons';
+import { faTwitter } from '@fortawesome/free-brands-svg-icons/faTwitter';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { type BookstoreSelection, useBookstores } from '@/api/bookstores';
 import logo from '@/assets/images/logo/ebook-logo-bg.svg';
 import BookstoreFilter from '@/components/BookstoreFilter';
@@ -8,8 +8,8 @@ import GetApp from '@/components/GetApp';
 import KeywordForm from '@/components/KeywordForm';
 import OrderBySelect from '@/components/OrderBySelect';
 import ThemeSelect from '@/components/ThemeSelect';
+import { useToastOnError } from '@/hooks/useToastOnError';
 import type { Order } from '@/lib/searchParams';
-import { useToast } from '@/lib/toast';
 import { useStartSearch } from '@/lib/useStartSearch';
 import BookstoreSupport from './BookstoreSupport';
 import GitHubCorner from './GitHubCorner';
@@ -28,15 +28,12 @@ const TwitterLink = () => (
 
 const HomePage = () => {
   const startSearch = useStartSearch();
-  const showToast = useToast();
   const { isError } = useBookstores();
   const [keyword, setKeyword] = useState('');
   const [bookstores, setBookstores] = useState<BookstoreSelection>();
   const [order, setOrder] = useState<Order>();
 
-  useEffect(() => {
-    if (isError) showToast('暫時無法取得書店列表。');
-  }, [isError, showToast]);
+  useToastOnError(isError, '暫時無法取得書店列表。');
 
   return (
     <div className="flex min-h-dvh flex-col bg-page">

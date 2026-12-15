@@ -6,6 +6,7 @@ import {
   changeOrder,
   confirmButton,
   expect,
+  expectHomePage,
   expectResultsPage,
   keywordInput,
   searchFor,
@@ -37,6 +38,19 @@ const fixRandom = (page: Page, value: number) =>
   page.addInitScript((value) => {
     Math.random = () => value;
   }, value);
+
+/** Hides the page for a moment. The SDK then reports at once how many spans it has discarded. */
+const expectUnsampledSpans = async (page: Page, sentry: SentryInbox) => {
+  const setVisibility = (state: DocumentVisibilityState) =>
+    page.evaluate((state) => {
+      Object.defineProperty(document, 'visibilityState', { value: state, configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, state);
+  const reportedBefore = sentry.unsampledSpans;
+  await setVisibility('hidden');
+  await expect.poll(() => sentry.unsampledSpans).toBeGreaterThan(reportedBefore);
+  await setVisibility('visible');
+};
 
 test('出錯時送出錯誤與 Replay，Replay 有畫面文字與搜尋 API 的內容', async ({ page, sentry }) => {
   await page.goto('/');
@@ -248,6 +262,7 @@ test.describe('取樣', () => {
       const apiRequest = page.waitForRequest(/\/v1\/bookstores/);
       await page.goto(`/searches/${id}`);
       await sentryIsConnected(sentry);
+      if (!isTraced) await expectUnsampledSpans(page, sentry);
       await page.getByRole('banner').getByRole('img').first().click();
       // The site has its own origin, so an extra header would cost the API a preflight request.
       expect(await (await apiRequest).allHeaders()).not.toHaveProperty('sentry-trace');
@@ -256,12 +271,17 @@ test.describe('取樣', () => {
         await expect.poll(() => sentry.spanOperations).toContain('navigation');
         expect(sentry.spanOperations).toContain('pageload');
       } else {
-        // The SDK sends the spans of a page about two seconds after it has loaded.
-        await page.waitForTimeout(5000);
+        await expectHomePage(page);
+        await expectUnsampledSpans(page, sentry);
         expect(sentry.spanOperations).toEqual([]);
       }
       expect(sentry.replay).toBe('');
       expect(sentry.events).toEqual([]);
+
+      // A replay of every visit would be sent only after some seconds. This shows at once that
+      // the replay was waiting for an error.
+      await throwError(page, '造訪的最後');
+      await expect.poll(() => sentry.replayTypes).toEqual(['buffer']);
     });
   }
 });

@@ -74,6 +74,14 @@ export class SentryInbox {
       .map(({ attributes }) => attributes['sentry.op'].value);
   }
 
+  /** How many spans the SDK says it did not send, because the visit was not chosen for tracing. */
+  get unsampledSpans(): number {
+    return this.ofType('client_report')
+      .flatMap(({ payload }) => JSON.parse(payload.toString()).discarded_events)
+      .filter(({ reason, category }) => reason === 'sample_rate' && category === 'span')
+      .reduce((total, { quantity }) => total + quantity, 0);
+  }
+
   /** The recorded replay as JSON text: what was on the page, and what happened. */
   get replay(): string {
     return this.ofType('replay_recording')
@@ -83,6 +91,13 @@ export class SentryInbox {
         return (isCompressed ? inflateSync(recording) : recording).toString();
       })
       .join('\n');
+  }
+
+  /** Why each replay was sent: `buffer` for an error, and `session` for a visit chosen at random. */
+  get replayTypes(): string[] {
+    return this.ofType('replay_event').map(
+      ({ payload }) => JSON.parse(payload.toString()).replay_type,
+    );
   }
 
   get replayRequests(): NetworkRequest[] {

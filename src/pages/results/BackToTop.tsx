@@ -1,4 +1,4 @@
-import { faCircleChevronUp } from '@fortawesome/free-solid-svg-icons';
+import { faCircleChevronUp } from '@fortawesome/free-solid-svg-icons/faCircleChevronUp';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useSyncExternalStore } from 'react';
 import { scrollToTop } from '@/lib/scroll';

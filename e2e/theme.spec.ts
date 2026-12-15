@@ -3,13 +3,16 @@ import { expect, expectHomePage, test } from './support/test';
 
 /** Reads a pixel of the page background from a screenshot: what a visitor really sees. */
 const backgroundTone = async (page: Page) => {
-  const { height } = page.viewportSize()!;
-  const screenshot = await page.screenshot({ clip: { x: 4, y: height - 4, width: 1, height: 1 } });
+  const viewport = page.viewportSize();
+  if (!viewport) throw new Error('The page has no fixed viewport.');
+  const clip = { x: 4, y: viewport.height - 4, width: 1, height: 1 };
+  const screenshot = await page.screenshot({ clip });
   const brightness = await page.evaluate(async (png) => {
     const image = new Image();
     image.src = `data:image/png;base64,${png}`;
     await image.decode();
-    const context = document.createElement('canvas').getContext('2d')!;
+    const context = document.createElement('canvas').getContext('2d');
+    if (!context) throw new Error('The browser has no canvas.');
     context.drawImage(image, 0, 0);
     const [red, green, blue] = context.getImageData(0, 0, 1, 1).data;
     return (red + green + blue) / 3;
@@ -196,8 +199,10 @@ for (const tone of ['light', 'dark'] as const) {
       const boxes: Box[] = [];
       for (const item of items) {
         await expect(item).toBeInViewport({ ratio: 1 });
-        boxes.push((await item.boundingBox())!);
+        const box = await item.boundingBox();
+        if (box) boxes.push(box);
       }
+      expect(boxes).toHaveLength(items.length);
       boxes.forEach((box, index) =>
         boxes.slice(index + 1).forEach((other) => expect(overlaps(box, other)).toBe(false)),
       );
