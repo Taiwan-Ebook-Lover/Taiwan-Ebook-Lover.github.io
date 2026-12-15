@@ -102,3 +102,21 @@ test('書店列表讀取失敗時提示', async ({ page, api }) => {
 
   await expect(page.getByText('暫時無法取得書店列表。')).toBeVisible();
 });
+
+test('商店徽章載入時，旁邊的徽章不移動', async ({ page }) => {
+  let sendBadge = () => {};
+  const isAllowed = new Promise<void>((resolve) => (sendBadge = resolve));
+  await page.route('**/app-store-badge*', async (route) => {
+    await isAllowed;
+    await route.fallback();
+  });
+  await page.reload({ waitUntil: 'commit' });
+  const badge = (name: string) => page.getByRole('img', { name });
+  const isLoaded = (image: HTMLImageElement) => image.naturalWidth > 0;
+  await expect.poll(() => badge('Google Play Store').evaluate(isLoaded)).toBe(true);
+  const before = await badge('Google Play Store').boundingBox();
+
+  sendBadge();
+  await expect.poll(() => badge('App Store').evaluate(isLoaded)).toBe(true);
+  expect(await badge('Google Play Store').boundingBox()).toEqual(before);
+});
