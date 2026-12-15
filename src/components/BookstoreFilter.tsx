@@ -1,4 +1,4 @@
-import { faFilter } from '@fortawesome/free-solid-svg-icons';
+import { faFilter } from '@fortawesome/free-solid-svg-icons/faFilter';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import BookstoreOptions, { type BookstoreOptionsProps } from '@/components/BookstoreOptions';
 import Popover, { PopoverClose } from '@/components/Popover';

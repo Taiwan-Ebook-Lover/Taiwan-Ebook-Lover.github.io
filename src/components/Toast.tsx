@@ -1,4 +1,5 @@
-import { faCircleCheck, faCircleExclamation } from '@fortawesome/free-solid-svg-icons';
+import { faCircleCheck } from '@fortawesome/free-solid-svg-icons/faCircleCheck';
+import { faCircleExclamation } from '@fortawesome/free-solid-svg-icons/faCircleExclamation';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { type ReactNode, useCallback, useRef, useState } from 'react';
 import { ToastContext, type ToastKind } from '@/lib/toast';

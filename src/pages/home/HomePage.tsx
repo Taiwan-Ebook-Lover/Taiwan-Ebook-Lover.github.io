@@ -1,4 +1,4 @@
-import { faTwitter } from '@fortawesome/free-brands-svg-icons';
+import { faTwitter } from '@fortawesome/free-brands-svg-icons/faTwitter';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useState } from 'react';
 import { type BookstoreSelection, useBookstores } from '@/api/bookstores';

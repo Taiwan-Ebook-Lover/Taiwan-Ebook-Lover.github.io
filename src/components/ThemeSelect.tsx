@@ -1,4 +1,6 @@
-import { faCircleHalfStroke, faMoon, faSun } from '@fortawesome/free-solid-svg-icons';
+import { faCircleHalfStroke } from '@fortawesome/free-solid-svg-icons/faCircleHalfStroke';
+import { faMoon } from '@fortawesome/free-solid-svg-icons/faMoon';
+import { faSun } from '@fortawesome/free-solid-svg-icons/faSun';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { Select } from 'radix-ui';
 import { setThemePreference, useThemePreference } from '@/lib/theme';
