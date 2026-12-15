@@ -1,8 +1,7 @@
 import { faCircleHalfStroke, faMoon, faSun } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { Select } from 'radix-ui';
-import { useState } from 'react';
-import { getThemePreference, setThemePreference, type ThemePreference } from '@/lib/theme';
+import { setThemePreference, useThemePreference } from '@/lib/theme';
 
 const options = {
   system: { label: '跟隨系統', icon: faCircleHalfStroke },
@@ -10,19 +9,20 @@ const options = {
   dark: { label: '深色', icon: faMoon },
 };
 
-const ThemeSelect = () => {
-  const [preference, setPreference] = useState(getThemePreference);
+interface ThemeSelectProps {
+  triggerClassName?: string;
+}
 
-  const handleChange = (next: ThemePreference) => {
-    setThemePreference(next);
-    setPreference(next);
-  };
+const ThemeSelect = ({
+  triggerClassName = 'border-border hover:border-primary-hover data-[state=open]:border-primary-hover',
+}: ThemeSelectProps) => {
+  const preference = useThemePreference();
 
   return (
-    <Select.Root value={preference} onValueChange={handleChange}>
+    <Select.Root value={preference} onValueChange={setThemePreference}>
       <Select.Trigger
         aria-label="外觀"
-        className="flex size-[2.5rem] shrink-0 cursor-pointer items-center justify-center rounded-sm border border-border bg-surface text-lg text-text transition-colors hover:border-primary-hover data-[state=open]:border-primary-hover"
+        className={`flex size-[2.5rem] shrink-0 cursor-pointer items-center justify-center rounded-sm border bg-surface text-lg text-text transition-colors ${triggerClassName}`}
       >
         <FontAwesomeIcon icon={options[preference].icon} />
         <span className="sr-only">

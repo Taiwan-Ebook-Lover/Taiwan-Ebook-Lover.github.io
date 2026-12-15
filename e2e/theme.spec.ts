@@ -85,10 +85,11 @@ test.describe('系統設定是深色時，首次載入', () => {
   });
 
   test('深層連結轉址前的畫面也是深色', async ({ page, request }) => {
-    // Keep 404.html on the screen by removing the redirect that it starts.
-    const html = await (await request.get('/404.html')).text();
-    const body = html.replace('l.replace(', 'void (');
-    expect(body).not.toBe(html);
+    // Without the script that redirects, 404.html stays on the screen.
+    const original = await (await request.get('/404.html')).text();
+    const body = original.replace(/<script type="text\/javascript">.*?<\/script>/s, '');
+    expect(original).toContain('l.replace(');
+    expect(body).not.toContain('l.replace(');
     await page.route('**/searches?q=*', (route) =>
       route.fulfill({ status: 404, contentType: 'text/html', body }),
     );
@@ -96,6 +97,48 @@ test.describe('系統設定是深色時，首次載入', () => {
 
     expect(await backgroundTone(page)).toBe('dark');
   });
+});
+
+test('在另一個分頁改選，這個分頁跟著變', async ({ page, context }) => {
+  await page.goto('/');
+  await expectTone(page, 'light');
+
+  const otherTab = await context.newPage();
+  await otherTab.goto('/');
+  await chooseTheme(otherTab, '深色');
+
+  await expectTone(page, 'dark');
+  await expect(themeSelect(page)).toHaveText('深色');
+});
+
+test.describe('讀不到有效的選擇時，跟隨系統且不報錯', () => {
+  test.use({ colorScheme: 'dark' });
+
+  const cases = {
+    存了無效的值: () => localStorage.setItem('theme', 'purple'),
+    瀏覽器擋住儲存空間: () =>
+      Object.defineProperty(window, 'localStorage', {
+        get: () => {
+          throw new DOMException('Access is denied.', 'SecurityError');
+        },
+      }),
+  };
+
+  for (const [name, prepare] of Object.entries(cases)) {
+    test(name, async ({ page }) => {
+      const errors: Error[] = [];
+      page.on('pageerror', (error) => errors.push(error));
+      await page.addInitScript(prepare);
+      await page.goto('/');
+
+      await expect(themeSelect(page)).toHaveText('跟隨系統');
+      await expectTone(page, 'dark');
+
+      await chooseTheme(page, '淺色');
+      await expectTone(page, 'light');
+      expect(errors).toEqual([]);
+    });
+  }
 });
 
 test('改回跟隨系統', async ({ page }) => {

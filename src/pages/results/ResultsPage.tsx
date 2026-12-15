@@ -17,7 +17,7 @@ const ResultsPage = () => {
             台灣電子書搜尋
           </span>
         </Link>
-        <ThemeSelect />
+        <ThemeSelect triggerClassName="border-border-on-primary" />
       </header>
       <main className="mx-auto flex max-w-[1200px] px-[1rem] pt-[1.5rem]">
         <KeywordForm

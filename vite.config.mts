@@ -2,10 +2,14 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 import { defineConfig, loadEnv } from 'vite';
+import { applyTheme } from './src/lib/applyTheme.mts';
 
 export default defineConfig(({ mode }) => {
   // Ref: https://github.com/vitejs/vite/issues/3105#issuecomment-939703781
-  const env = loadEnv(mode, 'env');
+  const env: Record<string, string> = {
+    ...loadEnv(mode, 'env'),
+    THEME_SCRIPT: `(${applyTheme})()`,
+  };
   const htmlPlugin = () => ({
     name: 'html-transform',
     transformIndexHtml: (html: string) =>
@@ -16,6 +20,7 @@ export default defineConfig(({ mode }) => {
     plugins: [react(), tailwindcss(), htmlPlugin()],
     build: {
       outDir: 'build',
+      rolldownOptions: { input: ['index.html', '404.html'] },
     },
     resolve: {
       alias: {

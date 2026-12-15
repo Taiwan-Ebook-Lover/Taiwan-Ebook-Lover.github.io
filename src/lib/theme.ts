@@ -1,7 +1,9 @@
+import { useSyncExternalStore } from 'react';
+import { applyTheme } from '@/lib/applyTheme.mts';
+
 export type ThemePreference = 'system' | 'light' | 'dark';
 
 const storageKey = 'theme';
-const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
 
 const readSavedPreference = (): ThemePreference => {
   try {
@@ -13,25 +15,35 @@ const readSavedPreference = (): ThemePreference => {
 };
 
 let preference = readSavedPreference();
+const listeners = new Set<() => void>();
 
-// The inline scripts in index.html and public/404.html do the same before the first paint.
-const applyTheme = () => {
-  const isDark = preference === 'dark' || (preference === 'system' && systemDark.matches);
-  const theme = isDark ? 'dark' : 'light';
-  document.documentElement.dataset.theme = theme;
-  document.documentElement.style.colorScheme = theme;
+const changePreference = (next: ThemePreference) => {
+  preference = next;
+  applyTheme(preference);
+  listeners.forEach((listener) => listener());
 };
 
-systemDark.addEventListener('change', applyTheme);
+window
+  .matchMedia('(prefers-color-scheme: dark)')
+  .addEventListener('change', () => applyTheme(preference));
 
-export const getThemePreference = () => preference;
+// Another tab changed the choice. The key is null when that tab cleared the whole storage.
+window.addEventListener('storage', ({ key }) => {
+  if (key === storageKey || key === null) changePreference(readSavedPreference());
+});
 
 export const setThemePreference = (next: ThemePreference) => {
-  preference = next;
-  applyTheme();
+  changePreference(next);
   try {
     localStorage.setItem(storageKey, next);
   } catch {
     // The browser blocks storage, so the choice lasts until the page is closed.
   }
 };
+
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+};
+
+export const useThemePreference = () => useSyncExternalStore(subscribe, () => preference);

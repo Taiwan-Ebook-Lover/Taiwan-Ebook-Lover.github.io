@@ -1,6 +1,6 @@
 @import 'tailwindcss';
 
-/* index.html sets data-theme before the first paint, and src/lib/theme.ts keeps it current. */
+/* src/lib/applyTheme.mts sets data-theme. */
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
 /* Only the semantic colors below exist. The default palette is removed on purpose (ADR 0004). */
@@ -14,6 +14,7 @@
   --color-placeholder: #bfbfbf;
   --color-border: #d9d9d9;
   --color-border-subtle: #f0f0f0;
+  --color-border-on-primary: #434343;
   --color-primary: #05b39c;
   --color-primary-hover: #37c2b0;
   --color-primary-soft: #e6f7f5;
@@ -71,6 +72,7 @@
       --color-placeholder: #8c8c8c;
       --color-border: #737373;
       --color-border-subtle: #303030;
+      --color-border-on-primary: #141414;
       --color-primary: #13a893;
       --color-primary-soft: #12352f;
       --color-on-primary: #141414;
