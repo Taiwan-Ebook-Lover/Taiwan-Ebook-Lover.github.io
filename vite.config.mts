@@ -1,3 +1,4 @@
+import { sentryVitePlugin } from '@sentry/bundler-plugins/vite';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
@@ -22,7 +23,23 @@ export default defineConfig(({ mode }) => {
   });
 
   return {
-    plugins: [react(), tailwindcss(), htmlPlugin()],
+    plugins: [
+      react(),
+      tailwindcss(),
+      htmlPlugin(),
+      // Reads SENTRY_AUTH_TOKEN, SENTRY_ORG and SENTRY_PROJECT. With all three it uploads hidden
+      // source maps and never writes them to the output folder. Otherwise it creates none.
+      sentryVitePlugin({
+        disable: !env.VITE_SENTRY_DSN,
+        telemetry: false,
+        release: { name: env.VITE_SENTRY_RELEASE, inject: false, setCommits: false },
+        bundleSizeOptimizations: {
+          excludeDebugStatements: true,
+          excludeReplayIframe: true,
+          excludeReplayShadowDom: true,
+        },
+      }),
+    ],
     build: {
       outDir: 'build',
       rolldownOptions: { input: ['index.html', '404.html'] },

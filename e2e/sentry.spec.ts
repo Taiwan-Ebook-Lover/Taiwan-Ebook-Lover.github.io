@@ -1,0 +1,156 @@
+import type { Page } from '@playwright/test';
+import { failing, kobo, readmoo } from './support/mockApi';
+import type { SentryInbox } from './support/sentryInbox';
+import { bookTitles, expect, expectResultsPage, searchFor, test } from './support/test';
+
+const { VITE_API_BASE_URL, VITE_SENTRY_RELEASE } = process.env;
+
+test.skip(!process.env.VITE_SENTRY_DSN, 'Needs a build with VITE_SENTRY_DSN, see the README.');
+
+const sentryIsConnected = (sentry: SentryInbox) =>
+  expect.poll(() => sentry.isConnected, { message: 'The Sentry SDK has loaded' }).toBe(true);
+
+/** Throws in a script of the page, outside of any code that could catch it. */
+const throwError = (page: Page, message: string, source = `${new URL(page.url()).origin}/app.js`) =>
+  page.evaluate(
+    ([message, source]) => {
+      const error = new Error(message);
+      error.stack = `Error: ${message}\n    at run (${source}:1:1)`;
+      setTimeout(() => {
+        throw error;
+      });
+    },
+    [message, source],
+  );
+
+/** Makes every random choice of the SDK the same, such as whether to trace a visit. */
+const fixRandom = (page: Page, value: number) =>
+  page.addInitScript((value) => {
+    Math.random = () => value;
+  }, value);
+
+test('出錯時送出錯誤與 Replay，Replay 有畫面文字與搜尋 API 的內容', async ({ page, sentry }) => {
+  await page.goto('/');
+  await sentryIsConnected(sentry);
+  await searchFor(page, '小王子');
+  await expectResultsPage(page);
+  await expect(bookTitles(page)).toHaveCount(5);
+  await throwError(page, '測試錯誤');
+
+  await expect.poll(() => sentry.errorMessages).toEqual(['測試錯誤']);
+  const error = sentry.events.find(({ exception }) => exception);
+  expect(error).toMatchObject({ environment: 'production', release: VITE_SENTRY_RELEASE });
+
+  await expect.poll(() => sentry.replay).toContain('測試書甲的簡介');
+  const search = sentry.replayRequests.find(({ data }) => data.method === 'POST');
+  expect(search?.description).toBe(
+    `${VITE_API_BASE_URL}/v1/searches?q=${encodeURIComponent('小王子')}`,
+  );
+  expect(search?.data).toMatchObject({
+    statusCode: 201,
+    response: { body: { keywords: '小王子', results: expect.any(Array) } },
+  });
+  // Typed text and images keep the default mask of Sentry.
+  expect(sentry.replay).toContain('"value":"***"');
+  expect(sentry.replay).toContain('"rr_width"');
+  expect(sentry.replay).not.toContain('"src":"https://books.example.com');
+});
+
+test('SDK 載入前的錯誤與搜尋也會送出', async ({ page, api, sentry }) => {
+  const { id } = api.addRecord('小王子');
+  await page.goto(`/searches/${id}`);
+  await expect(bookTitles(page)).toHaveCount(5);
+  expect(sentry.isConnected).toBe(false);
+  await throwError(page, '很早的錯誤');
+
+  await expect.poll(() => sentry.errorMessages).toEqual(['很早的錯誤']);
+  await expect
+    .poll(() => sentry.replayRequests.find(({ description }) => description.endsWith(id))?.data)
+    .toMatchObject({ method: 'GET', statusCode: 200, response: { body: { id } } });
+});
+
+test('搜尋完成時，失敗的書店送一次訊息，重新開啟紀錄不再送', async ({ page, sentry }) => {
+  await page.goto('/');
+  await searchFor(page, '小王子');
+  await expectResultsPage(page);
+  const searchId = new URL(page.url()).pathname.split('/').pop();
+
+  await expect.poll(() => sentry.events).toHaveLength(1);
+  expect(sentry.events[0]).toMatchObject({
+    message: `Bookstore search failed: ${failing.displayName}`,
+    level: 'error',
+    fingerprint: ['bookstore-failure', failing.id],
+    tags: { bookstore: failing.displayName, 'bookstore.status': 'Crawler failed.' },
+    contexts: { 'Bookstore search': { searchId, bookstoreId: failing.id } },
+  });
+
+  // Neither another look at the same results nor opening them again is another search.
+  await page.getByRole('tab', { name: kobo.displayName }).click();
+  await page.reload();
+  await expect(bookTitles(page)).toHaveCount(5);
+  await throwError(page, '最後的錯誤');
+  await expect.poll(() => sentry.errorMessages).toEqual(['最後的錯誤']);
+  expect(sentry.events.filter(({ message }) => message)).toHaveLength(1);
+});
+
+test('API 的資料讓結果頁出錯時，Replay 有那份資料', async ({ page, api, sentry }) => {
+  const { id, results } = api.addRecord('小王子', [readmoo.id]);
+  Object.assign(results[0], { books: null });
+  await page.goto(`/searches/${id}`);
+  await expect(page.getByText('oops！搜尋出了點問題，請稍後再試。')).toBeVisible();
+
+  await expect.poll(() => sentry.errorMessages).toEqual([expect.stringContaining('null')]);
+  await expect
+    .poll(() => sentry.replayRequests.find(({ description }) => description.endsWith(id))?.data)
+    .toMatchObject({ response: { body: { results: [{ books: null }] } } });
+});
+
+test('搜尋 API 失敗時送出錯誤，找不到紀錄則不送', async ({ page, api, sentry }) => {
+  await page.goto('/searches/doesNotExist');
+  await expect(page.getByText('找不到該紀錄，請重新搜尋。')).toBeVisible();
+
+  api.isSearchDown = true;
+  await searchFor(page, '小王子');
+  await expect(page.getByText('oops！搜尋出了點問題，請稍後再試。')).toBeVisible();
+
+  await expect.poll(() => sentry.errorMessages).toEqual(['The search API answered 500.']);
+});
+
+test('不送瀏覽器外掛造成的錯誤', async ({ page, sentry }) => {
+  await page.goto('/');
+  await sentryIsConnected(sentry);
+  await throwError(page, '外掛的錯誤', 'chrome-extension://abcdefghijklmnop/content.js');
+  await throwError(page, 'Extension context invalidated.');
+  await throwError(page, '網站的錯誤');
+
+  await expect.poll(() => sentry.errorMessages).toEqual(['網站的錯誤']);
+});
+
+test.describe('取樣', () => {
+  for (const { name, random, isTraced } of [
+    { name: '抽中 10% 的造訪才送 tracing', random: 0.09, isTraced: true },
+    { name: '沒抽中的造訪不送 tracing', random: 0.11, isTraced: false },
+  ]) {
+    test(`${name}，沒有錯誤就沒有 Replay`, async ({ page, api, sentry }) => {
+      const { id } = api.addRecord('小王子', [readmoo.id]);
+      await fixRandom(page, random);
+      const apiRequest = page.waitForRequest(/\/v1\/bookstores/);
+      await page.goto(`/searches/${id}`);
+      await sentryIsConnected(sentry);
+      await page.getByRole('banner').getByRole('img').first().click();
+      // The site has its own origin, so an extra header would cost the API a preflight request.
+      expect(await (await apiRequest).allHeaders()).not.toHaveProperty('sentry-trace');
+
+      if (isTraced) {
+        await expect.poll(() => sentry.spanOperations).toContain('navigation');
+        expect(sentry.spanOperations).toContain('pageload');
+      } else {
+        // The SDK sends the spans of a page about two seconds after it has loaded.
+        await page.waitForTimeout(5000);
+        expect(sentry.spanOperations).toEqual([]);
+      }
+      expect(sentry.replay).toBe('');
+      expect(sentry.events).toEqual([]);
+    });
+  }
+});

@@ -1,5 +1,6 @@
 import { BrowserContext, expect, Locator, Page, test as base } from '@playwright/test';
 import { MockApi } from './mockApi';
+import { SentryInbox } from './sentryInbox';
 
 interface Options {
   /** Sends API requests to the real backend instead of the mock. */
@@ -8,16 +9,21 @@ interface Options {
 
 interface Fixtures {
   api: MockApi;
+  /** What the site sent to Sentry. It stays empty in a build without VITE_SENTRY_DSN. */
+  sentry: SentryInbox;
   /** Opens a page in a separate browser profile, like a person who received a link. */
   newVisitor: () => Promise<Page>;
 }
 
 const isApiRequest = (url: URL) => /\/v1\/(bookstores|searches)(\/|$)/.test(url.pathname);
 
+const isSentryRequest = (url: URL) => /^\/api\/\d+\/envelope\/$/.test(url.pathname);
+
 const controlNetwork = async (
   context: BrowserContext,
   origin: string,
   api: MockApi,
+  sentry: SentryInbox,
   useRealApi: boolean,
 ) => {
   await context.route('**/*', async (route) => {
@@ -30,6 +36,12 @@ const controlNetwork = async (
         ...api.respond(request.method(), url),
         headers: { 'access-control-allow-origin': '*' },
       });
+    }
+
+    if (isSentryRequest(url)) {
+      const envelope = request.postDataBuffer();
+      if (envelope) sentry.receive(envelope);
+      return route.fulfill({ json: {}, headers: { 'access-control-allow-origin': '*' } });
     }
 
     if (url.origin === origin) {
@@ -57,17 +69,20 @@ export const test = base.extend<Options & Fixtures>({
   // eslint-disable-next-line no-empty-pattern
   api: async ({}, use) => use(new MockApi()),
 
-  context: async ({ context, baseURL, api, useRealApi }, use) => {
-    await controlNetwork(context, new URL(baseURL as string).origin, api, useRealApi);
+  // eslint-disable-next-line no-empty-pattern
+  sentry: async ({}, use) => use(new SentryInbox()),
+
+  context: async ({ context, baseURL, api, sentry, useRealApi }, use) => {
+    await controlNetwork(context, new URL(baseURL as string).origin, api, sentry, useRealApi);
     await use(context);
   },
 
-  newVisitor: async ({ browser, baseURL, locale, viewport, api, useRealApi }, use) => {
+  newVisitor: async ({ browser, baseURL, locale, viewport, api, sentry, useRealApi }, use) => {
     const contexts: BrowserContext[] = [];
     await use(async () => {
       const context = await browser.newContext({ locale, viewport });
       contexts.push(context);
-      await controlNetwork(context, new URL(baseURL as string).origin, api, useRealApi);
+      await controlNetwork(context, new URL(baseURL as string).origin, api, sentry, useRealApi);
       return context.newPage();
     });
     await Promise.all(contexts.map((context) => context.close()));
