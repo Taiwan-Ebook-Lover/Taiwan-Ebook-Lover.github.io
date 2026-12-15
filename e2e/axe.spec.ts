@@ -19,6 +19,10 @@ pageStates.forEach(({ name, viewport, open }, index) => {
 
     if (viewport) await page.setViewportSize(viewport);
     await open(page);
+    // Ends running transitions at once. Otherwise axe reads a color between two states.
+    await page.addStyleTag({
+      content: '*, ::before, ::after { transition: none !important; animation: none !important; }',
+    });
     const { violations } = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
       .analyze();

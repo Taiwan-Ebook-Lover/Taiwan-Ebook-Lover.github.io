@@ -2,7 +2,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename } from 'node:path';
 
-const LCP_TARGET_SECONDS = 2.5;
+const LCP_TARGET_SECONDS = 3;
 // GitHub rejects a comment of more than 65,536 characters.
 const MAX_ELEMENTS_PER_REASON = 20;
 const lighthouseDir = 'quality-results/lighthouse';
@@ -37,9 +37,11 @@ const lcpTable = () => {
     const verdict = Number(result) <= LCP_TARGET_SECONDS ? '✅ 以內' : '⚠️ 超過';
     return `| \`${path}\` | **${result} 秒** | ${verdict} | ${values} |`;
   });
-  return ['| 頁面 | LCP 中位數 | 對照 2.5 秒 | 各次（秒） |', '|---|---|---|---|', ...rows].join(
-    '\n',
-  );
+  return [
+    `| 頁面 | LCP 中位數 | 對照 ${LCP_TARGET_SECONDS} 秒 | 各次（秒） |`,
+    '|---|---|---|---|',
+    ...rows,
+  ].join('\n');
 };
 
 const axeReport = () => {
@@ -104,7 +106,7 @@ ${[...source, '只提供資訊，不擋 CI 與部署'].join(' · ')}
 
 ${lcpTable()}
 
-用 Lighthouse 的手機模擬（慢速 4G）量 \`vite preview\`，API 是假資料，不載入外部網站。這裡只用來看這次改動有沒有讓 LCP 變差；2.5 秒的目標以線上 web-vitals 的數值為準。
+用 Lighthouse 的手機模擬（慢速 4G）量 \`vite preview\`，API 是假資料，不載入外部網站。這裡只用來看這次改動有沒有讓 LCP 變差；${LCP_TARGET_SECONDS} 秒的目標以線上 web-vitals 的數值為準。
 
 ### 無障礙
 

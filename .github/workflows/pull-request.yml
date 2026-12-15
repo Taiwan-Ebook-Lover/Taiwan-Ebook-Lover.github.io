@@ -144,27 +144,39 @@ jobs:
   lcp:
     name: Measure LCP
     runs-on: ubuntu-latest
+    # A new push replaces the measurement that is still running for the same pull request.
+    concurrency:
+      group: measure-lcp-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    # Every step may fail, so that this job never turns red. The comment then says that the LCP
+    # was not measured. On the job itself, `continue-on-error` would still show a failed check.
     steps:
       - name: Checkout
+        continue-on-error: true
         uses: actions/checkout@v7
         with:
           persist-credentials: false
 
       - name: Setup pnpm
+        continue-on-error: true
         uses: pnpm/action-setup@v6
 
       - name: Setup Node.js
+        continue-on-error: true
         uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
 
       - name: Install dependencies
+        continue-on-error: true
         run: pnpm install --frozen-lockfile
 
       - name: Install Chromium
+        continue-on-error: true
         run: pnpm exec playwright install --with-deps chromium
 
       - name: Build
+        continue-on-error: true
         run: pnpm build
 
       - name: Run Lighthouse
@@ -172,6 +184,7 @@ jobs:
         run: pnpm quality:lcp
 
       - name: Upload Lighthouse reports
+        continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: quality-lighthouse
