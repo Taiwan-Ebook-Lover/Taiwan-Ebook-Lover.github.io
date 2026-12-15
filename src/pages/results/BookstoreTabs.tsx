@@ -66,6 +66,9 @@ const BookstoreTabs = ({ tabs, currentTab }: BookstoreTabsProps) => {
           ref={observeSize}
           aria-label="書店"
           onPointerDown={onPointerDown}
+          // Radix focuses the clicked tab itself. Without this, it also remembers the click, and
+          // the next Tab key stops at the list, where the arrow keys do nothing.
+          onMouseDown={(event) => event.preventDefault()}
           onScroll={({ currentTarget }) => setHasMore(findHiddenTabs(currentTarget))}
           className="relative flex gap-[28px] overflow-x-auto [scrollbar-width:none]"
         >
