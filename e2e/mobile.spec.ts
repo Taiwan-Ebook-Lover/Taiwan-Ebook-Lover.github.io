@@ -53,11 +53,14 @@ const openFilter = {
 };
 
 for (const [name, open] of Object.entries(openFilter)) {
-  for (const viewport of [
-    { width: 320, height: 568 },
-    { width: 390, height: 664 },
+  for (const { columns, ...viewport } of [
+    { width: 320, height: 568, columns: 1 },
+    { width: 390, height: 664, columns: 1 },
+    // Not high enough for all bookstores in two columns.
+    { width: 1280, height: 420, columns: 2 },
   ]) {
-    test(`${name}：書店很多時排成一欄，捲得到最後一家，按得到確認（寬 ${viewport.width}）`, async ({
+    if (columns === 2 && name === '搜尋面板') continue;
+    test(`${name}：很多書店排成 ${columns} 欄，捲得到最後一家，按得到確認（寬 ${viewport.width}）`, async ({
       page,
       api,
     }) => {
@@ -71,7 +74,7 @@ for (const [name, open] of Object.entries(openFilter)) {
       const positions = await checkboxes.evaluateAll((all) =>
         all.map((checkbox) => checkbox.getBoundingClientRect().x),
       );
-      expect(new Set(positions).size).toBe(1);
+      expect(new Set(positions).size).toBe(columns);
 
       // The wheel scrolls only what a visitor can scroll.
       await expect(confirmButton(page)).toBeInViewport({ ratio: 1 });

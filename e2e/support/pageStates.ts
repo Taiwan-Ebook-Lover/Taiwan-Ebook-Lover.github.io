@@ -29,6 +29,12 @@ export interface PageState extends Pick<StateDefinition, 'open'> {
   layout: Layout;
 }
 
+/** Makes the site show its own share dialog, like in a browser without a share function. */
+export const disableSystemShare = (page: Page) =>
+  page.addInitScript(() => {
+    Object.defineProperty(Navigator.prototype, 'share', { value: undefined });
+  });
+
 const openHome = async (page: Page) => {
   await page.goto('/');
   await expectHomePage(page);
@@ -277,9 +283,7 @@ const definitions: StateDefinition[] = [
     page: '結果頁',
     detail: '分享視窗打開',
     open: async (page) => {
-      await page.addInitScript(() => {
-        Object.defineProperty(Navigator.prototype, 'share', { value: undefined });
-      });
+      await disableSystemShare(page);
       await openResults(page);
       await openDialog(page, '分享');
     },
@@ -296,6 +300,13 @@ export const pageStates: PageState[] = definitions.flatMap(
       open,
     })),
 );
+
+/** What a visitor can use now: the menu or dialog that is open, or else the whole page. */
+export const findOpenLayer = (page: Page) =>
+  page.evaluateHandle(() => {
+    const layers = document.querySelectorAll('[role=dialog], [role=listbox]');
+    return [...layers].at(-1) ?? document.body;
+  });
 
 /** Switches the color scheme of the system, and waits until the page follows it. */
 export const setColorScheme = async (page: Page, colorScheme: ColorScheme) => {

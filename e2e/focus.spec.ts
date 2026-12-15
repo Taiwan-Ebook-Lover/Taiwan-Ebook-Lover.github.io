@@ -29,18 +29,23 @@ test.use({ contextOptions: { reducedMotion: 'reduce' } });
 
 pageStates.forEach(({ name, layout, open }, index) => {
   test(`焦點看得見：${name}`, async ({ page, api }) => {
+    const measured: Array<{ element: string; contrasts: Record<ColorScheme, number> }> = [];
+    const save = async (results: typeof measured | null) => {
+      await mkdir(resultsDir, { recursive: true });
+      await writeFile(`${resultsDir}/${index}.json`, JSON.stringify({ name, measured: results }));
+    };
+    // Stays in place when the test fails, so that the report shows the state as not measured.
+    await save(null);
+
     await page.setViewportSize(layouts[layout].viewport);
     await open(page, api);
     await stopMotion(page);
-
-    const measured: Array<{ element: string; contrasts: Record<ColorScheme, number> }> = [];
     const unreached = await walkFocus(page, async (focused) => {
       const contrasts = await measureFocusContrast(page, focused);
       measured.push({ element: await describeElement(focused), contrasts });
     });
 
-    await mkdir(resultsDir, { recursive: true });
-    await writeFile(`${resultsDir}/${index}.json`, JSON.stringify({ name, measured }));
+    await save(measured);
 
     expect(measured.length).toBeGreaterThan(0);
     expect(unreached, '鍵盤到不了的元素').toEqual([]);
@@ -59,9 +64,10 @@ for (const { label, viewport } of Object.values(layouts)) {
     await expect(bookTitles(page)).toHaveCount(5);
 
     const covered: string[] = [];
-    await walkFocus(page, async (focused) => {
+    const unreached = await walkFocus(page, async (focused) => {
       if (await isCoveredAfterScroll(page, focused)) covered.push(await describeElement(focused));
     });
-    expect(covered).toEqual([]);
+    expect(unreached, '鍵盤到不了的元素').toEqual([]);
+    expect(covered, '被蓋住的元素').toEqual([]);
   });
 }

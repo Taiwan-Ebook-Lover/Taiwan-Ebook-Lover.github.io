@@ -1,5 +1,5 @@
-import type { JSHandle, Page } from '@playwright/test';
-import { type ColorScheme, colorSchemes, setColorScheme } from './pageStates';
+import type { JSHandle, Page, PageScreenshotOptions } from '@playwright/test';
+import { type ColorScheme, colorSchemes, findOpenLayer, setColorScheme } from './pageStates';
 
 export type FocusedElement = JSHandle<HTMLElement>;
 
@@ -33,15 +33,13 @@ export const describeElement = (element: FocusedElement) =>
  * a dialog open, that is only what is inside of it. An element with its own `aria-hidden` is a
  * shortcut for the mouse, like the buttons that scroll the bookstore tabs.
  */
-const findUnreached = (page: Page, visited: JSHandle<Set<Element>>) =>
-  page.evaluateHandle((visited) => {
+const findUnreached = async (page: Page, visited: JSHandle<Set<Element>>) =>
+  (await findOpenLayer(page)).evaluateHandle((layer, visited) => {
     const selector = [
       'a[href], button, input, select, textarea, summary, [contenteditable], [tabindex="0"]',
       ...['button', 'link', 'checkbox', 'combobox', 'option', 'tab'].map((r) => `[role=${r}]`),
     ].join();
-    const layers = document.querySelectorAll('[role=dialog], [role=listbox]');
-    const scope = [...layers].at(-1) ?? document.body;
-    return [...scope.querySelectorAll<HTMLElement>(selector)].filter(
+    return [...layer.querySelectorAll<HTMLElement>(selector)].filter(
       (element) =>
         !visited.has(element) &&
         !element.matches(':disabled, [aria-hidden=true], [role=tablist]') &&
@@ -52,7 +50,7 @@ const findUnreached = (page: Page, visited: JSHandle<Set<Element>>) =>
 
 /**
  * Moves the focus with the keyboard through everything that a visitor can use now, and calls
- * `onStop` at each element. Fails when the keyboard does not get to an element.
+ * `onStop` at each element. Returns the elements that the keyboard does not get to.
  */
 export const walkFocus = async (
   page: Page,
@@ -93,6 +91,16 @@ export const walkFocus = async (
 };
 
 /**
+ * The contrasts of the focused elements so far, by their screenshot. The header looks the same in
+ * most states, and then its elements need no second measurement. An element that lost its focus
+ * style has another screenshot, so it is always measured.
+ */
+const contrastByScreenshot = new Map<string, number>();
+
+const screenshot = async (page: Page, clip: PageScreenshotOptions['clip']) =>
+  (await page.screenshot({ clip })).toString('base64');
+
+/**
  * Measures how well the focus on an element can be seen, as the contrast between the same pixels
  * with and without the focus. Returns the contrast that pixels for a line of 1 pixel around half
  * of the element reach, or 1 when nothing changes. It looks at what is on the screen, so a focus
@@ -107,8 +115,9 @@ export const measureFocusContrast = async (
   if (!viewport) throw new Error('The page has no fixed viewport.');
   const { clip, length } = await element.evaluate((node, viewport) => {
     const box = node.getBoundingClientRect();
-    // Wide enough for the search field, which shows its focus on the form around it.
-    const margin = 24;
+    // The search field shows its focus on the form around it. For the search button, a change of
+    // the form does not count, because it does not tell the button from the field.
+    const margin = node.matches('input') ? 24 : 4;
     const edges = (margin: number) => {
       const left = Math.max(0, Math.floor(box.left - margin));
       const top = Math.max(0, Math.floor(box.top - margin));
@@ -133,26 +142,16 @@ export const measureFocusContrast = async (
   }
   // Back from dark to light, so that the colors change as little as possible.
   for (const [colorScheme, image] of focused.toReversed()) {
-    if (measured.has(image)) continue;
+    if (contrastByScreenshot.has(image)) continue;
     await setColorScheme(page, colorScheme);
     await element.evaluate((node) => node.blur());
     const unfocused = await screenshot(page, clip);
     await element.evaluate((node) => node.focus({ preventScroll: true }));
-    measured.set(image, await compare(page, [image, unfocused], length));
+    contrastByScreenshot.set(image, await compare(page, [image, unfocused], length));
   }
-  const [light, dark] = focused.map(([, image]) => measured.get(image) ?? 1);
+  const [light, dark] = focused.map(([, image]) => contrastByScreenshot.get(image) ?? 1);
   return { light, dark };
 };
-
-/**
- * The contrasts of the focused elements so far, by their screenshot. The header looks the same in
- * most states, and then its elements need no second measurement. An element that lost its focus
- * style has another screenshot, so it is always measured.
- */
-const measured = new Map<string, number>();
-
-const screenshot = async (page: Page, clip: { x: number; y: number; width: number; height: number }) =>
-  (await page.screenshot({ clip })).toString('base64');
 
 /** The contrast that `length` pixels reach between the two screenshots. */
 const compare = (page: Page, screenshots: string[], length: number) =>

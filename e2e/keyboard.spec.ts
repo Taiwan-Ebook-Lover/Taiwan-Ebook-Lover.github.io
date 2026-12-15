@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { failing, kobo, manyBookstores, pubu, readmoo } from './support/mockApi';
-import { layouts } from './support/pageStates';
+import { disableSystemShare, layouts } from './support/pageStates';
 import {
   bookTitles,
   confirmButton,
@@ -61,16 +61,21 @@ const openDialog = async (
   return dialog;
 };
 
-/** Moves through a dialog in both directions. The focus never leaves it, and stays in sight. */
+/**
+ * Moves through a dialog in both directions. The focus gets to everything in it, never leaves it,
+ * and stays in sight.
+ */
 const expectFocusStaysIn = async (page: Page, dialog: Locator) => {
-  const focusable = dialog.locator('a, button, input');
-  const count = await focusable.count();
+  const count = await dialog.locator('a, button, input').count();
   for (const key of ['Tab', 'Shift+Tab']) {
+    const visited = await page.evaluateHandle(() => new Set<Element | null>());
     for (let presses = 0; presses <= count; presses++) {
       await page.keyboard.press(key);
       // A position between two pixels counts as slightly less than all of it.
       await expect(dialog.locator(':focus')).toBeInViewport({ ratio: 0.95 });
+      await visited.evaluate((visited) => visited.add(document.activeElement));
     }
+    expect(await visited.evaluate((visited) => visited.size)).toBe(count);
   }
 };
 
@@ -240,9 +245,7 @@ test.describe('書店很多，視窗很小', () => {
 for (const { label, viewport } of Object.values(layouts)) {
   test(`只用鍵盤開關分享視窗與切換外觀${label}`, async ({ page, api }) => {
     await page.setViewportSize(viewport);
-    await page.addInitScript(() => {
-      Object.defineProperty(Navigator.prototype, 'share', { value: undefined });
-    });
+    await disableSystemShare(page);
     const { id } = api.addRecord('小王子');
     await page.goto(`/searches/${id}`);
 
@@ -276,4 +279,18 @@ test('用滑鼠選過書店分頁後，鍵盤仍然回得到分頁', async ({ pa
   await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Tab');
   await expect(tab).toBeFocused();
+});
+
+test('選單的焦點框只給鍵盤：滑鼠移過選項時不出現', async ({ page }) => {
+  await page.goto('/');
+  await moveTo(page, orderSelect(page));
+  await page.keyboard.press('Enter');
+  await expect(option(page, '綜合排序')).toHaveCSS('outline-style', 'solid');
+
+  await option(page, '價格由低至高').hover();
+  await expect(option(page, '價格由低至高')).toBeFocused();
+  await expect(option(page, '價格由低至高')).toHaveCSS('outline-style', 'none');
+
+  await page.keyboard.press('ArrowDown');
+  await expect(option(page, '價格由高至低')).toHaveCSS('outline-style', 'solid');
 });

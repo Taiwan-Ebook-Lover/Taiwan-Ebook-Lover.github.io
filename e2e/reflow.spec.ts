@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { pageStates, stopMotion } from './support/pageStates';
+import { findOpenLayer, pageStates, stopMotion } from './support/pageStates';
 import { expect, test } from './support/test';
 
 /** WCAG 1.4.10 asks for 320 pixels, which is a window of 1280 pixels at a zoom of 400%. */
@@ -11,18 +11,16 @@ const narrow = { width: 320, height: 568 };
  * what is inside of it.
  *
  * The list of bookstore tabs may scroll sideways. It has buttons for that, and the arrow keys
- * reach every tab. A book title or description that ends in an ellipsis is shortened on purpose
- * at every width.
+ * reach every tab. The title and the description of a book end in an ellipsis on purpose, at
+ * every width. The part of them that is shown still has to fit.
  */
-const findMisfits = (page: Page) =>
-  page.evaluate(() => {
+const findMisfits = async (page: Page) =>
+  (await findOpenLayer(page)).evaluate((scope) => {
     interface Item {
       element: Element;
       name: string;
       box: DOMRect;
     }
-    const layers = document.querySelectorAll('[role=dialog], [role=listbox]');
-    const scope = [...layers].at(-1) ?? document.body;
     const misfits = new Set<string>();
 
     const isShown = (element: Element) =>
@@ -59,15 +57,21 @@ const findMisfits = (page: Page) =>
     }
 
     const fitting = items.flatMap(({ element, name, box }) => {
-      let { top, bottom } = box;
+      let { left, right, top, bottom } = box;
       for (let parent: Element | null = element; parent; parent = parent.parentElement) {
         if (parent.matches('[role=tablist]')) return [];
         const style = getComputedStyle(parent);
-        if (style.textOverflow === 'ellipsis' || style.webkitLineClamp !== 'none') return [];
         const clip = parent.getBoundingClientRect();
-        const isCutSideways = box.left < clip.left - 1 || box.right > clip.right + 1;
+        if (parent.matches('article h2, article p')) {
+          left = Math.max(left, clip.left);
+          right = Math.min(right, clip.right);
+          top = Math.max(top, clip.top);
+          bottom = Math.min(bottom, clip.bottom);
+          continue;
+        }
+        const isCutSideways = left < clip.left - 1 || right > clip.right + 1;
         if (style.overflowX !== 'visible' && isCutSideways) misfits.add(`${name}的左右被切掉`);
-        const isCutInHeight = box.top < clip.top - 1 || box.bottom > clip.bottom + 1;
+        const isCutInHeight = top < clip.top - 1 || bottom > clip.bottom + 1;
         if (/hidden|clip/.test(style.overflowY) && isCutInHeight) {
           misfits.add(`${name}的上下被切掉`);
         }
@@ -77,10 +81,14 @@ const findMisfits = (page: Page) =>
           bottom = Math.min(bottom, clip.bottom);
         }
       }
-      if (box.left < -1 || box.right > innerWidth + 1 || box.top + scrollY < -1) {
+      // The page scrolls down to what is below the window, but a dialog or a menu does not.
+      const isBelow = scope !== document.body && bottom > innerHeight + 1;
+      if (left < -1 || right > innerWidth + 1 || top + scrollY < -1 || isBelow) {
         misfits.add(`${name}超出畫面`);
       }
-      return [{ element, name, left: box.left, right: box.right, top, bottom }];
+      // A line of a shortened text that is not shown.
+      if (right <= left || bottom <= top) return [];
+      return [{ element, name, left, right, top, bottom }];
     });
 
     fitting.forEach((a, index) => {
