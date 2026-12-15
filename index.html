@@ -14,27 +14,41 @@
 
     <!-- HTML Meta Tags -->
     <title>台灣電子書搜尋</title>
-    <meta name="description" content="台灣電子書搜尋服務，一次搜齊 9 間台灣線上書店" />
+    <meta name="description" content="台灣電子書搜尋服務，一次搜齊各大台灣線上書店，輕鬆比價。" />
     <!-- Facebook Meta Tags -->
-    <meta property="og:url" content="https://taiwan-ebook-lover.github.io" />
+    <meta property="og:url" content="https://taiwan-ebook-lover.github.io/" />
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="台灣電子書搜尋" />
+    <meta property="og:locale" content="zh_TW" />
     <meta property="og:title" content="台灣電子書搜尋" />
-    <meta property="og:description" content="台灣電子書搜尋服務，一次搜齊 9 間台灣線上書店" />
     <meta
-      property="og:image"
-      content="https://github.com/Taiwan-Ebook-Lover/Taiwan-Ebook-Lover.github.io/raw/dev/src/assets/ebook-logo.png"
+      property="og:description"
+      content="台灣電子書搜尋服務，一次搜齊各大台灣線上書店，輕鬆比價。"
     />
+    <meta property="og:image" content="https://taiwan-ebook-lover.github.io/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="台灣電子書搜尋：一次搜尋多間線上書店，比較價格" />
     <!-- Twitter Meta Tags -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta property="twitter:domain" content="taiwan-ebook-lover.github.io" />
-    <meta property="twitter:url" content="https://taiwan-ebook-lover.github.io" />
+    <meta name="twitter:domain" content="taiwan-ebook-lover.github.io" />
+    <meta name="twitter:url" content="https://taiwan-ebook-lover.github.io/" />
     <meta name="twitter:title" content="台灣電子書搜尋" />
-    <meta name="twitter:description" content="台灣電子書搜尋服務，一次搜齊 9 間台灣線上書店" />
     <meta
-      name="twitter:image"
-      content="https://github.com/Taiwan-Ebook-Lover/Taiwan-Ebook-Lover.github.io/raw/dev/src/assets/ebook-logo.png"
+      name="twitter:description"
+      content="台灣電子書搜尋服務，一次搜齊各大台灣線上書店，輕鬆比價。"
     />
+    <meta name="twitter:image" content="https://taiwan-ebook-lover.github.io/og-image.png" />
+    <meta name="twitter:image:alt" content="台灣電子書搜尋：一次搜尋多間線上書店，比較價格" />
     <!-- Meta Tags Generated via https://www.opengraph.xyz -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "台灣電子書搜尋",
+        "url": "https://taiwan-ebook-lover.github.io/"
+      }
+    </script>
 
     <!-- Start Single Page Apps for GitHub Pages -->
     <script type="text/javascript">
@@ -63,7 +77,8 @@
     </script>
     <!-- End Single Page Apps for GitHub Pages -->
 
-    <!-- Global site tag (gtag.js) - Google Analytics -->
+    <!-- vite.config.mts finds the Start and End comments below by their text, to remove this block when VITE_GTAG_ID is not set. -->
+    <!-- Start Global site tag (gtag.js) - Google Analytics -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=<%=VITE_GTAG_ID%>"></script>
     <script>
       window.dataLayer = window.dataLayer || [];
@@ -74,6 +89,7 @@
 
       gtag('config', '<%=VITE_GTAG_ID%>');
     </script>
+    <!-- End Global site tag (gtag.js) - Google Analytics -->
   </head>
   <body>
     <noscript>You need to enable JavaScript to run this app.</noscript>

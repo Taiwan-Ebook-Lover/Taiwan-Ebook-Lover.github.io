@@ -12,11 +12,12 @@ import { parseSearch, stringifySearch } from '@/lib/searchParams';
 import HomePage from '@/pages/home/HomePage';
 import BooksLoading from '@/pages/results/BooksLoading';
 import SearchNotice from '@/pages/results/SearchNotice';
+import RootLayout from '@/pages/RootLayout';
 
 const ResultsLayout = lazyRouteComponent(() => import('@/pages/results/ResultsLayout'));
 const ResultsPage = lazyRouteComponent(() => import('@/pages/results/ResultsPage'));
 
-const rootRoute = createRootRoute();
+const rootRoute = createRootRoute({ component: RootLayout });
 
 const homeRoute = createRoute({
   getParentRoute: () => rootRoute,
