@@ -5,6 +5,7 @@
   --color-*: initial;
   --color-page: #f5f5f5;
   --color-surface: #fff;
+  --color-badge: #f0f0f0;
   --color-heading: rgb(0 0 0 / 0.85);
   --color-text: #595959;
   --color-text-muted: #8c8c8c;
@@ -63,4 +64,71 @@
     @apply text-base text-text;
     font-variant-numeric: tabular-nums;
   }
+}
+
+/* The loading animation of the results page. */
+@theme {
+  --animate-book-travel: book-travel 2500ms linear infinite;
+  --animate-shelf-move: shelf-move 250ms linear infinite;
+
+  @keyframes book-travel {
+    0% {
+      opacity: 0;
+      transform: translateX(300px) rotateZ(0deg) scaleY(1);
+    }
+    6.5% {
+      transform: translateX(279.5px) rotateZ(0deg) scaleY(1.1);
+    }
+    8.8% {
+      transform: translateX(273.6px) rotateZ(0deg) scaleY(1);
+    }
+    10% {
+      opacity: 1;
+      transform: translateX(270px) rotateZ(0deg);
+    }
+    17.6% {
+      transform: translateX(247.2px) rotateZ(-30deg);
+    }
+    45% {
+      transform: translateX(165px) rotateZ(-30deg);
+    }
+    49.5% {
+      transform: translateX(151.5px) rotateZ(-45deg);
+    }
+    61.5% {
+      transform: translateX(115.5px) rotateZ(-45deg);
+    }
+    67% {
+      transform: translateX(99px) rotateZ(-60deg);
+    }
+    76% {
+      transform: translateX(72px) rotateZ(-60deg);
+    }
+    83.5% {
+      opacity: 1;
+      transform: translateX(49.5px) rotateZ(-90deg);
+    }
+    90% {
+      opacity: 0;
+    }
+    100% {
+      opacity: 0;
+      transform: translateX(0) rotateZ(-90deg);
+    }
+  }
+
+  @keyframes shelf-move {
+    to {
+      background-position-x: 10px;
+    }
+  }
+}
+
+@utility bg-shelf-dots {
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--color-primary) 50%, transparent) 30%,
+    transparent 0
+  );
+  background-position: 0 -2.5px;
+  background-size: 10px 10px;
 }
