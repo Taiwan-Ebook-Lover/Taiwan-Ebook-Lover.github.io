@@ -1,5 +1,5 @@
 import type { Bookstore } from '@/api/bookstores';
-import type { Book } from '@/api/searches';
+import { type Book, hasPrice } from '@/api/searches';
 import { bookstoreLogo } from '@/lib/bookstoreLogo';
 
 interface BookCardProps {
@@ -8,15 +8,14 @@ interface BookCardProps {
   onSelectBookstore: (id: string) => void;
 }
 
-// A bookstore that gives no price answers -1 or leaves the price out. A free book has price 0.
-const formatPrice = ({ price, priceCurrency }: Book) =>
-  price === undefined || price < 0
-    ? '價格未提供'
-    : new Intl.NumberFormat('en-us', {
+const formatPrice = (book: Book) =>
+  hasPrice(book)
+    ? new Intl.NumberFormat('en-us', {
         style: 'currency',
-        currency: priceCurrency || 'TWD',
+        currency: book.priceCurrency || 'TWD',
         maximumFractionDigits: 0,
-      }).format(price);
+      }).format(book.price)
+    : '價格未提供';
 
 const BookCard = ({ book, bookstore, onSelectBookstore }: BookCardProps) => (
   <article className="relative mb-[2rem] grid h-[15rem] grid-cols-[8rem_minmax(0,1fr)] grid-rows-[1.5rem_2.55rem_1fr_3rem] gap-x-[2rem] gap-y-[0.5rem] leading-[1.5] xs:grid-cols-[10rem_minmax(0,1fr)] sm:grid-cols-[11rem_minmax(0,1fr)] md:grid-cols-[12rem_minmax(0,1fr)]">

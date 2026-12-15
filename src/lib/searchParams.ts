@@ -1,5 +1,38 @@
 type SearchParams = Record<string, unknown>;
 
+/** The order of the results. Without one, they keep the order of the search API. */
+export type Order = 'priceAsc' | 'priceDesc';
+
+/** What a visitor searches for, as the URL of a search holds it. */
+export interface SearchSettings {
+  q?: string;
+  /** The ids of the bookstores to search. All of them are searched without it. */
+  bookstores?: string[];
+  order?: Order;
+}
+
+/** Reads the order from the URL. Anything else than an order is left out. */
+export const validateOrder = ({ order }: SearchParams): Pick<SearchSettings, 'order'> => ({
+  order: order === 'priceAsc' || order === 'priceDesc' ? order : undefined,
+});
+
+/**
+ * Reads the settings from the URL of a search that has not run yet. A value that is not valid
+ * is left out, so the search uses the default. Version 2 wrote `bookstores[]=a,b`, and
+ * shared links still have that format.
+ */
+export const validateSearchSettings = (search: SearchParams): SearchSettings => {
+  const ids = [search.bookstores, search['bookstores[]']]
+    .flat()
+    .flatMap((value) => (typeof value === 'string' ? value.split(',') : []))
+    .filter(Boolean);
+  return {
+    q: typeof search.q === 'string' ? search.q : undefined,
+    bookstores: ids.length ? [...new Set(ids)] : undefined,
+    ...validateOrder(search),
+  };
+};
+
 /**
  * The router's default format writes values as JSON, which turns an ISBN into a number.
  * These two keep every value a string and write a list as a repeated parameter.
