@@ -1,7 +1,16 @@
 import type { Page } from '@playwright/test';
 import { failing, kobo, readmoo } from './support/mockApi';
 import type { SentryInbox } from './support/sentryInbox';
-import { bookTitles, expect, expectResultsPage, searchFor, test } from './support/test';
+import {
+  bookTitles,
+  changeOrder,
+  confirmButton,
+  expect,
+  expectResultsPage,
+  keywordInput,
+  searchFor,
+  test,
+} from './support/test';
 
 const { VITE_API_BASE_URL, VITE_SENTRY_RELEASE } = process.env;
 
@@ -91,6 +100,55 @@ test('搜尋完成時，失敗的書店送一次訊息，重新開啟紀錄不�
   await throwError(page, '最後的錯誤');
   await expect.poll(() => sentry.errorMessages).toEqual(['最後的錯誤']);
   expect(sentry.events.filter(({ message }) => message)).toHaveLength(1);
+});
+
+test('書店失敗的訊息只隨著真的發出的搜尋送出', async ({ page, api, sentry }) => {
+  const failures = () => sentry.events.filter(({ message }) => message);
+  await page.goto('/');
+  await searchFor(page, '小王子');
+  await expect(bookTitles(page)).toHaveCount(5);
+  await expect.poll(failures).toHaveLength(1);
+
+  // None of these is a search.
+  await changeOrder(page, '綜合排序', '價格由低至高');
+  await keywordInput(page).press('Enter');
+  await page.getByRole('button', { name: '篩選書店' }).click();
+  await confirmButton(page).click();
+  await page.goBack();
+  await expect(page.getByText('綜合排序')).toBeVisible();
+  // The SDK drops a message that equals the one right before it (ADR 0007).
+  await throwError(page, '兩次搜尋之間的錯誤');
+  await expect.poll(() => sentry.errorMessages).toEqual(['兩次搜尋之間的錯誤']);
+  expect(failures()).toHaveLength(1);
+
+  await page.getByRole('button', { name: '篩選書店' }).click();
+  await page.getByRole('checkbox', { name: readmoo.displayName }).uncheck();
+  await confirmButton(page).click();
+  await expect(bookTitles(page)).toHaveCount(3);
+
+  await expect
+    .poll(() => failures().map(({ contexts }) => contexts['Bookstore search'].searchId))
+    .toEqual(['e2eRecord1', 'e2eRecord2']);
+  expect(api.receivedSearches).toHaveLength(2);
+});
+
+test('搜尋失敗後改排序不再送一次錯誤，重試又失敗才送', async ({ page, api, sentry }) => {
+  const apiError = 'The search API answered 500.';
+  const failed = page.getByText('oops！搜尋出了點問題，請稍後再試。');
+  api.isSearchDown = true;
+  await page.goto('/searches?q=123');
+  await expect(failed).toBeVisible();
+  await expect.poll(() => sentry.errorMessages).toEqual([apiError]);
+
+  await changeOrder(page, '綜合排序', '價格由低至高');
+  await expect(failed).toBeVisible();
+  await throwError(page, '改排序之後');
+  await expect.poll(() => sentry.errorMessages).toEqual([apiError, '改排序之後']);
+
+  await keywordInput(page).press('Enter');
+  await expect
+    .poll(() => sentry.errorMessages)
+    .toEqual([apiError, '改排序之後', apiError]);
 });
 
 test('Replay 只收搜尋 API 的內容，不收其他網域', async ({ page, sentry }) => {
