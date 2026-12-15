@@ -101,3 +101,41 @@ test('搜尋整體失敗時提示', async ({ page, api }) => {
   await expect(page.getByText('oops！搜尋出了點問題，請稍後再試。')).toBeVisible();
   await expect(bookTitles(page)).toHaveCount(0);
 });
+
+test('搜尋失敗後，用同樣的關鍵字可以再搜尋一次', async ({ page, api }) => {
+  api.isSearchDown = true;
+  await page.goto('/');
+  await searchFor(page, '小王子');
+  await expect(page.getByText('oops！搜尋出了點問題，請稍後再試。')).toBeVisible();
+
+  api.isSearchDown = false;
+  await searchFor(page, '小王子');
+
+  await expectResultsPage(page);
+  await expect(bookTitles(page)).toHaveCount(5);
+});
+
+test('等待搜尋結果時顯示載入中，只採用最後一次搜尋', async ({ page }) => {
+  const answers: Array<() => void> = [];
+  await page.route('**/v1/searches?*', async (route) => {
+    await new Promise<void>((resolve) => answers.push(resolve));
+    await route.fallback();
+  });
+  await page.goto('/');
+  await searchFor(page, '小王子');
+  await expect(page.getByText('搜尋中')).toBeVisible();
+  await expect(keywordInput(page)).toHaveValue('小王子');
+
+  await searchFor(page, '哈利波特');
+  await expect.poll(() => answers.length).toBe(2);
+  const firstAnswer = page.waitForResponse(/\/v1\/searches\?/);
+  answers[0]();
+  await firstAnswer;
+  await expect(page.getByText('搜尋中')).toBeVisible();
+  await expect(bookTitles(page)).toHaveCount(0);
+
+  answers[1]();
+  await expectResultsPage(page);
+  await expect(page.getByText('搜尋中')).toBeHidden();
+  await expect(keywordInput(page)).toHaveValue('哈利波特');
+});
