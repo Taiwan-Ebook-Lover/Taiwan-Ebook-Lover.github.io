@@ -51,7 +51,6 @@
     sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 
   /* 14, 16 and 30 pixels, because the root font size is 14 pixels. */
-  --text-*: initial;
   --text-base: 1rem;
   --text-base--line-height: 1.5715;
   --text-lg: calc(16rem / 14);
@@ -59,10 +58,8 @@
   --text-title: calc(30rem / 14);
   --text-title--line-height: 1.35;
 
-  --radius-*: initial;
   --radius-sm: 2px;
 
-  --shadow-*: initial;
   --shadow-input: 0 0.1rem 0.1rem rgb(0 0 0 / 0.1);
   --shadow-button: 0 2px 0 rgb(0 0 0 / 0.016);
   --shadow-button-primary: 0 2px 0 rgb(0 0 0 / 0.043);
