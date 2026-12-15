@@ -128,6 +128,7 @@ test('等待搜尋結果時顯示載入中，只採用最後一次搜尋', async
 
   await searchFor(page, '哈利波特');
   await expect.poll(() => answers.length).toBe(2);
+  await expect(keywordInput(page)).toBeFocused();
   const firstAnswer = page.waitForResponse(/\/v1\/searches\?/);
   answers[0]();
   await firstAnswer;

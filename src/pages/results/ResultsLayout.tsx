@@ -25,15 +25,15 @@ const ResultsLayout = () => {
         </Link>
         <GetApp triggerClassName="text-on-primary" />
       </header>
-      {/* TODO(#144): add the filter and the order, and move all three to a panel on phones. */}
+      {/* TODO(#144): add the filter and the order, keep the filter of the record in the next
+          search, and move all of it to a panel on phones. */}
       <div className="mx-auto mt-[1.5rem] mb-[1rem] flex w-full max-w-[1200px] px-[1rem] xl:px-0">
         <KeywordForm
-          key={keyword}
           initialKeyword={keyword}
           onSearch={(next) => navigate({ to: '/searches', search: { q: next } })}
         />
       </div>
-      <main className="flex flex-1 flex-col">
+      <main className="flex flex-1 flex-col overflow-x-clip">
         <Outlet />
       </main>
       <BackToTop />

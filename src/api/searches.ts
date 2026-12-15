@@ -23,6 +23,8 @@ export interface SearchInput {
   bookstores?: string[];
 }
 
+export class SearchRecordNotFoundError extends Error {}
+
 const searchesUrl = `${import.meta.env.VITE_API_BASE_URL}/v1/searches`;
 
 const fetchJson = async (url: string, init?: RequestInit) => {
@@ -40,15 +42,21 @@ const createSearch = ({ keyword, bookstores = [] }: SearchInput): Promise<Search
   return fetchJson(`${searchesUrl}?${params}`, { method: 'POST' });
 };
 
-const fetchSearchRecord = async (id: string): Promise<SearchRecord | null> => {
+const fetchSearchRecord = async (id: string): Promise<SearchRecord> => {
   const record = await fetchJson(`${searchesUrl}/${encodeURIComponent(id)}`);
-  // The API answers an unknown id with 200 and an empty object.
-  return record.id ? record : null;
+  // The API answers an unknown id with 200 and an empty object. It does the same when its
+  // database fails, so this is an error that is retried, and not a result to cache.
+  if (!record.id) throw new SearchRecordNotFoundError(`No search record has the id ${id}.`);
+  return record;
 };
 
-/** A finished search, or `null` if no search has this id. */
+/** A finished search. It never changes, so it is never fetched again while it is cached. */
 export const searchRecordQuery = (id: string) =>
-  queryOptions({ queryKey: ['searchRecord', id], queryFn: () => fetchSearchRecord(id) });
+  queryOptions({
+    queryKey: ['searchRecord', id],
+    queryFn: () => fetchSearchRecord(id),
+    staleTime: 'static',
+  });
 
 /** Runs a search and resolves to its id. The results are cached under `searchRecordQuery`. */
 export const newSearchQuery = (input: SearchInput) =>

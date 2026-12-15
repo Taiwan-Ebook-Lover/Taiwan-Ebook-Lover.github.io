@@ -7,7 +7,6 @@ import { useState } from 'react';
 import { type SearchRecord, searchRecordQuery } from '@/api/searches';
 import BookCard from './BookCard';
 import BookstoreTabs from './BookstoreTabs';
-import SearchNotice from './SearchNotice';
 
 const allTab = 'all';
 
@@ -29,18 +28,16 @@ const Results = ({ results }: Pick<SearchRecord, 'results'>) => {
         tabs={[{ id: allTab, displayName: '全部' }, ...results.map(({ bookstore }) => bookstore)]}
         currentTab={currentTab}
       />
-      <Tabs.Content
-        value={currentTab}
-        className="mx-auto max-w-[1200px] px-[1rem] outline-none xl:px-0"
-      >
+      <Tabs.Content value={currentTab} className="mx-auto max-w-[1200px] px-[1rem] xl:px-0">
         {books.length ? (
           <>
             <p className="mt-[1rem] mb-[1.5rem] leading-[32px] text-text-muted">
               共有 {books.length} 筆結果
             </p>
-            {books.map(({ book, bookstore }) => (
+            {books.map(({ book, bookstore }, index) => (
               <BookCard
-                key={`${bookstore.id} ${book.link}`}
+                // Some bookstores give several books the same broken link.
+                key={`${index} ${book.link}`}
                 book={book}
                 bookstore={bookstore}
                 onSelectBookstore={changeTab}
@@ -62,7 +59,6 @@ const ResultsPage = () => {
   const { searchId } = useParams({ from: '/searches/$searchId' });
   const { data: record } = useSuspenseQuery(searchRecordQuery(searchId));
 
-  if (!record) return <SearchNotice>找不到該紀錄，請重新搜尋。</SearchNotice>;
   return <Results key={record.id} results={record.results} />;
 };
 
