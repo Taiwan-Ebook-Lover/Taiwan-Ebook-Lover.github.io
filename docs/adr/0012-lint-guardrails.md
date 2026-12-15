@@ -60,4 +60,5 @@ ADR 0003 到 0011 的決定只寫在文件裡，`eslint.config.mjs` 只有各套
 - 規則只看程式的寫法，擋不住刻意繞過。例如用逗號串接書店 id 的參數仍能通過 lint，由 E2E 檢查實際送出的參數；E2E 裡自己用 `setTimeout` 寫的等待，也要靠 review。
 - 放行是以檔案為單位。色值規則可能誤認文字裡的 `#150` 這類編號，遇到時改寫文字，或調整規則的樣式並補上樣本。
 - ESLint 只讀 JavaScript 與 TypeScript。`index.html` 與 `404.html` 的 `theme-color` 必須在 CSS 載入前就有固定色值，不在檢查範圍。`src/index.css` 以外的 CSS 檔也不會被檢查，所以樣式檔維持只有這一個。
+- 違規樣本裡有 Tailwind class。Tailwind 預設掃描整個 repo，會把樣本編進網站的 CSS，所以 `src/index.css` 指定只掃描 `src/`。
 - commit hook 可以用 `--no-verify` 跳過，真正擋得住的是 PR 的 ESLint check。

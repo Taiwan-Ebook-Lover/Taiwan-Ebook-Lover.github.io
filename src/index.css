@@ -1,4 +1,8 @@
-@import 'tailwindcss';
+/*
+ * Only src/ uses classes. Without `source`, Tailwind also reads the rest of the repository, and the
+ * samples in lint/ would end up in the CSS of the site.
+ */
+@import 'tailwindcss' source('.');
 
 /* src/lib/applyTheme.mts sets data-theme. */
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
