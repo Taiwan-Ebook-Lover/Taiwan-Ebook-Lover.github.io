@@ -1,0 +1,135 @@
+import { APIRequestContext } from '@playwright/test';
+import { expect, expectHomePage, keywordInput, searchFor, test } from './support/test';
+
+const homeUrl = 'https://taiwan-ebook-lover.github.io/';
+
+/** The tags of a page as a crawler that does not run JavaScript reads them. */
+const staticTags = async (request: APIRequestContext, path: string) => {
+  const response = await request.get(path);
+  const html = (await response.text()).replace(/<!--.*?-->/gs, '');
+  const meta = Object.fromEntries(
+    [...html.matchAll(/<meta\s+(?:name|property)="([^"]+)"\s+content="([^"]*)"/g)].map(
+      ([, name, content]) => [name, content],
+    ),
+  );
+  return {
+    html,
+    meta,
+    title: html.match(/<title>(.*?)<\/title>/)?.[1],
+    canonical: html.match(/<link rel="canonical" href="([^"]*)"/)?.[1],
+  };
+};
+
+test.describe('不執行 JS 的爬蟲', () => {
+  test('首頁有標題、說明、網址與分享預覽', async ({ request }) => {
+    const { title, canonical, meta } = await staticTags(request, '/');
+
+    expect(title).toBe('台灣電子書搜尋');
+    expect(canonical).toBe(homeUrl);
+    expect(meta.description).toContain('電子書');
+    expect(meta).toMatchObject({
+      'og:title': title,
+      'og:description': meta.description,
+      'og:url': homeUrl,
+      'og:type': 'website',
+      'twitter:card': 'summary_large_image',
+      'twitter:title': title,
+      'twitter:description': meta.description,
+      'twitter:image': meta['og:image'],
+    });
+    expect(meta).not.toHaveProperty('robots');
+  });
+
+  test('分享預覽圖由網站提供，尺寸與宣告相符', async ({ request }) => {
+    const { meta } = await staticTags(request, '/');
+    const imageUrl = new URL(meta['og:image']);
+    expect(imageUrl.origin).toBe(new URL(homeUrl).origin);
+
+    const response = await request.get(imageUrl.pathname);
+    expect(response.headers()['content-type']).toBe('image/png');
+    // A PNG file stores its width and height at bytes 16 and 20.
+    const image = await response.body();
+    expect([image.readUInt32BE(16), image.readUInt32BE(20)]).toEqual([1200, 630]);
+    expect([meta['og:image:width'], meta['og:image:height']]).toEqual(['1200', '630']);
+  });
+
+  test('JSON-LD 只有網站名稱與網址', async ({ request }) => {
+    const { html } = await staticTags(request, '/');
+    const blocks = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)];
+
+    expect(blocks.map(([, json]) => JSON.parse(json))).toEqual([
+      {
+        '@context': 'https://schema.org',
+        '@type': 'WebSite',
+        name: '台灣電子書搜尋',
+        url: homeUrl,
+      },
+    ]);
+  });
+
+  test('深層連結的 404 頁與首頁有相同的分享預覽', async ({ request }) => {
+    const sharePreview = async (path: string) => {
+      const { title, canonical, meta } = await staticTags(request, path);
+      const tags = Object.entries(meta).filter(([name]) =>
+        /^(description$|og:|twitter:)/.test(name),
+      );
+      return { title, canonical, tags };
+    };
+
+    expect(await sharePreview('/404.html')).toEqual(await sharePreview('/'));
+  });
+
+  test('robots.txt 全開放並指向 sitemap', async ({ request }) => {
+    const lines = (await (await request.get('/robots.txt')).text())
+      .split('\n')
+      .filter((line) => line && !line.startsWith('#'));
+
+    expect(lines).toEqual(['User-agent: *', 'Disallow:', `Sitemap: ${homeUrl}sitemap.xml`]);
+  });
+
+  test('sitemap 只列首頁', async ({ request }) => {
+    const sitemap = await (await request.get('/sitemap.xml')).text();
+
+    expect([...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(([, url]) => url)).toEqual([homeUrl]);
+  });
+});
+
+test('GA 只用有效的評估 ID 載入', async ({ request }) => {
+  const { html } = await staticTags(request, '/');
+
+  // A build without an ID, such as the one in CI, must not contain the tag at all.
+  for (const [, id] of html.matchAll(/googletagmanager\.com\/gtag\/js\?id=([^"]*)/g)) {
+    expect(id).toMatch(/^G-[A-Z0-9]+$/);
+  }
+  expect(html).not.toMatch(/gtag\('config', '(undefined)?'\)/);
+});
+
+test.describe('搜尋結果頁不給搜尋引擎索引', () => {
+  test('進結果頁加上 noindex，回首頁後移除', async ({ page }) => {
+    const robots = page.locator('head > meta[name="robots"]');
+    await page.goto('/');
+    await expectHomePage(page);
+    await expect(robots).toHaveCount(0);
+
+    await searchFor(page, '小王子');
+    await expect(page).toHaveURL((url) => url.pathname.startsWith('/searches'));
+    await expect(robots).toHaveAttribute('content', 'noindex');
+
+    await page.getByRole('banner').getByRole('img').first().click();
+    await expectHomePage(page);
+    await expect(robots).toHaveCount(0);
+  });
+
+  test('直接開啟深層連結，還原網址並加上 noindex', async ({ page, api }) => {
+    const robots = page.locator('head > meta[name="robots"]');
+    const { id } = api.addRecord('小王子');
+    await page.goto(`/searches/${id}`);
+    await expect(page).toHaveURL((url) => url.pathname === `/searches/${id}`);
+    await expect(robots).toHaveAttribute('content', 'noindex');
+
+    await page.goto(`/searches?q=${encodeURIComponent('王子 & 公主')}`);
+    await expect(page).toHaveURL((url) => url.pathname.startsWith('/searches'));
+    await expect(keywordInput(page)).toHaveValue('王子 & 公主');
+    await expect(robots).toHaveAttribute('content', 'noindex');
+  });
+});
