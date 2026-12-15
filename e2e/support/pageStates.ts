@@ -78,4 +78,15 @@ export const pageStates: PageState[] = [
       await expect(page.getByRole('dialog', { name: '搜尋' })).toBeVisible();
     },
   },
+  {
+    name: '結果頁：分享視窗打開',
+    open: async (page) => {
+      await page.addInitScript(() => {
+        Object.defineProperty(Navigator.prototype, 'share', { value: undefined });
+      });
+      await openResults(page);
+      await page.getByRole('button', { name: '分享' }).click();
+      await expect(page.getByRole('dialog', { name: '分享' })).toBeVisible();
+    },
+  },
 ];

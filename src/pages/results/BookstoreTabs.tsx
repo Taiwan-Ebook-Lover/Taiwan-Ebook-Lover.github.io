@@ -2,6 +2,7 @@ import { faChevronLeft, faChevronRight } from '@fortawesome/free-solid-svg-icons
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { Tabs } from 'radix-ui';
 import { useEffect, useRef, useState } from 'react';
+import { scrollBehavior } from '@/lib/scroll';
 
 interface BookstoreTabsProps {
   tabs: Array<{ id: string; displayName: string }>;
@@ -45,13 +46,13 @@ const BookstoreTabs = ({ tabs, currentTab }: BookstoreTabsProps) => {
     const tab = list?.querySelector<HTMLElement>('[data-state=active]');
     if (!list || !tab) return;
     const left = tab.offsetLeft - (list.clientWidth - tab.offsetWidth) / 2;
-    list.scrollTo({ left, behavior: 'smooth' });
+    list.scrollTo({ left, behavior: scrollBehavior() });
   }, [currentTab]);
 
   const scroll = (direction: 1 | -1) =>
     listRef.current?.scrollBy({
       left: direction * listRef.current.clientWidth * 0.75,
-      behavior: 'smooth',
+      behavior: scrollBehavior(),
     });
 
   // The arrow keys already move between the tabs, so these buttons are only for the mouse.

@@ -12,6 +12,7 @@ import type { Order } from '@/lib/searchParams';
 import { useToast } from '@/lib/toast';
 import { useStartSearch } from '@/lib/useStartSearch';
 import BookstoreSupport from './BookstoreSupport';
+import GitHubCorner from './GitHubCorner';
 
 const TwitterLink = () => (
   <a
@@ -65,6 +66,7 @@ const HomePage = () => {
       <footer className="flex justify-center p-[2rem] sm:hidden">
         <TwitterLink />
       </footer>
+      <GitHubCorner />
     </div>
   );
 };

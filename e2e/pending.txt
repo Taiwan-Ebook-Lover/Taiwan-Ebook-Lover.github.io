@@ -1,10 +1,1 @@
-# Tests that the v3 rewrite does not pass yet, grouped by the issue that makes them pass.
-# CI runs every other test. Delete a line as soon as its test passes, and delete this file
-# and the options that name it in package.json once it is empty (#151).
 
-# #148 Sharing and the GitHub corner
-home.spec.ts > 連到 App、Twitter 與 GitHub
-share.spec.ts > 瀏覽器不支援系統分享 > 複製的連結，別人打開會看到同樣的搜尋
-share.spec.ts > 瀏覽器不支援系統分享 > 分享到各個社群網站
-share.spec.ts > 瀏覽器不支援系統分享 > 可以關閉分享視窗
-share.spec.ts > 瀏覽器支援系統分享時，交給系統分享

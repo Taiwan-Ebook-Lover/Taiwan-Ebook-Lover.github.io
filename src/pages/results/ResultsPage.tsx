@@ -5,11 +5,16 @@ import { useParams, useSearch } from '@tanstack/react-router';
 import { Tabs } from 'radix-ui';
 import { useState } from 'react';
 import { type Book, hasPrice, type SearchRecord, searchRecordQuery } from '@/api/searches';
+import { scrollToTop } from '@/lib/scroll';
 import type { Order } from '@/lib/searchParams';
 import BookCard from './BookCard';
 import BookstoreTabs from './BookstoreTabs';
+import ShareButton from './ShareButton';
 
 const allTab = 'all';
+
+/** About as many books as fit on the first screen. Their covers load at once. */
+const firstScreenBooks = 4;
 
 /** Books without a price come last in both directions. */
 const compareByPrice = (order: Order) => (a: Book, b: Book) => {
@@ -34,7 +39,7 @@ const Results = ({ results, order }: ResultsProps) => {
 
   const changeTab = (tab: string) => {
     setCurrentTab(tab);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollToTop();
   };
 
   return (
@@ -46,15 +51,17 @@ const Results = ({ results, order }: ResultsProps) => {
       <Tabs.Content value={currentTab} className="mx-auto max-w-[1200px] px-[1rem] xl:px-0">
         {books.length ? (
           <>
-            <p className="mt-[1rem] mb-[1.5rem] leading-[32px] text-text-muted">
-              共有 {books.length} 筆結果
-            </p>
+            <div className="mt-[1rem] mb-[1.5rem] flex items-center justify-between">
+              <p className="text-text-muted">共有 {books.length} 筆結果</p>
+              <ShareButton />
+            </div>
             {books.map(({ book, bookstore }, index) => (
               <BookCard
                 // Some bookstores give several books the same broken link.
                 key={`${index} ${book.link}`}
                 book={book}
                 bookstore={bookstore}
+                coverLoading={index < firstScreenBooks ? 'eager' : 'lazy'}
                 onSelectBookstore={changeTab}
               />
             ))}
