@@ -17,5 +17,5 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["vite.config.mts", "playwright.config.ts", "e2e"]
+  "include": ["vite.config.mts", "playwright.config.ts", "e2e", "quality"]
 }

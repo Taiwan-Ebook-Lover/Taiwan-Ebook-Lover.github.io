@@ -129,3 +129,114 @@ jobs:
           name: e2e-traces
           path: test-results
           if-no-files-found: ignore
+
+      # Also after failed tests, because the axe checks may still have run.
+      - name: Upload axe results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: quality-axe
+          path: quality-results
+          if-no-files-found: ignore
+
+  # The two jobs below only inform (ADR 0010). They are not required checks, and neither the
+  # measured values nor a failed measurement makes them fail.
+  lcp:
+    name: Measure LCP
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Build
+        run: pnpm build
+
+      - name: Run Lighthouse
+        continue-on-error: true
+        run: pnpm quality:lcp
+
+      - name: Upload Lighthouse reports
+        uses: actions/upload-artifact@v7
+        with:
+          name: quality-lighthouse
+          path: quality-results
+          if-no-files-found: ignore
+
+  quality-comment:
+    name: Quality comment
+    needs: [e2e, lcp]
+    # `!cancelled()` reports the remaining results when one of the jobs failed.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write # create and update the comment
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Download results
+        uses: actions/download-artifact@v8
+        with:
+          pattern: quality-*
+          path: quality-results
+          merge-multiple: true
+
+      # No dependencies are installed in this job, because its token can write.
+      - name: Write report
+        env:
+          COMMIT_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_REF: ${{ github.base_ref }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          node quality/report.mjs > report.md
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+
+      # The token is read-only for pull requests from forks, so their report stays in the
+      # job summary. `continue-on-error` covers other read-only tokens, such as Dependabot's.
+      - name: Update comment
+        if: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PULL_REQUEST: ${{ github.event.pull_request.number }}
+          COMMIT_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          api="repos/$GITHUB_REPOSITORY"
+          if [ "$(gh api "$api/pulls/$PULL_REQUEST" --jq .head.sha)" != "$COMMIT_SHA" ]; then
+            echo 'A newer commit was pushed, and its run updates the comment.'
+            exit 0
+          fi
+
+          marker='<!-- quality-report -->'
+          { echo "$marker"; cat report.md; } > comment.md
+          ids=$(gh api --paginate "$api/issues/$PULL_REQUEST/comments" --jq \
+            ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id")
+          if [ -n "$ids" ]; then
+            gh api --method PATCH "$api/issues/comments/${ids%%$'\n'*}" --field body=@comment.md --jq .html_url
+          else
+            gh api --method POST "$api/issues/$PULL_REQUEST/comments" --field body=@comment.md --jq .html_url
+          fi
