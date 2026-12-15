@@ -11,6 +11,9 @@ interface BookstoreTabsProps {
 /** The list of tabs, with buttons that scroll it when it is wider than the page. */
 const BookstoreTabs = ({ tabs, currentTab }: BookstoreTabsProps) => {
   const listRef = useRef<HTMLDivElement>(null);
+  // Radix moves the focus to a clicked tab with a script, which makes the browser match
+  // `:focus-visible` for the mouse too. So this keeps track of what was used last.
+  const [usesMouse, setUsesMouse] = useState(false);
   const [hasMore, setHasMore] = useState({ left: false, right: false });
 
   useEffect(() => {
@@ -29,6 +32,12 @@ const BookstoreTabs = ({ tabs, currentTab }: BookstoreTabsProps) => {
       observer.disconnect();
       list.removeEventListener('scroll', update);
     };
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = () => setUsesMouse(false);
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
   }, []);
 
   useEffect(() => {
@@ -64,13 +73,14 @@ const BookstoreTabs = ({ tabs, currentTab }: BookstoreTabsProps) => {
         <Tabs.List
           ref={listRef}
           aria-label="書店"
+          onPointerDown={() => setUsesMouse(true)}
           className="relative flex gap-[28px] overflow-x-auto [scrollbar-width:none]"
         >
           {tabs.map(({ id, displayName }) => (
             <Tabs.Trigger
               key={id}
               value={id}
-              className="shrink-0 cursor-pointer border-b-2 border-transparent px-[12px] pt-[12px] pb-[10px] transition-colors hover:text-primary-hover data-[state=active]:border-primary data-[state=active]:font-medium data-[state=active]:text-primary"
+              className={`shrink-0 cursor-pointer border-b-2 border-transparent px-[12px] pt-[12px] pb-[10px] -outline-offset-2 outline-text transition-colors hover:text-primary-hover data-[state=active]:border-primary data-[state=active]:font-medium data-[state=active]:text-primary ${usesMouse ? 'outline-none' : 'focus-visible:outline-2'}`}
             >
               {displayName}
             </Tabs.Trigger>

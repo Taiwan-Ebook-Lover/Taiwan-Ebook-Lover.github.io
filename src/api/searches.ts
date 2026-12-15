@@ -4,7 +4,8 @@ import type { Bookstore } from '@/api/bookstores';
 export interface Book {
   title: string;
   link: string;
-  price: number;
+  /** Negative when the bookstore gives no price. */
+  price?: number;
   priceCurrency?: string;
   thumbnail?: string;
   about?: string;

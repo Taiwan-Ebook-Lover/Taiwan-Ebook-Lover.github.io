@@ -8,12 +8,15 @@ interface BookCardProps {
   onSelectBookstore: (id: string) => void;
 }
 
+// A bookstore that gives no price answers -1 or leaves the price out. A free book has price 0.
 const formatPrice = ({ price, priceCurrency }: Book) =>
-  new Intl.NumberFormat('en-us', {
-    style: 'currency',
-    currency: priceCurrency || 'TWD',
-    maximumFractionDigits: 0,
-  }).format(price);
+  price === undefined || price < 0
+    ? '價格未提供'
+    : new Intl.NumberFormat('en-us', {
+        style: 'currency',
+        currency: priceCurrency || 'TWD',
+        maximumFractionDigits: 0,
+      }).format(price);
 
 const BookCard = ({ book, bookstore, onSelectBookstore }: BookCardProps) => (
   <article className="relative mb-[2rem] grid h-[15rem] grid-cols-[8rem_minmax(0,1fr)] grid-rows-[1.5rem_2.55rem_1fr_3rem] gap-x-[2rem] gap-y-[0.5rem] leading-[1.5] xs:grid-cols-[10rem_minmax(0,1fr)] sm:grid-cols-[11rem_minmax(0,1fr)] md:grid-cols-[12rem_minmax(0,1fr)]">
@@ -29,7 +32,7 @@ const BookCard = ({ book, bookstore, onSelectBookstore }: BookCardProps) => (
     <button
       type="button"
       onClick={() => onSelectBookstore(bookstore.id)}
-      className="relative z-1 flex cursor-pointer items-center self-center justify-self-start rounded-[0.75rem] bg-border-subtle pr-[1rem] text-[0.8rem] transition-opacity hover:opacity-80 md:text-base"
+      className="relative z-1 flex cursor-pointer items-center self-center justify-self-start rounded-[0.75rem] bg-badge pr-[1rem] text-[0.8rem] transition-opacity hover:opacity-80 md:text-base"
     >
       <img
         src={bookstoreLogo(bookstore.id)}
@@ -38,7 +41,7 @@ const BookCard = ({ book, bookstore, onSelectBookstore }: BookCardProps) => (
       />
       {bookstore.displayName}
     </button>
-    <h3 className="my-auto truncate text-[1.4rem] font-medium text-heading md:text-[1.7rem]">
+    <h2 className="my-auto truncate text-[1.4rem] font-medium text-heading md:text-[1.7rem]">
       <a
         href={book.link}
         target="_blank"
@@ -47,7 +50,7 @@ const BookCard = ({ book, bookstore, onSelectBookstore }: BookCardProps) => (
       >
         {book.title}
       </a>
-    </h3>
+    </h2>
     <p className="line-clamp-3 max-h-[4.5rem] md:max-h-[5.4rem] md:text-[1.2rem]">{book.about}</p>
     <p className="text-primary md:text-[1.2rem]">{formatPrice(book)}</p>
   </article>

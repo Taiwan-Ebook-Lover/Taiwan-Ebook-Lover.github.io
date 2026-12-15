@@ -140,3 +140,33 @@ test('等待搜尋結果時顯示載入中，只採用最後一次搜尋', async
   await expect(page.getByText('搜尋中')).toBeHidden();
   await expect(keywordInput(page)).toHaveValue('哈利波特');
 });
+
+test('沒有價格的書顯示「價格未提供」，免費的書照常顯示', async ({ page, api }) => {
+  const { id, results } = api.addRecord('小王子', [readmoo.id]);
+  const [book] = booksByStore[readmoo.id];
+  results[0].books = [-1, undefined, 0].map((price) => ({ ...book, price }));
+  await page.goto(`/searches/${id}`);
+
+  await expect(bookTitles(page)).toHaveCount(3);
+  await expect(page.getByText(/^(價格未提供|-?NT\$.*)$/)).toHaveText([
+    '價格未提供',
+    '價格未提供',
+    'NT$0',
+  ]);
+});
+
+test('用鍵盤切換書店時才顯示焦點框', async ({ page, api }) => {
+  const { id } = api.addRecord('小王子');
+  await page.goto(`/searches/${id}`);
+  const tab = (name: string) => page.getByRole('tab', { name });
+  // The browser shows the focus of a tab clicked after typing, unless the page prevents it.
+  await keywordInput(page).press('End');
+
+  await tab(kobo.displayName).click();
+  await expect(tab(kobo.displayName)).toBeFocused();
+  await expect(tab(kobo.displayName)).toHaveCSS('outline-style', 'none');
+
+  await page.keyboard.press('ArrowRight');
+  await expect(tab(pubu.displayName)).toBeFocused();
+  await expect(tab(pubu.displayName)).toHaveCSS('outline-style', 'solid');
+});

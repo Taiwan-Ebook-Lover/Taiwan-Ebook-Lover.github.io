@@ -34,6 +34,7 @@ const ResultsLayout = () => {
         />
       </div>
       <main className="flex flex-1 flex-col overflow-x-clip">
+        <h1 className="sr-only">{keyword ? `「${keyword}」的搜尋結果` : '搜尋結果'}</h1>
         <Outlet />
       </main>
       <BackToTop />
