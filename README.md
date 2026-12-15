@@ -81,6 +81,12 @@ E2E_BASE_URL=http://localhost:4173 pnpm e2e --project mock-api
 - `mock-api`：使用假的 API 回應，不會連到後端。
 - `real-api`：`e2e/real-api.spec.ts`，呼叫真實 API，建置時要設定 `VITE_API_BASE_URL`。CI 不執行。
 
+`e2e/sentry.spec.ts` 只在建置有 Sentry 時執行，其他情況會略過。送往 Sentry 的資料由測試攔截，不會真的送出。建置與執行測試時都要設定同樣的變數：
+
+```bash
+export VITE_API_BASE_URL=https://api.invalid VITE_SENTRY_DSN=https://public@sentry.invalid/1 VITE_SENTRY_RELEASE=ebook@0.0.0
+```
+
 ### v3 重寫期間的 CI 範圍
 
 [`e2e/pending.txt`](e2e/pending.txt) 依 issue 列出新版還沒通過的測試。CI 執行 `mock-api` 裡不在清單上的所有測試，所以新增的測試預設就會在 CI 執行。
@@ -91,6 +97,20 @@ E2E_BASE_URL=http://localhost:4173 pnpm e2e --project mock-api
 | `pnpm e2e:pending` | 只有清單上的測試，用來找出已經可以移出清單的測試 |
 
 完成一張 issue 時，把通過的測試從清單刪掉。清單清空後（#151），刪除這個檔案與 `package.json` 裡用到它的選項，CI 就會執行整套 `mock-api`。
+
+## 錯誤監控
+
+網站用 Sentry 記錄錯誤（見 [ADR 0007](docs/adr/0007-sentry-replaces-logrocket.md)）。建置時沒有 `VITE_SENTRY_DSN`，就不會包含 Sentry。
+
+Release 與 Redeploy 的 workflow 使用這些設定：
+
+| 名稱 | GitHub 的位置 | 用途 |
+|---|---|---|
+| `VITE_SENTRY_DSN` | variable | 網站送資料的位址，會公開在網站的程式裡 |
+| `SENTRY_ORG`、`SENTRY_PROJECT` | variable | source map 上傳到哪個專案 |
+| `SENTRY_AUTH_TOKEN` | secret | 上傳 source map 的權限 |
+
+四個都有才會上傳 source map。`pnpm check:source-maps` 檢查 `build` 裡沒有 source map。
 
 ## 品質量測
 
