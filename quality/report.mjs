@@ -7,6 +7,8 @@ const LCP_TARGET_SECONDS = 3;
 const MAX_ELEMENTS_PER_REASON = 20;
 const lighthouseDir = 'quality-results/lighthouse';
 const axeDir = 'quality-results/axe';
+const focusDir = 'quality-results/focus';
+const FOCUS_CONTRAST_TARGET = 3;
 const { COMMIT_SHA, BASE_REF, RUN_URL } = process.env;
 
 const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'));
@@ -165,6 +167,45 @@ const axeReport = () => {
   ].join('\n');
 };
 
+const focusReport = () => {
+  const files = existsSync(focusDir) ? readdirSync(focusDir) : [];
+  if (!files.length) return '這次沒有量焦點的對比，它在 `e2e/focus.spec.ts`。';
+
+  const lowest = {};
+  for (const { element, contrasts } of files.flatMap(
+    (file) => readJson(`${focusDir}/${file}`).measured,
+  )) {
+    const { light, dark } = (lowest[element] ??= contrasts);
+    lowest[element] = {
+      light: Math.min(light, contrasts.light),
+      dark: Math.min(dark, contrasts.dark),
+    };
+  }
+  const weak = Object.entries(lowest).filter(
+    ([, { light, dark }]) => Math.min(light, dark) < FOCUS_CONTRAST_TARGET,
+  );
+  if (!weak.length) return `✅ 所有元素的焦點對比都達到 ${FOCUS_CONTRAST_TARGET}:1。`;
+
+  const cell = (contrast) =>
+    `${contrast < FOCUS_CONTRAST_TARGET ? '⚠️ ' : ''}${contrast.toFixed(2)}`;
+  // Elements with the same style have the same contrasts, such as all bookstores of the filter.
+  const rows = countBy(
+    weak,
+    ([, { light, dark }]) => `${cell(light)} | ${cell(dark)} |`,
+  ).map(([contrasts, elements]) => {
+    const names = elements.slice(0, 4).map(([element]) => element);
+    const rest = elements.length - names.length;
+    return `| ${names.join('、')}${rest ? ` 等 ${elements.length} 個` : ''} | ${contrasts}`;
+  });
+  return [
+    `焦點對比低於 ${FOCUS_CONTRAST_TARGET}:1 的元素。數字是同一個位置聚焦前後的對比；低於 1.5 會讓 E2E 失敗。`,
+    '',
+    `| 元素 | ${Object.values(colorSchemes).join(' | ')} |`,
+    '|---|---|---|',
+    ...rows,
+  ].join('\n');
+};
+
 const source = [
   COMMIT_SHA && `commit ${COMMIT_SHA}${BASE_REF ? `（併入 \`${BASE_REF}\` 後的結果）` : ''}`,
   RUN_URL && `[執行紀錄](${RUN_URL})`,
@@ -184,4 +225,8 @@ ${lcpTable()}
 
 ${axeReport()}
 
-axe 規則：\`wcag2a\`、\`wcag2aa\`、\`wcag21aa\`、\`wcag22aa\`。axe 只找得到部分問題，0 個違規不等於符合 WCAG AA。`);
+axe 規則：\`wcag2a\`、\`wcag2aa\`、\`wcag21aa\`、\`wcag22aa\`。axe 只找得到部分問題，0 個違規不等於符合 WCAG AA。
+
+### 焦點
+
+${focusReport()}`);

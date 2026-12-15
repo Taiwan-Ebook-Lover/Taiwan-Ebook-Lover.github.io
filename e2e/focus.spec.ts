@@ -1,0 +1,67 @@
+import { mkdir, writeFile } from 'node:fs/promises';
+import {
+  describeElement,
+  isCoveredAfterScroll,
+  measureFocusContrast,
+  walkFocus,
+} from './support/focus';
+import {
+  type ColorScheme,
+  colorSchemes,
+  layouts,
+  pageStates,
+  stopMotion,
+} from './support/pageStates';
+import { bookTitles, expect, test } from './support/test';
+
+const resultsDir = 'quality-results/focus';
+
+/**
+ * WCAG 2.4.7 asks for a visible focus, but gives no number. The weakest style here that draws a
+ * line around the element is the green border of the search field, with 1.57. A menu option that
+ * turns from white to light gray has 1.09, and nobody sees that. quality/report.mjs lists what is
+ * below the 3:1 of WCAG 1.4.11.
+ */
+const visibleContrast = 1.5;
+
+// Without motion, every scroll is complete at once.
+test.use({ contextOptions: { reducedMotion: 'reduce' } });
+
+pageStates.forEach(({ name, layout, open }, index) => {
+  test(`焦點看得見：${name}`, async ({ page, api }) => {
+    await page.setViewportSize(layouts[layout].viewport);
+    await open(page, api);
+    await stopMotion(page);
+
+    const measured: Array<{ element: string; contrasts: Record<ColorScheme, number> }> = [];
+    const unreached = await walkFocus(page, async (focused) => {
+      const contrasts = await measureFocusContrast(page, focused);
+      measured.push({ element: await describeElement(focused), contrasts });
+    });
+
+    await mkdir(resultsDir, { recursive: true });
+    await writeFile(`${resultsDir}/${index}.json`, JSON.stringify({ name, measured }));
+
+    expect(measured.length).toBeGreaterThan(0);
+    expect(unreached, '鍵盤到不了的元素').toEqual([]);
+    const invisible = measured.filter(({ contrasts }) =>
+      colorSchemes.some((colorScheme) => contrasts[colorScheme] < visibleContrast),
+    );
+    expect(invisible, '看不見焦點的元素').toEqual([]);
+  });
+});
+
+for (const { label, viewport } of Object.values(layouts)) {
+  test(`焦點不被黏住的書店分頁蓋住${label}`, async ({ page, api }) => {
+    await page.setViewportSize(viewport);
+    const { id } = api.addRecord('小王子');
+    await page.goto(`/searches/${id}`);
+    await expect(bookTitles(page)).toHaveCount(5);
+
+    const covered: string[] = [];
+    await walkFocus(page, async (focused) => {
+      if (await isCoveredAfterScroll(page, focused)) covered.push(await describeElement(focused));
+    });
+    expect(covered).toEqual([]);
+  });
+}
