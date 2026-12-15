@@ -44,6 +44,70 @@ const lcpTable = () => {
   ].join('\n');
 };
 
+// What is known and left for later. The report still shows it, but apart from what is new.
+const knownIssues = [
+  {
+    label: '已知，由 #162 追蹤',
+    // The pairs of text and background in #162. Another pair is new, also in the light theme.
+    matches: ({ colorScheme, id, reason }) =>
+      colorScheme === 'light' &&
+      id === 'color-contrast' &&
+      [
+        ['#8c8c8c', '#f5f5f5'],
+        ['#8c8c8c', '#ffffff'],
+        ['#37c2b0', '#f5f5f5'],
+        ['#37c2b0', '#ffffff'],
+        ['#05b39c', '#ffffff'],
+        ['#ffffff', '#05b39c'],
+      ].some(([text, background]) =>
+        reason.includes(`foreground color: ${text}, background color: ${background},`),
+      ),
+  },
+  {
+    label: '已知，來自 Radix Select',
+    // An open menu hides the page from screen readers, but the page stays focusable.
+    // e2e/keyboard.spec.ts checks that the focus cannot leave the menu.
+    matches: ({ state, id }) => id === 'aria-hidden-focus' && state.includes('選單打開'),
+  },
+];
+
+const colorSchemes = { light: '淺色', dark: '深色' };
+
+/** Filled from the results, because the link of a rule depends on the version of axe. */
+const helpUrls = {};
+
+const countBy = (items, key) => Object.entries(Object.groupBy(items, key));
+
+const axeCell = (results, violations) => {
+  if (!results) return '⚠️ 沒有檢查到';
+  if (!violations.length) return '✅ 0';
+  const count = (items) =>
+    countBy(items, ({ id }) => id).map(([id, elements]) => `\`${id}\` ${elements.length}`);
+  const added = violations.filter(({ known }) => !known);
+  const known = violations.filter(({ known }) => known);
+  return [
+    ...(added.length ? [`⚠️ 新增：${count(added).join('、')}`] : []),
+    ...(known.length ? [`已知：${count(known).join('、')}`] : []),
+  ].join('<br>');
+};
+
+/** Lists the reasons, and for each reason the elements with the states they were found in. */
+const axeDetails = (violations) =>
+  countBy(violations, ({ id, reason }) => `[\`${id}\`](${helpUrls[id]})：${reason}`).flatMap(
+    ([reason, elements]) => {
+      const places = countBy(elements, ({ selector }) => selector).map(
+        ([selector, found]) =>
+          `  - \`${selector}\`（${found[0].state}${found.length > 1 ? `等 ${found.length} 處` : ''}）`,
+      );
+      const hidden = places.length - MAX_ELEMENTS_PER_REASON;
+      return [
+        `- ${reason}`,
+        ...places.slice(0, MAX_ELEMENTS_PER_REASON),
+        ...(hidden > 0 ? [`  - 另外 ${hidden} 個元素`] : []),
+      ];
+    },
+  );
+
 const axeReport = () => {
   const files = existsSync(axeDir) ? readdirSync(axeDir) : [];
   if (!files.length) return '⚠️ 這次沒有執行 axe 檢查，原因見執行紀錄。';
@@ -51,45 +115,53 @@ const axeReport = () => {
   const states = files
     .toSorted((a, b) => parseInt(a) - parseInt(b))
     .map((file) => readJson(`${axeDir}/${file}`));
-  const rows = states.map(({ name, violations }) => {
-    if (!violations) return `| ${name} | ⚠️ 沒有檢查到 | 頁面沒有進入這個狀態，見 E2E 的執行紀錄 |`;
-    if (!violations.length) return `| ${name} | ✅ 0 | |`;
-    const ids = violations.map(({ id, elements }) => `\`${id}\`（${elements.length} 個元素）`);
-    return `| ${name} | ⚠️ ${violations.length} | ${ids.join('、')} |`;
-  });
+  // One entry for each element that breaks a rule, in one state and one color scheme.
+  const all = states.flatMap(({ name: state, results }) =>
+    Object.entries(results).flatMap(([colorScheme, violations]) =>
+      violations.flatMap(({ id, helpUrl, elements }) => {
+        helpUrls[id] = helpUrl;
+        return elements.map(({ selector, reason }) => {
+          const violation = { state, colorScheme, id, selector, reason };
+          const known = knownIssues.find(({ matches }) => matches(violation))?.label;
+          return { ...violation, known };
+        });
+      }),
+    ),
+  );
 
-  // The same element usually breaks the same rule in several states, so each rule lists its
-  // reasons, each reason its elements, and each element the states it was found in.
-  const rules = {};
-  for (const { name, violations } of states) {
-    for (const { id, help, helpUrl, elements } of violations ?? []) {
-      const { reasons } = (rules[id] ??= { help, helpUrl, reasons: {} });
-      for (const { selector, reason } of elements) {
-        ((reasons[reason] ??= {})[selector] ??= []).push(name);
-      }
-    }
-  }
-  const details = Object.entries(rules).flatMap(([id, { help, helpUrl, reasons }]) => [
-    `- [\`${id}\`](${helpUrl})：\`${help}\``,
-    ...Object.entries(reasons).flatMap(([reason, selectors]) => {
-      const places = Object.entries(selectors).map(
-        ([selector, names]) => `    - \`${selector}\`（${names.join('、')}）`,
-      );
-      const hidden = places.length - MAX_ELEMENTS_PER_REASON;
-      return [
-        `  - \`${reason}\``,
-        ...places.slice(0, MAX_ELEMENTS_PER_REASON),
-        ...(hidden > 0 ? [`    - 另外 ${hidden} 個元素`] : []),
-      ];
-    }),
-  ]);
+  const schemes = Object.keys(colorSchemes);
+  const rows = states.map(({ name, results }) => {
+    const cells = schemes.map((scheme) =>
+      axeCell(
+        results[scheme],
+        all.filter(({ state, colorScheme }) => state === name && colorScheme === scheme),
+      ),
+    );
+    return `| ${name} | ${cells.join(' | ')} |`;
+  });
+  const added = all.filter(({ known }) => !known);
+  const groups = [
+    ...(added.length ? [['新增的違規', added]] : []),
+    ...countBy(
+      all.filter(({ known }) => known),
+      ({ known }) => known,
+    ),
+  ];
   return [
-    '| 頁面狀態 | 違規規則數 | 規則 |',
+    added.length ? `⚠️ 有 ${added.length} 處新增的違規。` : '✅ 沒有新增的違規。',
+    '',
+    `| 頁面狀態 | ${Object.values(colorSchemes).join(' | ')} |`,
     '|---|---|---|',
     ...rows,
-    ...(details.length
-      ? ['', '<details>', '<summary>違規明細</summary>', '', ...details, '', '</details>']
-      : []),
+    ...groups.flatMap(([title, violations]) => [
+      '',
+      `<details${violations === added ? ' open' : ''}>`,
+      `<summary>${title}（${violations.length} 處）</summary>`,
+      '',
+      ...axeDetails(violations),
+      '',
+      '</details>',
+    ]),
   ].join('\n');
 };
 

@@ -1,16 +1,33 @@
 import type { Page } from '@playwright/test';
-import { readmoo } from './mockApi';
-import { bookTitles, expect, expectHomePage, searchFor } from './test';
+import { booksByStore, failing, manyBookstores, type MockApi, readmoo } from './mockApi';
+import { bookTitles, expect, expectHomePage, expectResultsPage, searchFor } from './test';
 
-export interface PageState {
-  name: string;
-  /** Defaults to the viewport of the Playwright config. */
-  viewport?: { width: number; height: number };
+/** The site has two layouts: the header and the search settings change below 768 pixels. */
+export const layouts = {
+  desktop: { label: '', viewport: { width: 1280, height: 720 } },
+  phone: { label: '（手機寬度）', viewport: { width: 390, height: 844 } },
+};
+
+export type Layout = keyof typeof layouts;
+
+export const colorSchemes = ['light', 'dark'] as const;
+
+export type ColorScheme = (typeof colorSchemes)[number];
+
+interface StateDefinition {
+  page: '首頁' | '結果頁';
+  /** What is different from the page as it opens. */
+  detail?: string;
+  /** The layouts that can show this state. Both of them by default. */
+  layouts?: Layout[];
   /** Brings a new page into this state, and fails when it cannot. */
-  open: (page: Page) => Promise<void>;
+  open: (page: Page, api: MockApi) => Promise<void>;
 }
 
-const phone = { width: 390, height: 844 };
+export interface PageState extends Pick<StateDefinition, 'open'> {
+  name: string;
+  layout: Layout;
+}
 
 const openHome = async (page: Page) => {
   await page.goto('/');
@@ -23,70 +40,271 @@ const openResults = async (page: Page) => {
   await expect(bookTitles(page).first()).toBeVisible();
 };
 
-/** The states that the accessibility checks cover. Add a state here to have it checked. */
-export const pageStates: PageState[] = [
-  { name: '首頁', open: openHome },
+/** Opens the results of a search in one bookstore that found these books. */
+const openBooks = async (
+  page: Page,
+  api: MockApi,
+  books: Array<{ title?: string; about?: string; price?: number }>,
+  keyword = '小王子',
+) => {
+  const { id, results } = api.addRecord(keyword, [readmoo.id]);
+  const [book] = booksByStore[readmoo.id];
+  results[0].books = books.map((changes) => ({ ...book, ...changes }));
+  await page.goto(`/searches/${id}`);
+  await expectResultsPage(page);
+  await expect(bookTitles(page)).toHaveCount(books.length);
+};
+
+/** Waits for the message of a failed request, without the seconds between its retries. */
+const expectFailure = (page: Page, message: string) =>
+  expect(async () => {
+    await page.clock.fastForward(5000);
+    await expect(page.getByText(message)).toBeVisible({ timeout: 100 });
+  }).toPass();
+
+const openDialog = async (page: Page, button: string, dialog = button) => {
+  await page.getByRole('button', { name: button }).click();
+  await expect(page.getByRole('dialog', { name: dialog })).toBeVisible();
+};
+
+const openFilter = async (page: Page) => {
+  await openDialog(page, '篩選書店');
+  await expect(page.getByRole('checkbox', { name: readmoo.displayName })).toBeVisible();
+};
+
+const openSupportedBookstores = async (page: Page) => {
+  await openHome(page);
+  await page.getByText(/哪 \d+ 間台灣線上電子書店/).click();
+  await expect(page.getByRole('link', { name: readmoo.displayName })).toBeVisible();
+};
+
+const openMenu = async (page: Page, name: '結果排序' | '外觀') => {
+  await page.getByRole('combobox', { name }).click();
+  await expect(page.getByRole('option')).toHaveCount(3);
+};
+
+/**
+ * The states that the accessibility checks cover. A state that is added here is checked by axe,
+ * for a visible focus and, when the phone layout has it, for reflow at 320 pixels.
+ */
+const definitions: StateDefinition[] = [
+  { page: '首頁', open: openHome },
   {
-    name: '首頁：篩選書店打開',
+    page: '首頁',
+    detail: '篩選書店打開',
     open: async (page) => {
       await openHome(page);
-      await page.getByRole('button', { name: '篩選書店' }).click();
-      await expect(page.getByRole('checkbox', { name: readmoo.displayName })).toBeVisible();
+      await openFilter(page);
     },
   },
   {
-    name: '首頁：排序選單打開',
-    open: async (page) => {
+    page: '首頁',
+    detail: '篩選很多書店',
+    layouts: ['phone'],
+    open: async (page, api) => {
+      api.bookstores = manyBookstores;
       await openHome(page);
-      await page.getByText('綜合排序', { exact: true }).filter({ visible: true }).click();
-      await expect(page.getByText('價格由低至高', { exact: true })).toBeVisible();
+      await openFilter(page);
     },
   },
   {
-    name: '首頁：支援書店列表打開',
+    page: '首頁',
+    detail: '排序選單打開',
     open: async (page) => {
       await openHome(page);
-      await page.getByText(/哪 \d+ 間台灣線上電子書店/).click();
-      await expect(page.getByRole('link', { name: readmoo.displayName })).toBeVisible();
+      await openMenu(page, '結果排序');
     },
   },
-  { name: '首頁（手機寬度）', viewport: phone, open: openHome },
   {
-    name: '首頁（手機寬度）：Get App 對話框打開',
-    viewport: phone,
+    page: '首頁',
+    detail: '外觀選單打開',
     open: async (page) => {
       await openHome(page);
-      await page.getByRole('button', { name: 'Get App' }).click();
-      await expect(page.getByRole('dialog', { name: 'Get App' })).toBeVisible();
+      await openMenu(page, '外觀');
     },
   },
-  { name: '結果頁', open: openResults },
   {
-    name: '結果頁：篩選書店打開',
+    page: '首頁',
+    detail: '支援書店列表打開',
+    open: openSupportedBookstores,
+  },
+  {
+    page: '首頁',
+    detail: '支援很多書店',
+    layouts: ['phone'],
+    open: async (page, api) => {
+      api.bookstores = manyBookstores;
+      await openSupportedBookstores(page);
+    },
+  },
+  {
+    page: '首頁',
+    detail: 'Get App 對話框打開',
+    layouts: ['phone'],
+    open: async (page) => {
+      await openHome(page);
+      await openDialog(page, 'Get App');
+    },
+  },
+  { page: '結果頁', open: openResults },
+  {
+    page: '結果頁',
+    detail: '載入中',
+    open: async (page) => {
+      await page.route('**/v1/searches?*', () => {}); // Never answered.
+      await openHome(page);
+      await searchFor(page, '小王子');
+      await expect(page.getByText('搜尋中')).toBeVisible();
+      await expect(page.getByRole('banner')).toBeVisible();
+    },
+  },
+  {
+    page: '結果頁',
+    detail: '查無資料',
+    open: async (page, api) => {
+      await openBooks(page, api, []);
+      await expect(page.getByText('查無資料')).toBeVisible();
+    },
+  },
+  {
+    page: '結果頁',
+    detail: '有書店失敗',
     open: async (page) => {
       await openResults(page);
-      await page.getByRole('button', { name: '篩選書店' }).click();
-      await expect(page.getByRole('checkbox', { name: readmoo.displayName })).toBeVisible();
+      await page.getByRole('tab', { name: failing.displayName }).click();
+      await expect(page.getByText('查無資料')).toBeVisible();
     },
   },
   {
-    name: '結果頁（手機寬度）：搜尋面板打開',
-    viewport: phone,
+    page: '結果頁',
+    detail: '搜尋失敗',
+    open: async (page, api) => {
+      api.isSearchDown = true;
+      await page.clock.install();
+      await openHome(page);
+      await searchFor(page, '小王子');
+      await expectFailure(page, 'oops！搜尋出了點問題，請稍後再試。');
+    },
+  },
+  {
+    page: '結果頁',
+    detail: '找不到紀錄',
+    open: async (page) => {
+      await page.clock.install();
+      await page.goto('/searches/unknown');
+      await expectFailure(page, '找不到該紀錄，請重新搜尋。');
+    },
+  },
+  {
+    page: '結果頁',
+    detail: '價格未提供',
+    open: async (page, api) => {
+      await openBooks(page, api, [{ price: -1 }]);
+      await expect(page.getByText('價格未提供')).toBeVisible();
+    },
+  },
+  {
+    page: '結果頁',
+    detail: '書名與關鍵字很長',
+    open: (page, api) =>
+      openBooks(
+        page,
+        api,
+        [
+          { title: `測試書${'很長的書名'.repeat(30)}`, about: '很長的簡介。'.repeat(60) },
+          // Without spaces, so that there is no place to break the line.
+          { title: `測試書${'Supercalifragilistic'.repeat(10)}`, about: 'abcdefghij'.repeat(40) },
+        ],
+        `很長的關鍵字${'Supercalifragilistic'.repeat(10)}`,
+      ),
+  },
+  {
+    page: '結果頁',
+    detail: '篩選書店打開',
+    layouts: ['desktop'],
     open: async (page) => {
       await openResults(page);
-      await page.getByRole('button', { name: '打開搜尋面板' }).click();
-      await expect(page.getByRole('dialog', { name: '搜尋' })).toBeVisible();
+      await openFilter(page);
     },
   },
   {
-    name: '結果頁：分享視窗打開',
+    page: '結果頁',
+    detail: '排序選單打開',
+    layouts: ['desktop'],
+    open: async (page) => {
+      await openResults(page);
+      await openMenu(page, '結果排序');
+    },
+  },
+  {
+    page: '結果頁',
+    detail: '外觀選單打開',
+    open: async (page) => {
+      await openResults(page);
+      await openMenu(page, '外觀');
+    },
+  },
+  {
+    page: '結果頁',
+    detail: '搜尋面板打開',
+    layouts: ['phone'],
+    open: async (page) => {
+      await openResults(page);
+      await openDialog(page, '打開搜尋面板', '搜尋');
+    },
+  },
+  {
+    page: '結果頁',
+    detail: '搜尋面板有很多書店',
+    layouts: ['phone'],
+    open: async (page, api) => {
+      api.bookstores = manyBookstores;
+      await openResults(page);
+      await openDialog(page, '打開搜尋面板', '搜尋');
+    },
+  },
+  {
+    page: '結果頁',
+    detail: '搜尋面板的排序選單打開',
+    layouts: ['phone'],
+    open: async (page) => {
+      await openResults(page);
+      await openDialog(page, '打開搜尋面板', '搜尋');
+      await openMenu(page, '結果排序');
+    },
+  },
+  {
+    page: '結果頁',
+    detail: '分享視窗打開',
     open: async (page) => {
       await page.addInitScript(() => {
         Object.defineProperty(Navigator.prototype, 'share', { value: undefined });
       });
       await openResults(page);
-      await page.getByRole('button', { name: '分享' }).click();
-      await expect(page.getByRole('dialog', { name: '分享' })).toBeVisible();
+      await openDialog(page, '分享');
     },
   },
 ];
+
+const allLayouts: Layout[] = ['desktop', 'phone'];
+
+export const pageStates: PageState[] = definitions.flatMap(
+  ({ page, detail, layouts: shownIn = allLayouts, open }) =>
+    shownIn.map((layout) => ({
+      name: `${page}${layouts[layout].label}${detail ? `：${detail}` : ''}`,
+      layout,
+      open,
+    })),
+);
+
+/** Switches the color scheme of the system, and waits until the page follows it. */
+export const setColorScheme = async (page: Page, colorScheme: ColorScheme) => {
+  await page.emulateMedia({ colorScheme });
+  await page.locator(`html[data-theme=${colorScheme}]`).waitFor({ state: 'attached' });
+};
+
+/** Ends running animations at once, so that two looks at the same state are the same. */
+export const stopMotion = (page: Page) =>
+  page.addStyleTag({
+    content: '*, ::before, ::after { transition: none !important; animation: none !important; }',
+  });
