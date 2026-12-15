@@ -1,0 +1,21 @@
+import { useCallback, useEffect, useState } from 'react';
+
+/**
+ * The focus outline of elements that a script focuses, such as tabs and menu options. The browser
+ * also matches `:focus-visible` on them for the mouse, so this shows the outline only when a key
+ * was pressed after the last use of the mouse. The key press can be anywhere on the page, because
+ * the Tab key is pressed before the focus gets to the element.
+ */
+export const useKeyboardOutline = () => {
+  const [usesMouse, setUsesMouse] = useState(false);
+  const onPointerDown = useCallback(() => setUsesMouse(true), []);
+
+  useEffect(() => {
+    const onKeyDown = () => setUsesMouse(false);
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const outline = usesMouse ? 'outline-none' : 'focus-visible:outline-2';
+  return { outlineClassName: `-outline-offset-2 outline-text ${outline}`, onPointerDown };
+};

@@ -3,7 +3,7 @@ import { faChevronRight } from '@fortawesome/free-solid-svg-icons/faChevronRight
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { Tabs } from 'radix-ui';
 import { useCallback, useRef, useState } from 'react';
-import { useMouseTracker } from '@/hooks/useMouseTracker';
+import { useKeyboardOutline } from '@/hooks/useKeyboardOutline';
 import { scrollBehavior } from '@/lib/scroll';
 
 interface BookstoreTabsProps {
@@ -29,9 +29,7 @@ const scrollToTab = (tab: HTMLButtonElement | null) => {
 /** The list of tabs, with buttons that scroll it when it is wider than the page. */
 const BookstoreTabs = ({ tabs, currentTab }: BookstoreTabsProps) => {
   const listRef = useRef<HTMLDivElement>(null);
-  // Radix moves the focus to a clicked tab with a script, which makes the browser match
-  // `:focus-visible` for the mouse too. So this keeps track of what was used last.
-  const { usesMouse, onPointerDown } = useMouseTracker();
+  const { outlineClassName, onPointerDown } = useKeyboardOutline();
   const [hasMore, setHasMore] = useState({ left: false, right: false });
 
   const observeSize = useCallback((list: HTMLDivElement) => {
@@ -76,7 +74,7 @@ const BookstoreTabs = ({ tabs, currentTab }: BookstoreTabsProps) => {
               key={id}
               value={id}
               ref={id === currentTab ? scrollToTab : undefined}
-              className={`shrink-0 cursor-pointer border-b-2 border-transparent px-[12px] pt-[12px] pb-[10px] -outline-offset-2 outline-text transition-colors hover:text-primary-hover data-[state=active]:border-primary data-[state=active]:font-medium data-[state=active]:text-primary ${usesMouse ? 'outline-none' : 'focus-visible:outline-2'}`}
+              className={`shrink-0 cursor-pointer border-b-2 border-transparent px-[12px] pt-[12px] pb-[10px] transition-colors hover:text-primary-hover data-[state=active]:border-primary data-[state=active]:font-medium data-[state=active]:text-primary ${outlineClassName}`}
             >
               {displayName}
             </Tabs.Trigger>
