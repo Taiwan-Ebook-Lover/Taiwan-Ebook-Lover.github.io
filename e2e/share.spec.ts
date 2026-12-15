@@ -93,6 +93,16 @@ test.describe('瀏覽器不支援系統分享', () => {
     await expect(buttons[0]).toBeFocused();
   });
 
+  test('視窗很矮時，可以捲到分享視窗的頭尾', async ({ page }) => {
+    await page.setViewportSize({ width: 640, height: 300 });
+
+    for (const name of ['複製連結', '關閉']) {
+      const button = page.getByRole('button', { name });
+      await button.scrollIntoViewIfNeeded();
+      await expect(button).toBeInViewport({ ratio: 1 });
+    }
+  });
+
   test('可以關閉分享視窗', async ({ page }) => {
     await page.getByRole('button', { name: /^(close|關閉)$/i }).click();
 

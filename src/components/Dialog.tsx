@@ -17,7 +17,7 @@ const Dialog = ({ trigger, title, children }: DialogProps) => (
       <RadixDialog.Overlay className="fixed inset-0 z-40 bg-overlay" />
       <RadixDialog.Content
         aria-describedby={undefined}
-        className="fixed top-[calc(50%-12px)] left-1/2 z-40 w-[520px] max-w-[calc(100vw-16px)] -translate-1/2 rounded-sm bg-surface shadow-popup outline-none"
+        className="fixed top-[calc(50%-12px)] left-1/2 z-40 max-h-[calc(100dvh-40px)] w-[520px] max-w-[calc(100vw-16px)] -translate-1/2 overflow-y-auto rounded-sm bg-surface shadow-popup outline-none"
       >
         <RadixDialog.Title className="border-b border-border-subtle px-[24px] py-[16px] text-[16px] leading-[22px] font-medium text-heading">
           {title}
