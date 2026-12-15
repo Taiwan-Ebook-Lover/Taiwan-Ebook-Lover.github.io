@@ -36,7 +36,7 @@ const BookstoreSupport = () => {
               <img
                 src={logos[`/src/assets/images/bookstore/${id}.png`]}
                 alt=""
-                className="size-[2.5rem] rounded-full border border-border-subtle"
+                className="size-[2.5rem] rounded-full border border-border-subtle bg-logo-backdrop"
               />
               <a
                 href={website}

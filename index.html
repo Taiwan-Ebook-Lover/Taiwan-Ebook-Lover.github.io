@@ -4,6 +4,21 @@
     <meta charset="utf-8" />
     <meta name="google-site-verification" content="PbrT01BRjBCs2sWVkzuOueL39EEMgPTodtRy3YXNYLU" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script>
+      // Sets the theme before the first paint, so a dark page never flashes white.
+      // Keep in step with src/lib/theme.ts and public/404.html.
+      (function () {
+        var preference = null;
+        try {
+          preference = localStorage.getItem('theme');
+        } catch (e) {}
+        var isDark =
+          preference === 'dark' ||
+          (preference !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+        var root = document.documentElement;
+        root.dataset.theme = root.style.colorScheme = isDark ? 'dark' : 'light';
+      })();
+    </script>
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />

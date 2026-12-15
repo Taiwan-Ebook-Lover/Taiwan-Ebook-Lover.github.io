@@ -1,5 +1,8 @@
 @import 'tailwindcss';
 
+/* index.html sets data-theme before the first paint, and src/lib/theme.ts keeps it current. */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
 /* Only the semantic colors below exist. The default palette is removed on purpose (ADR 0004). */
 @theme {
   --color-*: initial;
@@ -19,6 +22,9 @@
   --color-warning: #faad14;
   --color-error: #f5222d;
   --color-overlay: rgb(0 0 0 / 0.45);
+  --color-popup-outline: transparent;
+  /* White in both themes: some bookstore logos are transparent and drawn for a white page. */
+  --color-logo-backdrop: #fff;
 
   --breakpoint-*: initial;
   --breakpoint-xs: 30rem;
@@ -49,12 +55,39 @@
   --shadow-button: 0 2px 0 rgb(0 0 0 / 0.016);
   --shadow-header: 0 0.25rem 0.25rem rgb(0 0 0 / 0.3);
   --shadow-popup:
-    0 3px 6px -4px rgb(0 0 0 / 0.12), 0 6px 16px 0 rgb(0 0 0 / 0.08),
-    0 9px 28px 8px rgb(0 0 0 / 0.05);
+    0 0 0 1px var(--color-popup-outline), 0 3px 6px -4px rgb(0 0 0 / 0.12),
+    0 6px 16px 0 rgb(0 0 0 / 0.08), 0 9px 28px 8px rgb(0 0 0 / 0.05);
+}
+
+/* Every text pair reaches 4.5:1 and every control border 3:1 (WCAG AA). */
+@layer theme {
+  :root {
+    @variant dark {
+      --color-page: #141414;
+      --color-surface: #1f1f1f;
+      --color-heading: rgb(255 255 255 / 0.85);
+      --color-text: #bfbfbf;
+      --color-text-muted: #a6a6a6;
+      --color-placeholder: #8c8c8c;
+      --color-border: #737373;
+      --color-border-subtle: #303030;
+      --color-primary: #13a893;
+      --color-primary-soft: #12352f;
+      --color-on-primary: #141414;
+      --color-error: #ff4d4f;
+      --color-overlay: rgb(0 0 0 / 0.65);
+      --color-popup-outline: #434343;
+    }
+  }
 }
 
 @layer base {
   html {
+    /* Covers the moment before React renders, when only the root element is painted. */
+    @variant dark {
+      background-color: var(--color-page);
+    }
+
     /* 14 pixels at the browser's default size, and still larger for people who enlarge it. */
     font-size: 87.5%;
   }
