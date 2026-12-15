@@ -1,6 +1,6 @@
 import { BookstoreData } from '@api/useBookstores';
 import { ErrorType } from '@customTypes/common';
-import { qsStringify } from '@utils/url/queryString';
+import { qsStringify, qsToApiParams } from '@utils/url/queryString';
 import { isEmpty } from 'lodash-es';
 import { useEffect } from 'react';
 import { useQuery, useQueryClient } from 'react-query';
@@ -58,7 +58,10 @@ const useBooksSearch = (params: string): useBooksResult => {
   const { data, isLoading, error } = useQuery<SearchData, ErrorType>(
     ['search', params],
     async () => {
-      const response = await fetch(`${booksSearchUrl}${params}`, {
+      const url = isID
+        ? `${booksSearchUrl}${params}`
+        : `${booksSearchUrl}?${qsToApiParams(params)}`;
+      const response = await fetch(url, {
         method: isID ? 'GET' : 'POST',
       });
       const booksJson = await response.json();
