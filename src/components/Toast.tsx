@@ -1,6 +1,6 @@
 import { faCircleCheck, faCircleExclamation } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { type ReactNode, useCallback, useEffect, useState } from 'react';
+import { type ReactNode, useCallback, useRef, useState } from 'react';
 import { ToastContext, type ToastKind } from '@/lib/toast';
 
 const visibleMs = 3000;
@@ -14,16 +14,13 @@ const icons = {
 // always present, so screen readers announce the visible text itself.
 export const ToastProvider = ({ children }: { children: ReactNode }) => {
   const [message, setMessage] = useState<{ text: string; kind: ToastKind } | null>(null);
-  const showToast = useCallback(
-    (text: string, kind: ToastKind = 'warning') => setMessage({ text, kind }),
-    [],
-  );
+  const hideTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  useEffect(() => {
-    if (!message) return;
-    const timer = setTimeout(() => setMessage(null), visibleMs);
-    return () => clearTimeout(timer);
-  }, [message]);
+  const showToast = useCallback((text: string, kind: ToastKind = 'warning') => {
+    setMessage({ text, kind });
+    clearTimeout(hideTimer.current);
+    hideTimer.current = setTimeout(() => setMessage(null), visibleMs);
+  }, []);
 
   return (
     <ToastContext value={showToast}>
