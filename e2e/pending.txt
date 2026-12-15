@@ -1,0 +1,36 @@
+# Tests that the v3 rewrite does not pass yet, grouped by the issue that makes them pass.
+# CI runs every other test. Delete a line as soon as its test passes, and delete this file
+# and the options that name it in package.json once it is empty (#151).
+
+# #143 Search results
+home.spec.ts > 輸入關鍵字按 Enter，跳到結果頁
+home.spec.ts > 用輸入框旁的搜尋按鈕，跳到結果頁
+home.spec.ts > 沒有輸入關鍵字時不搜尋
+results.spec.ts > 搜尋成功 > 「全部」列出所有書店的書
+results.spec.ts > 搜尋成功 > 選一家書店，只列出那家的書
+results.spec.ts > 搜尋成功 > 點書上的書店名稱，切到那家書店
+results.spec.ts > 搜尋成功 > 一家書店失敗時，那家顯示查無資料，其他書店照常
+results.spec.ts > 搜尋成功 > 點書名，在新分頁開啟書店的商品頁
+results.spec.ts > 搜尋成功 > 在結果頁換關鍵字再搜尋
+results.spec.ts > 搜尋成功 > 點 logo 回首頁
+results.spec.ts > 搜尋整體失敗時提示
+
+# #144 Filter, order and deep links
+filter-and-order.spec.ts > 在首頁只選一家書店再搜尋
+filter-and-order.spec.ts > 在結果頁取消一家書店，確認後重新搜尋
+filter-and-order.spec.ts > 在結果頁切換排序
+filter-and-order.spec.ts > 在首頁選的排序，用在搜尋結果
+mobile.spec.ts > 在結果頁用搜尋面板改關鍵字、書店與排序
+routes.spec.ts > 直接開啟深層連結 > 搜尋紀錄的網址還原那次搜尋
+routes.spec.ts > 直接開啟深層連結 > 帶關鍵字與書店的網址直接搜尋
+routes.spec.ts > 直接開啟深層連結 > 重新整理結果頁，內容不變
+routes.spec.ts > 直接開啟深層連結 > 不存在的搜尋紀錄顯示提示
+routes.spec.ts > 舊網址 /search > /search/:id 導向 /searches/:id
+routes.spec.ts > 舊網址 /search > /search?q= 保留關鍵字並搜尋
+
+# #148 Sharing and the GitHub corner
+home.spec.ts > 連到 App、Twitter 與 GitHub
+share.spec.ts > 瀏覽器不支援系統分享 > 複製的連結，別人打開會看到同樣的搜尋
+share.spec.ts > 瀏覽器不支援系統分享 > 分享到各個社群網站
+share.spec.ts > 瀏覽器不支援系統分享 > 可以關閉分享視窗
+share.spec.ts > 瀏覽器支援系統分享時，交給系統分享

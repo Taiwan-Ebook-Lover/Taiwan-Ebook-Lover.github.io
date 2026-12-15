@@ -22,4 +22,8 @@ export default defineConfig({
     // The site renders books only near the viewport, so the viewport fits the whole catalog.
     viewport: { width: 1280, height: 2000 },
   },
+  projects: [
+    { name: 'mock-api', testIgnore: 'real-api.spec.ts' },
+    { name: 'real-api', testMatch: 'real-api.spec.ts' },
+  ],
 });
