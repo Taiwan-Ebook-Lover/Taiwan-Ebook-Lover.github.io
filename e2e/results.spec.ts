@@ -1,0 +1,103 @@
+import { booksByStore, failing, kobo, pubu, readmoo } from './support/mockApi';
+import {
+  bookTitles,
+  expect,
+  expectHomePage,
+  expectResultsPage,
+  keywordInput,
+  openedAddress,
+  searchFor,
+  test,
+} from './support/test';
+
+const titlesOf = (id: string) => booksByStore[id].map(({ title }) => title);
+
+test.describe('搜尋成功', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/');
+    await searchFor(page, '小王子');
+    await expectResultsPage(page);
+  });
+
+  test('「全部」列出所有書店的書', async ({ page }) => {
+    await expect(page.getByRole('tab')).toHaveText([
+      '全部',
+      readmoo.displayName,
+      kobo.displayName,
+      pubu.displayName,
+      failing.displayName,
+    ]);
+    await expect(page.getByText('共有 5 筆結果')).toBeVisible();
+    await expect(bookTitles(page)).toHaveText(
+      [readmoo, kobo, pubu].flatMap((store) => titlesOf(store.id)),
+    );
+    await expect(page.getByText('測試書甲的簡介')).toBeVisible();
+    await expect(page.getByText('NT$1,200')).toBeVisible();
+  });
+
+  test('選一家書店，只列出那家的書', async ({ page }) => {
+    for (const store of [kobo, readmoo]) {
+      await page.getByRole('tab', { name: store.displayName }).click();
+      await expect(bookTitles(page)).toHaveText(titlesOf(store.id));
+      await expect(page.getByText('共有 2 筆結果')).toBeVisible();
+    }
+
+    await page.getByRole('tab', { name: '全部' }).click();
+    await expect(bookTitles(page)).toHaveCount(5);
+  });
+
+  test('點書上的書店名稱，切到那家書店', async ({ page }) => {
+    // The tab has the same text and comes first on the page.
+    await page.getByText(pubu.displayName, { exact: true }).last().click();
+
+    await expect(page.getByRole('tab', { name: pubu.displayName })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await expect(bookTitles(page)).toHaveText(titlesOf(pubu.id));
+  });
+
+  test('一家書店失敗時，那家顯示查無資料，其他書店照常', async ({ page }) => {
+    await expect(bookTitles(page)).toHaveCount(5);
+
+    await page.getByRole('tab', { name: failing.displayName }).click();
+    await expect(page.getByText('查無資料')).toBeVisible();
+    await expect(bookTitles(page)).toHaveCount(0);
+
+    await page.getByRole('tab', { name: pubu.displayName }).click();
+    await expect(bookTitles(page)).toHaveText(titlesOf(pubu.id));
+    await expect(page.getByText('查無資料')).toBeHidden();
+  });
+
+  test('點書名，在新分頁開啟書店的商品頁', async ({ page }) => {
+    const address = await openedAddress(page, bookTitles(page).first());
+
+    expect(address.href).toBe(booksByStore[readmoo.id][0].link);
+  });
+
+  test('在結果頁換關鍵字再搜尋', async ({ page, api }) => {
+    await searchFor(page, '哈利波特');
+
+    await expect
+      .poll(() => api.receivedSearches.map(({ keyword }) => keyword))
+      .toEqual(['小王子', '哈利波特']);
+    await expectResultsPage(page);
+    await expect(keywordInput(page)).toHaveValue('哈利波特');
+    await expect(bookTitles(page)).toHaveCount(5);
+  });
+
+  test('點 logo 回首頁', async ({ page }) => {
+    await page.getByRole('banner').getByRole('img').first().click();
+
+    await expectHomePage(page);
+  });
+});
+
+test('搜尋整體失敗時提示', async ({ page, api }) => {
+  api.isSearchDown = true;
+  await page.goto('/');
+  await searchFor(page, '小王子');
+
+  await expect(page.getByText('oops！搜尋出了點問題，請稍後再試。')).toBeVisible();
+  await expect(bookTitles(page)).toHaveCount(0);
+});

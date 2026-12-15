@@ -1,0 +1,119 @@
+import { BrowserContext, expect, Locator, Page, test as base } from '@playwright/test';
+import { MockApi } from './mockApi';
+
+interface Options {
+  /** Sends API requests to the real backend instead of the mock. */
+  useRealApi: boolean;
+}
+
+interface Fixtures {
+  api: MockApi;
+  /** Opens a page in a separate browser profile, like a person who received a link. */
+  newVisitor: () => Promise<Page>;
+}
+
+const isApiRequest = (url: URL) => /\/v1\/(bookstores|searches)(\/|$)/.test(url.pathname);
+
+const controlNetwork = async (
+  context: BrowserContext,
+  origin: string,
+  api: MockApi,
+  useRealApi: boolean,
+) => {
+  await context.route('**/*', async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+
+    if (isApiRequest(url)) {
+      if (useRealApi) return route.continue();
+      return route.fulfill({
+        ...api.respond(request.method(), url),
+        headers: { 'access-control-allow-origin': '*' },
+      });
+    }
+
+    if (url.origin === origin) {
+      if (!request.isNavigationRequest() || url.pathname === '/') return route.continue();
+      // GitHub Pages answers a deep link with 404.html. A local preview server answers
+      // with index.html instead, so give it the behavior of the real host.
+      const response = await route.fetch();
+      if (response.status() === 404) return route.fulfill({ response });
+      const notFoundPage = await context.request.get(`${origin}/404.html`);
+      return route.fulfill({ response: notFoundPage, status: 404 });
+    }
+
+    // Other sites are never contacted: tests must not add traffic to the site's analytics,
+    // and only the address of an outgoing link matters.
+    if (request.isNavigationRequest()) {
+      return route.fulfill({ contentType: 'text/html', body: '<title>external</title>' });
+    }
+    return route.abort();
+  });
+};
+
+export const test = base.extend<Options & Fixtures>({
+  useRealApi: [false, { option: true }],
+
+  // eslint-disable-next-line no-empty-pattern
+  api: async ({}, use) => use(new MockApi()),
+
+  context: async ({ context, baseURL, api, useRealApi }, use) => {
+    await controlNetwork(context, new URL(baseURL as string).origin, api, useRealApi);
+    await use(context);
+  },
+
+  newVisitor: async ({ browser, baseURL, locale, viewport, api, useRealApi }, use) => {
+    const contexts: BrowserContext[] = [];
+    await use(async () => {
+      const context = await browser.newContext({ locale, viewport });
+      contexts.push(context);
+      await controlNetwork(context, new URL(baseURL as string).origin, api, useRealApi);
+      return context.newPage();
+    });
+    await Promise.all(contexts.map((context) => context.close()));
+  },
+});
+
+export { expect };
+
+export const keywordInput = (page: Page) =>
+  page.getByPlaceholder('搜尋您想比價的電子書名關鍵字或 ISBN').filter({ visible: true });
+
+// The current site puts a space between the two characters of this button.
+export const confirmButton = (page: Page) => page.getByRole('button', { name: /^確\s?認$/ });
+
+export const bookTitles = (page: Page) => page.getByRole('heading', { name: /^測試書/ });
+
+export const searchFor = async (page: Page, keyword: string) => {
+  await keywordInput(page).fill(keyword);
+  await keywordInput(page).press('Enter');
+};
+
+export const changeOrder = async (page: Page, from: string, to: string) => {
+  const visibleText = (text: string) =>
+    page.getByText(text, { exact: true }).filter({ visible: true });
+  await visibleText(from).click();
+  await visibleText(to).click();
+  // The list is closed once only the selected value is left.
+  await expect(visibleText(to)).toHaveCount(1);
+  await expect(visibleText(from)).toHaveCount(0);
+};
+
+export const expectHomePage = async (page: Page) => {
+  await expect(page.getByRole('heading', { name: '台灣電子書搜尋' })).toBeVisible();
+  await expect(page).toHaveURL((url) => url.pathname === '/' && url.search === '');
+};
+
+export const expectResultsPage = async (page: Page) => {
+  await expect(page.getByRole('tab', { name: '全部' })).toBeVisible();
+  await expect(page).toHaveURL((url) => /^\/searches(\/|$)/.test(url.pathname));
+};
+
+/** Clicks something that opens another site, and returns the address it opened. */
+export const openedAddress = async (page: Page, target: Locator) => {
+  const [opened] = await Promise.all([page.context().waitForEvent('page'), target.click()]);
+  await opened.waitForURL((url) => url.protocol.startsWith('http'));
+  const address = new URL(opened.url());
+  await opened.close();
+  return address;
+};
