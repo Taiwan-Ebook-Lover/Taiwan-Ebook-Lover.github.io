@@ -73,14 +73,15 @@ export class MockApi {
 
   /** Stores a finished search, so that a test can open it by its id. */
   addRecord(keyword: string, bookstoreIds: string[] = []): SearchResponse {
-    const results = bookstores
-      .filter(({ id, isOnline }) => isOnline && (!bookstoreIds.length || bookstoreIds.includes(id)))
-      .map((store) => ({
-        bookstore: store,
-        isOkay: store !== failing,
-        status: store === failing ? 'Crawler failed.' : 'Crawler success.',
-        books: booksByStore[store.id] ?? [],
-      }));
+    const online = bookstores.filter(({ isOnline }) => isOnline);
+    const selected = online.filter(({ id }) => bookstoreIds.includes(id));
+    // Like the real backend, a filter that matches no bookstore searches all of them.
+    const results = (selected.length ? selected : online).map((store) => ({
+      bookstore: store,
+      isOkay: store !== failing,
+      status: store === failing ? 'Crawler failed.' : 'Crawler success.',
+      books: booksByStore[store.id] ?? [],
+    }));
     const record = {
       id: `e2eRecord${this.records.size + 1}`,
       keywords: keyword,
@@ -105,11 +106,8 @@ export class MockApi {
 
     const search = {
       keyword: url.searchParams.get('q') ?? '',
-      // Accepts `bookstores[]=a&bookstores[]=b` as well as `bookstores=a&bookstores=b`.
-      bookstoreIds: [
-        ...url.searchParams.getAll('bookstores[]'),
-        ...url.searchParams.getAll('bookstores'),
-      ],
+      // The real backend reads only a repeated `bookstores` and ignores `bookstores[]`.
+      bookstoreIds: url.searchParams.getAll('bookstores'),
     };
     this.receivedSearches.push(search);
     if (this.isSearchDown) return { status: 500, json: {} };
