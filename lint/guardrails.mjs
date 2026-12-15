@@ -70,18 +70,21 @@ const deadNames = await findDeadNames(
 
 /** Where a word such as `shadow` is a class, and not ordinary text. */
 const classPlaces = [
-  'JSXAttribute[name.name=/class(Name)?$/i]',
-  'VariableDeclarator[id.name=/class(Name|es)?$/i]',
+  'JSXAttribute[name.name=/class(Names?|es)?$/i]',
+  'VariableDeclarator[id.name=/class(Names?|es)?$/i]',
+  'Property[key.name=/class(Names?|es)?$/i]',
 ];
 
 /** Reports the classes of one part of the theme that have no effect, if there are any. */
-const deadClasses = (part, message) => {
-  const classOf = (end) =>
-    text(`(^|[\\s:!])-?(${themeParts[part].utilities})${end}(\\u002F[^\\s]+)?!?(?=\\s|$)`);
+const deadClasses = (part) => {
+  const { utilities, message } = themeParts[part];
+  const classOf = (end) => text(`(^|[\\s:!])-?(${utilities})${end}(\\u002F[^\\s]+)?!?(?=\\s|$)`);
   const names = deadNames[part].filter(Boolean);
   const selectors = [
     ...(names.length ? [classOf(`-(${names.join('|')})`)] : []),
-    ...(deadNames[part].includes('') ? classPlaces.map((place) => `${place} ${classOf('')}`) : []),
+    ...(deadNames[part].includes('')
+      ? classPlaces.map((place) => `${place} ${classOf('')}:not(BinaryExpression > Literal)`)
+      : []),
   ];
   return selectors.length ? [{ selector: anyOf(...selectors), message }] : [];
 };
@@ -234,24 +237,7 @@ export const guardrails = {
   },
   'no-dead-class': {
     files: source,
-    restrictions: [
-      ...deadClasses(
-        'color',
-        'This class does nothing, because src/index.css removes the default colors of Tailwind. Use a semantic class such as `bg-surface` or `text-text-muted`. The colors are listed in src/index.css. See docs/adr/0004-tailwind-and-radix-ui-replace-antd-and-css-in-js.md.',
-      ),
-      ...deadClasses(
-        'radius',
-        'This class does nothing, because src/index.css removes the default radii of Tailwind. Use a `--radius-*` from src/index.css, `rounded-full`, or an exact value such as `rounded-[8px]`. A new `--radius-*` in src/index.css is allowed at once. See docs/adr/0012-lint-guardrails.md.',
-      ),
-      ...deadClasses(
-        'text',
-        'This class does nothing, because src/index.css removes the default font sizes of Tailwind. Use a `--text-*` from src/index.css such as `text-base`, or an exact value such as `text-[1.2rem]`. A new `--text-*` in src/index.css is allowed at once. See docs/adr/0012-lint-guardrails.md.',
-      ),
-      ...deadClasses(
-        'shadow',
-        'This class does nothing, because src/index.css removes the default shadows of Tailwind. Use a `--shadow-*` from src/index.css such as `shadow-popup`. A new `--shadow-*` in src/index.css is allowed at once. See docs/adr/0012-lint-guardrails.md.',
-      ),
-    ],
+    restrictions: Object.keys(themeParts).flatMap(deadClasses),
   },
   'no-focused-test': {
     files: tests,

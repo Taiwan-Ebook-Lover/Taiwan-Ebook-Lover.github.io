@@ -10,16 +10,36 @@ const require = createRequire(import.meta.url);
 
 const sides = 's|e|t|r|b|l|ss|se|ee|es|tl|tr|br|bl';
 
-/** The classes that read each part of the theme, and one of them to try out. */
+/**
+ * The parts of the theme that src/index.css removes. `utilities` are the classes that read a part,
+ * `example` is one of them to try out, and `message` tells what to use instead.
+ */
 export const themeParts = {
   color: {
     example: 'bg',
     utilities:
       'bg|text|fill|stroke|accent|caret|decoration|divide|placeholder|from|via|to|outline|ring|ring-offset|inset-ring|shadow|inset-shadow|drop-shadow|text-shadow|border(-[a-z]{1,2})?|mask-[a-z]+(-from|-to)?|scrollbar-(thumb|track)',
+    message:
+      'This class does nothing, because src/index.css removes the default colors of Tailwind. Use a semantic class such as `bg-surface` or `text-text-muted`. The colors are listed in src/index.css. See docs/adr/0004-tailwind-and-radix-ui-replace-antd-and-css-in-js.md.',
   },
-  radius: { example: 'rounded', utilities: `rounded(-(${sides}))?` },
-  text: { example: 'text', utilities: 'text' },
-  shadow: { example: 'shadow', utilities: 'shadow' },
+  radius: {
+    example: 'rounded',
+    utilities: `rounded(-(${sides}))?`,
+    message:
+      'This class does nothing, because src/index.css removes the default radii of Tailwind. Use `rounded-sm`, `rounded-full`, or an exact value such as `rounded-[8px]`. If you add a `--radius-*` to src/index.css, its class is allowed at once. See docs/adr/0012-lint-guardrails.md.',
+  },
+  text: {
+    example: 'text',
+    utilities: 'text',
+    message:
+      'This class does nothing, because src/index.css removes the default font sizes of Tailwind. Use `text-base`, `text-lg`, `text-title`, or an exact value such as `text-[1.2rem]`. If you add a `--text-*` to src/index.css, its class is allowed at once. See docs/adr/0012-lint-guardrails.md.',
+  },
+  shadow: {
+    example: 'shadow',
+    utilities: 'shadow',
+    message:
+      'This class does nothing, because src/index.css removes the default shadows of Tailwind. Use one that src/index.css defines, such as `shadow-popup`. If you add a `--shadow-*` there, its class is allowed at once. See docs/adr/0012-lint-guardrails.md.',
+  },
 };
 
 /** The names that Tailwind gives to a part of its theme. It is empty for `--shadow` itself. */
@@ -30,7 +50,7 @@ const defaultNames = (part) =>
     ),
   ].map(([, name = '']) => name);
 
-/** Returns which of these classes have an effect with the given stylesheet. */
+/** Returns which of these classes have an effect. It finds only names of letters, digits, `-` and `:`. */
 export const findLiveClasses = async (stylesheet, classes) => {
   const { build } = await compile(stylesheet, {
     loadStylesheet: async (id, base) => {

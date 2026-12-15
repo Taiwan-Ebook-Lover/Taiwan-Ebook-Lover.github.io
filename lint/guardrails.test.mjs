@@ -13,11 +13,11 @@ const spec = 'e2e/home.spec.ts';
 const styles = readFileSync('src/index.css', 'utf8');
 const semanticColors = [...new Set(styles.match(/(?<=--color-)[a-z][\w-]*(?=:)/g))];
 
-// Not a fixed name, because src/index.css may define that one later.
 const deadNames = await findDeadNames(styles);
-const [radius, size, shadow] = [deadNames.radius, deadNames.text, deadNames.shadow].map((names) =>
-  names.find(Boolean),
-);
+
+/** Leaves out the samples with a class that src/index.css has given a value since. */
+const deadSamples = (list) =>
+  list.filter(([part, name]) => deadNames[part].includes(name)).map(([, , code]) => [page, code]);
 
 const unusedDisable = 'unused eslint-disable';
 
@@ -341,39 +341,43 @@ const samples = {
     ],
   },
   'guardrails/no-dead-class': {
-    fails: [
-      [page, `<p className="rounded-${radius} p-2" />;`],
-      [page, `<p className="md:rounded-t-${radius}" />;`],
-      [page, `<p className="text-${size}" />;`],
-      [page, `<p className="hover:text-${size}/8" />;`],
-      [page, `<p className="text-${size}/[1.5]" />;`],
-      [page, `<p className="shadow-${shadow}/50" />;`],
-      [page, `<p className="!shadow-${shadow} rounded-${radius}!" />;`],
-      [page, `<p className="-rounded-${radius}" />;`],
-      [page, `<p className={\`text-${size} \${more}\`} />;`],
-      [page, `const classes = { 'text-${size}': isSmall };`],
-      [page, '<p className="rounded p-2" />;'],
-      [page, '<p className="hover:shadow rounded-t" />;'],
-      [page, '<p className={isOpen ? "shadow/20" : ""} />;'],
-      [page, '<Dialog triggerClassName="p-2 shadow" />;'],
-      [page, "const buttonClass = 'p-2 rounded';"],
-      [page, '<p className="bg-white" />;'],
-      [page, '<p className="p-2 text-black" />;'],
-      [page, '<p className="text-gray-600 p-2" />;'],
-      [page, '<p className="hover:bg-white" />;'],
-      [page, '<p className="dark:md:bg-red-500" />;'],
-      [page, '<p className="data-[state=open]:text-taupe-950" />;'],
-      [page, '<p className="border-slate-200/50" />;'],
-      [page, '<p className="bg-black/[0.5]" />;'],
-      [page, '<p className="!bg-white" />;'],
-      [page, '<p className="bg-white!" />;'],
-      [page, '<p className={`text-gray-600 ${more}`} />;'],
-      [page, '<p className={`${more} border-x-white`} />;'],
-      [page, "const className = isOpen ? 'bg-white' : 'bg-surface';"],
-      [page, "const classes = { 'ring-offset-white': isOpen };"],
-      [page, '<p className="from-white via-sky-100 to-transparent" />;'],
-      [page, '<p className="inset-shadow-black" />;'],
-    ],
+    fails: deadSamples([
+      ['radius', 'lg', '<p className="rounded-lg p-2" />;'],
+      ['radius', 'md', '<p className="md:rounded-t-md" />;'],
+      ['radius', 'xl', '<p className="-rounded-xl" />;'],
+      ['radius', 'lg', '<p className="p-2 rounded-lg!" />;'],
+      ['text', 'sm', '<p className="text-sm" />;'],
+      ['text', '2xl', '<p className="hover:text-2xl/8" />;'],
+      ['text', 'xl', '<p className="text-xl/[1.5]" />;'],
+      ['text', 'sm', '<p className={`text-sm ${more}`} />;'],
+      ['text', 'sm', "const classes = { 'text-sm': isSmall };"],
+      ['shadow', 'md', '<p className="!shadow-md" />;'],
+      ['shadow', 'md', '<p className="shadow-md/50" />;'],
+      ['radius', '', '<p className="rounded p-2" />;'],
+      ['radius', '', '<p className="hover:rounded-t" />;'],
+      ['radius', '', "const buttonClass = 'p-2 rounded';"],
+      ['radius', '', "const icon = { name: 'a', className: 'rounded text-warning' };"],
+      ['radius', '', "const Card = ({ className = 'rounded p-2' }) => className;"],
+      ['shadow', '', '<p className={isOpen ? "shadow/20" : ""} />;'],
+      ['shadow', '', '<Dialog triggerClassName="p-2 shadow" />;'],
+      ['shadow', '', '<Dialog classNames={{ root: "shadow" }} />;'],
+      ['color', 'white', '<p className="bg-white" />;'],
+      ['color', 'black', '<p className="p-2 text-black" />;'],
+      ['color', 'gray-600', '<p className="text-gray-600 p-2" />;'],
+      ['color', 'white', '<p className="hover:bg-white" />;'],
+      ['color', 'red-500', '<p className="dark:md:bg-red-500" />;'],
+      ['color', 'taupe-950', '<p className="data-[state=open]:text-taupe-950" />;'],
+      ['color', 'slate-200', '<p className="border-slate-200/50" />;'],
+      ['color', 'black', '<p className="bg-black/[0.5]" />;'],
+      ['color', 'white', '<p className="!bg-white" />;'],
+      ['color', 'white', '<p className="bg-white!" />;'],
+      ['color', 'gray-600', '<p className={`text-gray-600 ${more}`} />;'],
+      ['color', 'white', '<p className={`${more} border-x-white`} />;'],
+      ['color', 'white', "const className = isOpen ? 'bg-white' : 'bg-surface';"],
+      ['color', 'white', "const classes = { 'ring-offset-white': isOpen };"],
+      ['color', 'sky-100', '<p className="via-sky-100 to-transparent" />;'],
+      ['color', 'black', '<p className="inset-shadow-black" />;'],
+    ]),
     passes: [
       [page, '<p className="rounded-full rounded-none rounded-t-full shadow-none" />;'],
       [
@@ -386,6 +390,7 @@ const samples = {
       ],
       [page, "const effect = 'shadow'; const text = 'A rounded box with a shadow';"],
       [page, '<Button shape="rounded" />;'],
+      [page, "<p className={shape === 'rounded' ? 'rounded-full' : 'rounded-none'} />;"],
       [
         page,
         '<p className="bg-transparent text-current border-inherit fill-none stroke-current" />;',
@@ -500,10 +505,11 @@ test('guardrails/no-dead-class knows every part of the theme that src/index.css 
     breakpoints,
     'A default breakpoint was removed, and classes with it do nothing. Add a rule for them.',
   );
-  for (const [, part] of styles.matchAll(/--([a-z-]+)-\*:\s*initial/g)) {
+  const parts = ['breakpoint', ...Object.keys(themeParts)];
+  for (const [, name] of styles.matchAll(/--([\w*-]+):\s*initial/g)) {
     assert.ok(
-      part === 'breakpoint' || themeParts[part],
-      `src/index.css removes --${part}-*. Add it to themeParts in lint/deadClasses.mjs and to no-dead-class.`,
+      parts.some((part) => name.startsWith(`${part}-`)),
+      `src/index.css removes --${name}, so classes with it do nothing. Add it to themeParts in lint/deadClasses.mjs.`,
     );
   }
 });
