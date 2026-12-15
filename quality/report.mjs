@@ -78,13 +78,13 @@ const colorSchemes = { light: '淺色', dark: '深色' };
 /** Filled from the results, because the link of a rule depends on the version of axe. */
 const helpUrls = {};
 
-const countBy = (items, key) => Object.entries(Object.groupBy(items, key));
+const groupBy = (items, key) => Object.entries(Object.groupBy(items, key));
 
 const axeCell = (results, violations) => {
   if (!results) return '⚠️ 沒有檢查到';
   if (!violations.length) return '✅ 0';
   const count = (items) =>
-    countBy(items, ({ id }) => id).map(([id, elements]) => `\`${id}\` ${elements.length}`);
+    groupBy(items, ({ id }) => id).map(([id, elements]) => `\`${id}\` ${elements.length}`);
   const added = violations.filter(({ known }) => !known);
   const known = violations.filter(({ known }) => known);
   return [
@@ -95,9 +95,9 @@ const axeCell = (results, violations) => {
 
 /** Lists the reasons, and for each reason the elements with the states they were found in. */
 const axeDetails = (violations) =>
-  countBy(violations, ({ id, reason }) => `[\`${id}\`](${helpUrls[id]})：${reason}`).flatMap(
+  groupBy(violations, ({ id, reason }) => `[\`${id}\`](${helpUrls[id]})：${reason}`).flatMap(
     ([reason, elements]) => {
-      const places = countBy(elements, ({ selector }) => selector).map(
+      const places = groupBy(elements, ({ selector }) => selector).map(
         ([selector, found]) =>
           `  - \`${selector}\`（${found[0].state}${found.length > 1 ? `等 ${found.length} 處` : ''}）`,
       );
@@ -144,7 +144,7 @@ const axeReport = () => {
   const added = all.filter(({ known }) => !known);
   const groups = [
     ...(added.length ? [['新增的違規', added]] : []),
-    ...countBy(
+    ...groupBy(
       all.filter(({ known }) => known),
       ({ known }) => known,
     ),
@@ -172,9 +172,10 @@ const focusReport = () => {
   if (!files.length) return '這次沒有量焦點的對比，它在 `e2e/focus.spec.ts`。';
 
   const lowest = {};
-  for (const { element, contrasts } of files.flatMap(
-    (file) => readJson(`${focusDir}/${file}`).measured,
-  )) {
+  const states = files.map((file) => readJson(`${focusDir}/${file}`));
+  const missing = states.filter(({ measured }) => !measured).map(({ name }) => name);
+  const note = missing.length ? [`⚠️ 沒有量到：${missing.join('、')}`, ''] : [];
+  for (const { element, contrasts } of states.flatMap(({ measured }) => measured ?? [])) {
     const { light, dark } = (lowest[element] ??= contrasts);
     lowest[element] = {
       light: Math.min(light, contrasts.light),
@@ -184,21 +185,22 @@ const focusReport = () => {
   const weak = Object.entries(lowest).filter(
     ([, { light, dark }]) => Math.min(light, dark) < FOCUS_CONTRAST_TARGET,
   );
-  if (!weak.length) return `✅ 所有元素的焦點對比都達到 ${FOCUS_CONTRAST_TARGET}:1。`;
+  if (!weak.length) {
+    return [...note, `量到的元素，焦點對比都達到 ${FOCUS_CONTRAST_TARGET}:1。`].join('\n');
+  }
 
   const cell = (contrast) =>
     `${contrast < FOCUS_CONTRAST_TARGET ? '⚠️ ' : ''}${contrast.toFixed(2)}`;
   // Elements with the same style have the same contrasts, such as all bookstores of the filter.
-  const rows = countBy(
-    weak,
-    ([, { light, dark }]) => `${cell(light)} | ${cell(dark)} |`,
-  ).map(([contrasts, elements]) => {
+  const groups = groupBy(weak, ([, { light, dark }]) => `${cell(light)} | ${cell(dark)} |`);
+  const rows = groups.map(([contrasts, elements]) => {
     const names = elements.slice(0, 4).map(([element]) => element);
     const rest = elements.length - names.length;
     return `| ${names.join('、')}${rest ? ` 等 ${elements.length} 個` : ''} | ${contrasts}`;
   });
   return [
-    `焦點對比低於 ${FOCUS_CONTRAST_TARGET}:1 的元素。數字是同一個位置聚焦前後的對比；低於 1.5 會讓 E2E 失敗。`,
+    ...note,
+    `焦點對比低於 ${FOCUS_CONTRAST_TARGET}:1 的元素。數字是同一個位置聚焦前後的對比。看不見的焦點會讓 E2E 失敗。`,
     '',
     `| 元素 | ${Object.values(colorSchemes).join(' | ')} |`,
     '|---|---|---|',
