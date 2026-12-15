@@ -1,4 +1,5 @@
-import { APIRequestContext } from '@playwright/test';
+import { APIRequestContext, Page } from '@playwright/test';
+import type { MockApi } from './support/mockApi';
 import { expect, expectHomePage, keywordInput, searchFor, test } from './support/test';
 
 const homeUrl = 'https://taiwan-ebook-lover.github.io/';
@@ -132,4 +133,56 @@ test.describe('搜尋結果頁不給搜尋引擎索引', () => {
     await expect(keywordInput(page)).toHaveValue('王子 & 公主');
     await expect(robots).toHaveAttribute('content', 'noindex');
   });
+});
+
+test.describe('搜尋紀錄頁的每個狀態都加上 noindex', () => {
+  const states: Array<{
+    name: string;
+    open: (page: Page, api: MockApi) => Promise<void>;
+  }> = [
+    {
+      name: '載入中',
+      open: async (page, api) => {
+        const { id } = api.addRecord('小王子');
+        await page.route(`**/v1/searches/${id}`, () => new Promise(() => {}));
+        await page.goto(`/searches/${id}`);
+        await expect(page.getByText('搜尋中')).toBeVisible();
+      },
+    },
+    {
+      name: '查無資料',
+      open: async (page, api) => {
+        const { id, results } = api.addRecord('小王子');
+        for (const result of results) result.books = [];
+        await page.goto(`/searches/${id}`);
+        await expect(page.getByText('查無資料')).toBeVisible();
+      },
+    },
+    {
+      name: '搜尋出錯',
+      open: async (page, api) => {
+        const { id } = api.addRecord('小王子');
+        await page.route(`**/v1/searches/${id}`, (route) => route.fulfill({ status: 500 }));
+        await page.goto(`/searches/${id}`);
+        await expect(page.getByText('oops！搜尋出了點問題，請稍後再試。')).toBeVisible();
+      },
+    },
+    {
+      name: '找不到紀錄',
+      open: async (page) => {
+        await page.goto('/searches/doesNotExist');
+        await expect(page.getByText('找不到該紀錄，請重新搜尋。')).toBeVisible();
+      },
+    },
+  ];
+
+  for (const { name, open } of states) {
+    test(name, async ({ page, api }) => {
+      await open(page, api);
+      await expect(page.locator('head > meta[name="robots"]')).toHaveAttribute(
+        'content',
+        'noindex',
+      );
+    });
+  }
 });

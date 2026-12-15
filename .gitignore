@@ -76,3 +76,7 @@ typings/
 # Playwright
 /test-results
 /playwright-report
+
+# Quality measurements
+/quality-results
+/.lighthouseci

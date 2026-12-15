@@ -5,6 +5,7 @@ import { type FormEvent, useState } from 'react';
 const hint = '搜尋您想比價的電子書名關鍵字或 ISBN';
 
 interface KeywordFormProps {
+  /** The text to start with. The input takes over a new value when it changes. */
   initialKeyword?: string;
   /** Called with a keyword that is never empty. */
   onSearch: (keyword: string) => void;
@@ -12,6 +13,12 @@ interface KeywordFormProps {
 
 const KeywordForm = ({ initialKeyword = '', onSearch }: KeywordFormProps) => {
   const [keyword, setKeyword] = useState(initialKeyword);
+  const [lastInitialKeyword, setLastInitialKeyword] = useState(initialKeyword);
+
+  if (initialKeyword !== lastInitialKeyword) {
+    setLastInitialKeyword(initialKeyword);
+    setKeyword(initialKeyword);
+  }
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();

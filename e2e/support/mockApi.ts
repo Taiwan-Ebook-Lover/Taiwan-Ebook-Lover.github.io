@@ -10,7 +10,7 @@ export interface Book {
   id: string;
   title: string;
   link: string;
-  price: number;
+  price?: number;
   priceCurrency: string;
   thumbnail: string;
   about: string;
