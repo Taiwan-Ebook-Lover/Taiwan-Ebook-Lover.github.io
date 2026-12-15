@@ -29,7 +29,7 @@ const scrollToTab = (tab: HTMLButtonElement | null) => {
 /** The list of tabs, with buttons that scroll it when it is wider than the page. */
 const BookstoreTabs = ({ tabs, currentTab }: BookstoreTabsProps) => {
   const listRef = useRef<HTMLDivElement>(null);
-  const { outlineClassName, onPointerDown } = useKeyboardOutline();
+  const { outlineClassName, onPointerUse } = useKeyboardOutline();
   const [hasMore, setHasMore] = useState({ left: false, right: false });
 
   const observeSize = useCallback((list: HTMLDivElement) => {
@@ -65,7 +65,7 @@ const BookstoreTabs = ({ tabs, currentTab }: BookstoreTabsProps) => {
         <Tabs.List
           ref={observeSize}
           aria-label="書店"
-          onPointerDown={onPointerDown}
+          onPointerDown={onPointerUse}
           // Radix focuses the clicked tab itself. Without this, it also remembers the click, and
           // the next Tab key stops at the list, where the arrow keys do nothing.
           onMouseDown={(event) => event.preventDefault()}

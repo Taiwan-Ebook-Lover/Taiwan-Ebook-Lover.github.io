@@ -20,13 +20,13 @@ const ThemeSelect = ({
   triggerClassName = 'border-border hover:border-primary-hover data-[state=open]:border-primary-hover',
 }: ThemeSelectProps) => {
   const preference = useThemePreference();
-  const { outlineClassName, onPointerDown } = useKeyboardOutline();
+  const { outlineClassName, onPointerUse } = useKeyboardOutline();
 
   return (
     <Select.Root value={preference} onValueChange={setThemePreference}>
       <Select.Trigger
         aria-label="外觀"
-        onPointerDown={onPointerDown}
+        onPointerDown={onPointerUse}
         className={`flex size-[2.5rem] shrink-0 cursor-pointer items-center justify-center rounded-sm border bg-surface text-lg text-text transition-colors ${triggerClassName}`}
       >
         <FontAwesomeIcon icon={options[preference].icon} />
@@ -37,6 +37,7 @@ const ThemeSelect = ({
       <Select.Portal>
         <Select.Content
           position="popper"
+          onPointerMove={onPointerUse}
           align="end"
           sideOffset={4}
           className="z-40 rounded-sm bg-surface py-[4px] text-text shadow-popup"

@@ -16,7 +16,7 @@ interface OrderBySelectProps {
 }
 
 const OrderBySelect = ({ value, onChange }: OrderBySelectProps) => {
-  const { outlineClassName, onPointerDown } = useKeyboardOutline();
+  const { outlineClassName, onPointerUse } = useKeyboardOutline();
 
   return (
     <Select.Root
@@ -25,7 +25,7 @@ const OrderBySelect = ({ value, onChange }: OrderBySelectProps) => {
     >
       <Select.Trigger
         aria-label="結果排序"
-        onPointerDown={onPointerDown}
+        onPointerDown={onPointerUse}
         className="flex h-[40px] min-w-[10rem] cursor-pointer items-center justify-between rounded-sm border border-border bg-surface px-[11px] text-lg transition-colors hover:border-primary-hover data-[state=open]:border-primary-hover"
       >
         <Select.Value />
@@ -36,6 +36,7 @@ const OrderBySelect = ({ value, onChange }: OrderBySelectProps) => {
       <Select.Portal>
         <Select.Content
           position="popper"
+          onPointerMove={onPointerUse}
           sideOffset={4}
           className="z-40 w-(--radix-select-trigger-width) rounded-sm bg-surface py-[4px] shadow-popup"
         >
