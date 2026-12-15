@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync, globSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { ESLint } from 'eslint';
+import { findDeadNames, findLiveClasses, themeParts } from './deadClasses.mjs';
 import { guardrails } from './guardrails.mjs';
 
 // Lints small samples with the real config, so that a rule that was relaxed or turned off by
@@ -11,6 +12,12 @@ const page = 'src/pages/home/HomePage.tsx';
 const spec = 'e2e/home.spec.ts';
 const styles = readFileSync('src/index.css', 'utf8');
 const semanticColors = [...new Set(styles.match(/(?<=--color-)[a-z][\w-]*(?=:)/g))];
+
+// Not a fixed name, because src/index.css may define that one later.
+const deadNames = await findDeadNames(styles);
+const [radius, size, shadow] = [deadNames.radius, deadNames.text, deadNames.shadow].map((names) =>
+  names.find(Boolean),
+);
 
 const unusedDisable = 'unused eslint-disable';
 
@@ -333,8 +340,23 @@ const samples = {
       [page, '<a href="#results">#150</a>;'],
     ],
   },
-  'guardrails/no-default-palette': {
+  'guardrails/no-dead-class': {
     fails: [
+      [page, `<p className="rounded-${radius} p-2" />;`],
+      [page, `<p className="md:rounded-t-${radius}" />;`],
+      [page, `<p className="text-${size}" />;`],
+      [page, `<p className="hover:text-${size}/8" />;`],
+      [page, `<p className="text-${size}/[1.5]" />;`],
+      [page, `<p className="shadow-${shadow}/50" />;`],
+      [page, `<p className="!shadow-${shadow} rounded-${radius}!" />;`],
+      [page, `<p className="-rounded-${radius}" />;`],
+      [page, `<p className={\`text-${size} \${more}\`} />;`],
+      [page, `const classes = { 'text-${size}': isSmall };`],
+      [page, '<p className="rounded p-2" />;'],
+      [page, '<p className="hover:shadow rounded-t" />;'],
+      [page, '<p className={isOpen ? "shadow/20" : ""} />;'],
+      [page, '<Dialog triggerClassName="p-2 shadow" />;'],
+      [page, "const buttonClass = 'p-2 rounded';"],
       [page, '<p className="bg-white" />;'],
       [page, '<p className="p-2 text-black" />;'],
       [page, '<p className="text-gray-600 p-2" />;'],
@@ -353,6 +375,17 @@ const samples = {
       [page, '<p className="inset-shadow-black" />;'],
     ],
     passes: [
+      [page, '<p className="rounded-full rounded-none rounded-t-full shadow-none" />;'],
+      [
+        page,
+        '<p className="rounded-[4px] text-[14px]/[1.5] shadow-[0_1px_2px_var(--color-text)]" />;',
+      ],
+      [
+        page,
+        '<p className="text-left text-nowrap drop-shadow-md inset-shadow-sm text-shadow-sm" />;',
+      ],
+      [page, "const effect = 'shadow'; const text = 'A rounded box with a shadow';"],
+      [page, '<Button shape="rounded" />;'],
       [
         page,
         '<p className="bg-transparent text-current border-inherit fill-none stroke-current" />;',
@@ -448,3 +481,29 @@ for (const [name, { ignores = [], restrictions, rule }] of Object.entries(guardr
     }
   });
 }
+
+test('guardrails/no-dead-class follows src/index.css', async () => {
+  const added = { color: 'red-500', radius: 'lg', text: 'sm', shadow: '' };
+  const values = Object.entries(added).map(
+    ([part, name]) => `--${[part, name].filter(Boolean).join('-')}: 1px;`,
+  );
+  const names = await findDeadNames(`${styles} @theme { ${values.join(' ')} }`);
+  for (const [part, name] of Object.entries(added)) {
+    assert.ok(!names[part].includes(name), `A new --${part}-${name} should be allowed.`);
+  }
+});
+
+test('guardrails/no-dead-class knows every part of the theme that src/index.css removes', async () => {
+  const breakpoints = ['max-sm:flex', 'max-md:flex', 'max-lg:flex', 'max-xl:flex', 'max-2xl:flex'];
+  assert.deepEqual(
+    await findLiveClasses(styles, breakpoints),
+    breakpoints,
+    'A default breakpoint was removed, and classes with it do nothing. Add a rule for them.',
+  );
+  for (const [, part] of styles.matchAll(/--([a-z-]+)-\*:\s*initial/g)) {
+    assert.ok(
+      part === 'breakpoint' || themeParts[part],
+      `src/index.css removes --${part}-*. Add it to themeParts in lint/deadClasses.mjs and to no-dead-class.`,
+    );
+  }
+});

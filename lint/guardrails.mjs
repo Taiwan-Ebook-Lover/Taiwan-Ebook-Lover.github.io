@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { builtinRules } from 'eslint/use-at-your-own-risk';
 import { cssColorNames } from './cssColorNames.mjs';
+import { findDeadNames, themeParts } from './deadClasses.mjs';
 import { noGenericEffectHook } from './noGenericEffectHook.mjs';
 
 // Why these rules exist, and how to add or relax one, is in docs/adr/0012-lint-guardrails.md.
@@ -62,10 +64,27 @@ const colorNameIn = (place) =>
   `${place} ${text(`(?<![\\w.#\\u002F-])(${colorNames})(?![\\w.\\u002F-])`)}`;
 const styleProperty = `:matches(Property[key.name=/${colorProperty}/i], Property[key.value=/${colorProperty}/i])`;
 
-const colorUtilities =
-  '(bg|text|fill|stroke|accent|caret|decoration|divide|placeholder|from|via|to|outline|ring|ring-offset|inset-ring|shadow|inset-shadow|drop-shadow|text-shadow|border(-[a-z]{1,2})?|mask-[a-z]+(-from|-to)?|scrollbar-(thumb|track))';
-const defaultPalette =
-  '(black|white|(red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|slate|gray|zinc|neutral|stone|mauve|olive|mist|taupe)-(50|[1-9]00|950))';
+const deadNames = await findDeadNames(
+  readFileSync(new URL('../src/index.css', import.meta.url), 'utf8'),
+);
+
+/** Where a word such as `shadow` is a class, and not ordinary text. */
+const classPlaces = [
+  'JSXAttribute[name.name=/class(Name)?$/i]',
+  'VariableDeclarator[id.name=/class(Name|es)?$/i]',
+];
+
+/** Reports the classes of one part of the theme that have no effect, if there are any. */
+const deadClasses = (part, message) => {
+  const classOf = (end) =>
+    text(`(^|[\\s:!])-?(${themeParts[part].utilities})${end}(\\u002F[^\\s]+)?!?(?=\\s|$)`);
+  const names = deadNames[part].filter(Boolean);
+  const selectors = [
+    ...(names.length ? [classOf(`-(${names.join('|')})`)] : []),
+    ...(deadNames[part].includes('') ? classPlaces.map((place) => `${place} ${classOf('')}`) : []),
+  ];
+  return selectors.length ? [{ selector: anyOf(...selectors), message }] : [];
+};
 
 /**
  * Each entry becomes the rule `guardrails/<name>`. `ignores` lists the files that may do it. An
@@ -213,16 +232,25 @@ export const guardrails = {
       },
     ],
   },
-  'no-default-palette': {
+  'no-dead-class': {
     files: source,
     restrictions: [
-      {
-        selector: text(
-          `(^|[\\s:!])${colorUtilities}-${defaultPalette}(\\u002F[^\\s]+)?!?(?=\\s|$)`,
-        ),
-        message:
-          'This project has no default palette, so a class such as `bg-white` or `text-gray-600` does nothing. Use a semantic class such as `bg-surface` or `text-text-muted`. The colors are listed in src/index.css. See docs/adr/0004-tailwind-and-radix-ui-replace-antd-and-css-in-js.md.',
-      },
+      ...deadClasses(
+        'color',
+        'This class does nothing, because src/index.css removes the default colors of Tailwind. Use a semantic class such as `bg-surface` or `text-text-muted`. The colors are listed in src/index.css. See docs/adr/0004-tailwind-and-radix-ui-replace-antd-and-css-in-js.md.',
+      ),
+      ...deadClasses(
+        'radius',
+        'This class does nothing, because src/index.css removes the default radii of Tailwind. Use a `--radius-*` from src/index.css, `rounded-full`, or an exact value such as `rounded-[8px]`. A new `--radius-*` in src/index.css is allowed at once. See docs/adr/0012-lint-guardrails.md.',
+      ),
+      ...deadClasses(
+        'text',
+        'This class does nothing, because src/index.css removes the default font sizes of Tailwind. Use a `--text-*` from src/index.css such as `text-base`, or an exact value such as `text-[1.2rem]`. A new `--text-*` in src/index.css is allowed at once. See docs/adr/0012-lint-guardrails.md.',
+      ),
+      ...deadClasses(
+        'shadow',
+        'This class does nothing, because src/index.css removes the default shadows of Tailwind. Use a `--shadow-*` from src/index.css such as `shadow-popup`. A new `--shadow-*` in src/index.css is allowed at once. See docs/adr/0012-lint-guardrails.md.',
+      ),
     ],
   },
   'no-focused-test': {
