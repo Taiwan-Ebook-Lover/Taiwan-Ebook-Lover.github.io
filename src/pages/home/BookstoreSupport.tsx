@@ -33,13 +33,13 @@ const BookstoreSupport = () => {
               <img
                 src={bookstoreLogo(id)}
                 alt=""
-                className="size-[2.5rem] rounded-full border border-border-subtle bg-logo-backdrop"
+                className="size-[2.5rem] shrink-0 rounded-full border border-border-subtle bg-logo-backdrop"
               />
               <a
                 href={website}
                 target="_blank"
                 rel="noreferrer"
-                className="mx-[0.5rem] hover:text-primary-hover"
+                className="mx-[0.5rem] wrap-anywhere hover:text-primary-hover"
               >
                 {displayName}
               </a>

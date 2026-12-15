@@ -1,4 +1,5 @@
-import { kobo } from './support/mockApi';
+import type { Page } from '@playwright/test';
+import { kobo, manyBookstores } from './support/mockApi';
 import {
   bookTitles,
   changeOrder,
@@ -39,3 +40,48 @@ test('「Get App」列出兩個平台的 App', async ({ page }) => {
   await expect(dialog.getByRole('img', { name: 'App Store' })).toBeVisible();
   await expect(dialog.getByRole('img', { name: 'Google Play Store' })).toBeVisible();
 });
+
+const openFilter = {
+  首頁的書店篩選: async (page: Page) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: '篩選書店' }).click();
+  },
+  搜尋面板: async (page: Page) => {
+    await page.goto('/searches?q=小王子');
+    await page.getByRole('button', { name: '打開搜尋面板' }).click();
+  },
+};
+
+for (const [name, open] of Object.entries(openFilter)) {
+  for (const viewport of [
+    { width: 320, height: 568 },
+    { width: 390, height: 664 },
+  ]) {
+    test(`${name}：書店很多時排成一欄，捲得到最後一家，按得到確認（寬 ${viewport.width}）`, async ({
+      page,
+      api,
+    }) => {
+      api.bookstores = manyBookstores;
+      await page.setViewportSize(viewport);
+      await open(page);
+      const online = manyBookstores.filter(({ isOnline }) => isOnline);
+      const checkboxes = page.getByRole('dialog').getByRole('checkbox');
+      await expect(checkboxes).toHaveCount(online.length + 1);
+
+      const positions = await checkboxes.evaluateAll((all) =>
+        all.map((checkbox) => checkbox.getBoundingClientRect().x),
+      );
+      expect(new Set(positions).size).toBe(1);
+
+      // The wheel scrolls only what a visitor can scroll.
+      await expect(confirmButton(page)).toBeInViewport({ ratio: 1 });
+      await checkboxes.first().hover();
+      await page.mouse.wheel(0, 5000);
+      await expect(checkboxes.last()).toBeInViewport({ ratio: 1 });
+      await checkboxes.last().uncheck();
+      await expect(confirmButton(page)).toBeInViewport({ ratio: 1 });
+      await confirmButton(page).click();
+      await expect(page.getByRole('dialog')).toBeHidden();
+    });
+  }
+}

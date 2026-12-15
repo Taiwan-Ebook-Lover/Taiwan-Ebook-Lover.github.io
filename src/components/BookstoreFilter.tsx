@@ -19,16 +19,18 @@ const BookstoreFilter = ({ value, onChange, onConfirm }: BookstoreFilterProps) =
         篩選書店
       </button>
     }
+    footer={
+      <div className="mt-[1rem] border-t border-dashed border-border-subtle pt-[1rem]">
+        <PopoverClose
+          onClick={onConfirm}
+          className="h-[32px] cursor-pointer rounded-sm bg-primary px-[16px] text-on-primary hover:bg-primary-hover"
+        >
+          確認
+        </PopoverClose>
+      </div>
+    }
   >
     <BookstoreOptions value={value} onChange={onChange} />
-    <div className="mt-[1rem] border-t border-dashed border-border-subtle pt-[1rem]">
-      <PopoverClose
-        onClick={onConfirm}
-        className="h-[32px] cursor-pointer rounded-sm bg-primary px-[16px] text-on-primary hover:bg-primary-hover"
-      >
-        確認
-      </PopoverClose>
-    </div>
   </Popover>
 );
 

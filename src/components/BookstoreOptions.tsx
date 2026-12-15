@@ -54,7 +54,7 @@ const BookstoreOptions = ({ value, onChange }: BookstoreOptionsProps) => {
       >
         全選
       </Option>
-      <div className="mt-[1rem] grid w-[22.5rem] max-w-full grid-cols-2 gap-x-[1rem] gap-y-[1.5rem] border-t border-dashed border-border-subtle pt-[1rem]">
+      <div className="mt-[1rem] grid w-[22.5rem] max-w-full grid-cols-1 gap-x-[1rem] gap-y-[1.5rem] border-t border-dashed border-border-subtle pt-[1rem] md:grid-cols-2">
         {options.map(({ id, displayName }) => (
           <Option
             key={id}
