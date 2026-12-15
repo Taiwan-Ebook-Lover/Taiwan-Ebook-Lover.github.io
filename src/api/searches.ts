@@ -5,12 +5,15 @@ import { recordedFetch, reportBookstoreFailure } from '@/lib/monitoring';
 export interface Book {
   title: string;
   link: string;
-  /** Negative when the bookstore gives no price. */
+  /** Negative or missing when the bookstore gives no price. A free book has price 0. */
   price?: number;
   priceCurrency?: string;
   thumbnail?: string;
   about?: string;
 }
+
+export const hasPrice = (book: Book): book is Book & { price: number } =>
+  book.price !== undefined && book.price >= 0;
 
 export interface SearchRecord {
   id: string;

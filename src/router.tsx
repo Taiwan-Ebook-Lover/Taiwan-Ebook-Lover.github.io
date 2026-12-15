@@ -6,9 +6,15 @@ import {
   lazyRouteComponent,
   redirect,
 } from '@tanstack/react-router';
+import { bookstoresQuery } from '@/api/bookstores';
 import { newSearchQuery, SearchRecordNotFoundError, searchRecordQuery } from '@/api/searches';
 import { queryClient } from '@/lib/queryClient';
-import { parseSearch, stringifySearch } from '@/lib/searchParams';
+import {
+  parseSearch,
+  stringifySearch,
+  validateOrder,
+  validateSearchSettings,
+} from '@/lib/searchParams';
 import HomePage from '@/pages/home/HomePage';
 import BooksLoading from '@/pages/results/BooksLoading';
 import SearchNotice from '@/pages/results/SearchNotice';
@@ -25,15 +31,14 @@ const homeRoute = createRoute({
   component: HomePage,
 });
 
-interface SearchParams {
-  q?: string;
-  /** The ids of the bookstores to search. All of them are searched without it. */
-  bookstores?: string[];
-}
-
 const resultsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/searches',
+  // The filter needs the bookstores, and the results do not wait for them. This is not a
+  // `loader`, because then the loading screen of the routes below would appear too late.
+  beforeLoad: () => {
+    void queryClient.prefetchQuery(bookstoresQuery);
+  },
   component: ResultsLayout,
 });
 
@@ -53,18 +58,21 @@ const searchRoute = createRoute({
   ...resultsOptions,
   getParentRoute: () => resultsRoute,
   path: '/',
-  validateSearch: ({ q, bookstores }: Record<string, unknown>): SearchParams => {
-    const ids = [bookstores].flat().filter((id) => typeof id === 'string');
-    return {
-      q: typeof q === 'string' ? q : undefined,
-      bookstores: ids.length ? ids : undefined,
-    };
-  },
+  validateSearch: validateSearchSettings,
   loaderDeps: ({ search }) => search,
-  loader: async ({ deps: { q, bookstores } }) => {
+  loader: async ({ deps: { q, bookstores, order }, location }) => {
     if (!q) throw redirect({ to: '/', replace: true });
-    const searchId = await queryClient.fetchQuery(newSearchQuery({ keyword: q, bookstores }));
-    throw redirect({ to: '/searches/$searchId', params: { searchId }, replace: true });
+    const query = newSearchQuery({ keyword: q, bookstores });
+    // The router runs the loader of a failed search again, but a new order is no reason to.
+    const failure = queryClient.getQueryState(query.queryKey)?.error;
+    if (failure && location.state.changesOnlyOrder) throw failure;
+    const searchId = await queryClient.fetchQuery(query);
+    throw redirect({
+      to: '/searches/$searchId',
+      params: { searchId },
+      search: { order },
+      replace: true,
+    });
   },
 });
 
@@ -72,6 +80,8 @@ const searchRecordRoute = createRoute({
   ...resultsOptions,
   getParentRoute: () => resultsRoute,
   path: '$searchId',
+  // The record has the keyword and the bookstores, so the URL adds only the order (ADR 0005).
+  validateSearch: validateOrder,
   // Returns nothing, so that the results are kept only in the query cache.
   loader: async ({ params }) => {
     await queryClient.fetchQuery(searchRecordQuery(params.searchId));
@@ -112,5 +122,9 @@ export const router = createRouter({
 declare module '@tanstack/react-router' {
   interface Register {
     router: typeof router;
+  }
+
+  interface HistoryState {
+    changesOnlyOrder?: boolean;
   }
 }

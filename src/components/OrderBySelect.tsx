@@ -1,22 +1,24 @@
 import { faChevronDown } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { Select } from 'radix-ui';
+import { type Order, validateOrder } from '@/lib/searchParams';
 
-const labels = {
+const labels: Record<Order | 'default', string> = {
   default: '綜合排序',
   priceAsc: '價格由低至高',
   priceDesc: '價格由高至低',
 };
 
-export type OrderBy = keyof typeof labels;
-
 interface OrderBySelectProps {
-  value: OrderBy;
-  onChange: (value: OrderBy) => void;
+  value: Order | undefined;
+  onChange: (value: Order | undefined) => void;
 }
 
 const OrderBySelect = ({ value, onChange }: OrderBySelectProps) => (
-  <Select.Root value={value} onValueChange={(next) => onChange(next as OrderBy)}>
+  <Select.Root
+    value={value ?? 'default'}
+    onValueChange={(next) => onChange(validateOrder({ order: next }).order)}
+  >
     <Select.Trigger
       aria-label="結果排序"
       className="flex h-[40px] min-w-[10rem] cursor-pointer items-center justify-between rounded-sm border border-border bg-surface px-[11px] text-lg transition-colors hover:border-primary-hover data-[state=open]:border-primary-hover"
