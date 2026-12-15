@@ -1,0 +1,56 @@
+import type { Bookstore } from '@/api/bookstores';
+import type { Book } from '@/api/searches';
+import { bookstoreLogo } from '@/lib/bookstoreLogo';
+
+interface BookCardProps {
+  book: Book;
+  bookstore: Bookstore;
+  onSelectBookstore: (id: string) => void;
+}
+
+const formatPrice = ({ price, priceCurrency }: Book) =>
+  new Intl.NumberFormat('en-us', {
+    style: 'currency',
+    currency: priceCurrency || 'TWD',
+    maximumFractionDigits: 0,
+  }).format(price);
+
+const BookCard = ({ book, bookstore, onSelectBookstore }: BookCardProps) => (
+  <article className="relative mb-[2rem] grid h-[15rem] grid-cols-[8rem_minmax(0,1fr)] grid-rows-[1.5rem_2.55rem_1fr_3rem] gap-x-[2rem] gap-y-[0.5rem] leading-[1.5] xs:grid-cols-[10rem_minmax(0,1fr)] sm:grid-cols-[11rem_minmax(0,1fr)] md:grid-cols-[12rem_minmax(0,1fr)]">
+    <div className="row-span-4 flex min-h-0 items-center justify-center">
+      <img
+        src={book.thumbnail}
+        alt=""
+        loading="lazy"
+        className="max-h-full max-w-full rounded-[0.5rem] border border-border-subtle object-contain"
+      />
+    </div>
+    {/* Above the link of the title, which covers the whole card. */}
+    <button
+      type="button"
+      onClick={() => onSelectBookstore(bookstore.id)}
+      className="relative z-1 flex cursor-pointer items-center self-center justify-self-start rounded-[0.75rem] bg-border-subtle pr-[1rem] text-[0.8rem] transition-opacity hover:opacity-80 md:text-base"
+    >
+      <img
+        src={bookstoreLogo(bookstore.id)}
+        alt=""
+        className="mr-[0.6rem] size-[1.2rem] rounded-full border border-border-subtle md:mr-[0.75rem] md:size-[1.5rem]"
+      />
+      {bookstore.displayName}
+    </button>
+    <h3 className="my-auto truncate text-[1.4rem] font-medium text-heading md:text-[1.7rem]">
+      <a
+        href={book.link}
+        target="_blank"
+        rel="noopener"
+        className="transition-opacity after:absolute after:inset-0 hover:opacity-80"
+      >
+        {book.title}
+      </a>
+    </h3>
+    <p className="line-clamp-3 max-h-[4.5rem] md:max-h-[5.4rem] md:text-[1.2rem]">{book.about}</p>
+    <p className="text-primary md:text-[1.2rem]">{formatPrice(book)}</p>
+  </article>
+);
+
+export default BookCard;

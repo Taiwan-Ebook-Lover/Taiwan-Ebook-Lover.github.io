@@ -24,14 +24,16 @@ const Badges = ({ imageClassName }: { imageClassName: string }) =>
     </a>
   ));
 
-const GetApp = () => (
+const GetApp = ({ triggerClassName = 'text-text-muted' }: { triggerClassName?: string }) => (
   <>
     <div className="hidden h-[2.5rem] w-[16.5rem] gap-[0.5rem] md:flex">
       <Badges imageClassName="h-[2.5rem]" />
     </div>
     <div className="h-[2.5rem] md:hidden">
       <Dialog.Root>
-        <Dialog.Trigger className="h-[32px] cursor-pointer rounded-sm px-[16px] text-text-muted">
+        <Dialog.Trigger
+          className={`h-[32px] cursor-pointer rounded-sm px-[16px] ${triggerClassName}`}
+        >
           Get App
         </Dialog.Trigger>
         <Dialog.Portal>

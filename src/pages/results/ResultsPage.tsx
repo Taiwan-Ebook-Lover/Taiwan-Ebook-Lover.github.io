@@ -1,31 +1,69 @@
-import { Link, useNavigate, useSearch } from '@tanstack/react-router';
-import logo from '@/assets/images/logo/ebook-logo.svg';
-import KeywordForm from '@/components/KeywordForm';
+import { faBoxOpen } from '@fortawesome/free-solid-svg-icons';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { useSuspenseQuery } from '@tanstack/react-query';
+import { useParams } from '@tanstack/react-router';
+import { Tabs } from 'radix-ui';
+import { useState } from 'react';
+import { type SearchRecord, searchRecordQuery } from '@/api/searches';
+import BookCard from './BookCard';
+import BookstoreTabs from './BookstoreTabs';
+import SearchNotice from './SearchNotice';
 
-// TODO(#143): load the search and list its books.
-const ResultsPage = () => {
-  const navigate = useNavigate();
-  const { q } = useSearch({ strict: false });
+const allTab = 'all';
+
+const Results = ({ results }: Pick<SearchRecord, 'results'>) => {
+  const [currentTab, setCurrentTab] = useState(allTab);
+
+  const books = results
+    .filter(({ bookstore }) => currentTab === allTab || bookstore.id === currentTab)
+    .flatMap(({ bookstore, books }) => books.map((book) => ({ book, bookstore })));
+
+  const changeTab = (tab: string) => {
+    setCurrentTab(tab);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   return (
-    <div className="min-h-dvh bg-surface">
-      <header className="bg-primary p-[1rem] text-on-primary shadow-header">
-        <Link to="/" className="flex w-fit items-center">
-          <img src={logo} alt="回首頁" className="mx-[0.5rem] h-[2.5rem]" />
-          <span className="hidden text-[1.5rem] leading-[1.5] font-light md:inline">
-            台灣電子書搜尋
-          </span>
-        </Link>
-      </header>
-      <main className="mx-auto flex max-w-[1200px] px-[1rem] pt-[1.5rem]">
-        <KeywordForm
-          key={q}
-          initialKeyword={q}
-          onSearch={(keyword) => navigate({ to: '/searches', search: { q: keyword } })}
-        />
-      </main>
-    </div>
+    <Tabs.Root value={currentTab} onValueChange={changeTab}>
+      <BookstoreTabs
+        tabs={[{ id: allTab, displayName: '全部' }, ...results.map(({ bookstore }) => bookstore)]}
+        currentTab={currentTab}
+      />
+      <Tabs.Content
+        value={currentTab}
+        className="mx-auto max-w-[1200px] px-[1rem] outline-none xl:px-0"
+      >
+        {books.length ? (
+          <>
+            <p className="mt-[1rem] mb-[1.5rem] leading-[32px] text-text-muted">
+              共有 {books.length} 筆結果
+            </p>
+            {books.map(({ book, bookstore }) => (
+              <BookCard
+                key={`${bookstore.id} ${book.link}`}
+                book={book}
+                bookstore={bookstore}
+                onSelectBookstore={changeTab}
+              />
+            ))}
+          </>
+        ) : (
+          <div className="flex flex-col items-center gap-[8px] py-[5rem]">
+            <FontAwesomeIcon icon={faBoxOpen} className="text-[5rem] text-border" />
+            查無資料
+          </div>
+        )}
+      </Tabs.Content>
+    </Tabs.Root>
   );
+};
+
+const ResultsPage = () => {
+  const { searchId } = useParams({ from: '/searches/$searchId' });
+  const { data: record } = useSuspenseQuery(searchRecordQuery(searchId));
+
+  if (!record) return <SearchNotice>找不到該紀錄，請重新搜尋。</SearchNotice>;
+  return <Results key={record.id} results={record.results} />;
 };
 
 export default ResultsPage;
