@@ -17,7 +17,7 @@ status: accepted
 
 - **開發時**：`eslint-plugin-jsx-a11y`。
 - **PR**：`@axe-core/playwright` 接在 E2E 裡，檢查 `wcag2a`、`wcag2aa`、`wcag21aa`、`wcag22aa` 規則；涵蓋搜尋結果、深淺色，以及對話框與選單打開的狀態。
-- **手動層改自動**：只用鍵盤走完搜尋流程、焦點可見、200% 縮放（以 320px 寬度檢查版面不破）都寫成 Playwright 測試自動跑。只剩 VoiceOver 需要真人，在產生 major Release 或大改 UI 前，由維護者在 Mac 上走一遍搜尋流程，約 10 分鐘。
+- **手動層改自動**：只用鍵盤走完搜尋流程、焦點可見、200% 縮放（以 320px 寬度檢查版面不破）都寫成 Playwright 測試自動跑。這些是一般的 E2E，失敗會擋 CI；焦點的對比是否達到 3:1 只寫進 PR 留言。只剩 VoiceOver 需要真人，在產生 major Release 或大改 UI 前，由維護者在 Mac 上走一遍搜尋流程，約 10 分鐘。
 
 ## Considered Options
 
