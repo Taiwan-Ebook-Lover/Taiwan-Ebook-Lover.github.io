@@ -39,7 +39,7 @@
 
 ## 開發
 
-需要 [`.nvmrc`](.nvmrc) 指定的 Node.js 與 [pnpm](https://pnpm.io/)（版本寫在 `package.json` 的 `packageManager`）。
+需要 [`.nvmrc`](.nvmrc) 指定的 Node.js 與 [pnpm](https://pnpm.io/)（版本寫在 `package.json` 的 `packageManager`）。Node.js 26 不再附 corepack，用 `npm install --global pnpm` 安裝 pnpm；要繼續用 corepack，先更新到 0.37 以上。
 
 ```bash
 pnpm install
