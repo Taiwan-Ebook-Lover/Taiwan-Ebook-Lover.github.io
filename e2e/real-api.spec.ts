@@ -1,5 +1,7 @@
+import { Response } from '@playwright/test';
 import { SearchResponse } from './support/mockApi';
 import {
+  confirmButton,
   expect,
   expectHomePage,
   expectResultsPage,
@@ -9,6 +11,10 @@ import {
 } from './support/test';
 
 test.use({ useRealApi: true });
+
+const isSearchRequest = (response: Response) =>
+  /\/v1\/searches(\/|$)/.test(new URL(response.url()).pathname) &&
+  response.request().method() === 'POST';
 
 // The backend waits for every bookstore, and a slow one can hold the answer for a long time.
 const searchTimeout = 60_000;
@@ -20,12 +26,7 @@ test('對真實 API 搜尋，結果頁與 API 回應一致，重新整理後還�
   await page.goto('/');
   await expectHomePage(page);
 
-  const responsePromise = page.waitForResponse(
-    (response) =>
-      /\/v1\/searches(\/|$)/.test(new URL(response.url()).pathname) &&
-      response.request().method() === 'POST',
-    { timeout: searchTimeout },
-  );
+  const responsePromise = page.waitForResponse(isSearchRequest, { timeout: searchTimeout });
   await searchFor(page, '小王子');
   const response = await responsePromise;
   expect(response.ok()).toBe(true);
@@ -46,3 +47,30 @@ test('對真實 API 搜尋，結果頁與 API 回應一致，重新整理後還�
   await page.reload();
   await expectSameSearch();
 });
+
+for (const selected of [['樂天 kobo'], ['Readmoo 讀墨', '樂天 kobo']]) {
+  test(`對真實 API 只搜尋 ${selected.join('、')}`, async ({ page }) => {
+    test.setTimeout(2 * searchTimeout);
+    await page.goto('/');
+    await expectHomePage(page);
+    await page.getByRole('button', { name: '篩選書店' }).click();
+    await page.getByRole('checkbox', { name: '全選' }).uncheck();
+    for (const name of selected) await page.getByRole('checkbox', { name }).check();
+    await confirmButton(page).click();
+
+    const responsePromise = page.waitForResponse(isSearchRequest, { timeout: searchTimeout });
+    await searchFor(page, '小王子');
+    const response = await responsePromise;
+    expect(response.ok()).toBe(true);
+    const { results }: SearchResponse = await response.json();
+
+    expect(results.map(({ bookstore }) => bookstore.displayName).sort()).toEqual(
+      [...selected].sort(),
+    );
+    await expectResultsPage(page);
+    await expect(page.getByRole('tab')).toHaveText([
+      '全部',
+      ...results.map(({ bookstore }) => bookstore.displayName),
+    ]);
+  });
+}

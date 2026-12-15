@@ -31,6 +31,12 @@ export const qsStringify = (
   return qsClean(qs.stringify(urlSearchObj, options));
 };
 
+// The search API reads a repeated `bookstores` parameter. It ignores `bookstores[]`
+// and then searches every bookstore.
+export const qsToApiParams = (urlSearch: string): string => {
+  return qs.stringify(qs.parse(urlSearch, { arrayFormat: 'bracket' }));
+};
+
 export const qsExcludeOrder = (urlSearch: string): string => {
   return qs.exclude(urlSearch, ['order']);
 };
