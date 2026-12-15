@@ -7,10 +7,11 @@ import {
 } from '@tanstack/react-router';
 import { parseSearch, stringifySearch } from '@/lib/searchParams';
 import HomePage from '@/pages/home/HomePage';
+import RootLayout from '@/pages/RootLayout';
 
 const ResultsPage = lazyRouteComponent(() => import('@/pages/results/ResultsPage'));
 
-const rootRoute = createRootRoute();
+const rootRoute = createRootRoute({ component: RootLayout });
 
 const homeRoute = createRoute({
   getParentRoute: () => rootRoute,
