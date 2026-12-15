@@ -37,7 +37,7 @@ const BookCard = ({ book, bookstore, onSelectBookstore }: BookCardProps) => (
       <img
         src={bookstoreLogo(bookstore.id)}
         alt=""
-        className="mr-[0.6rem] size-[1.2rem] rounded-full border border-border-subtle md:mr-[0.75rem] md:size-[1.5rem]"
+        className="mr-[0.6rem] size-[1.2rem] rounded-full border border-border-subtle dark:bg-logo-backdrop md:mr-[0.75rem] md:size-[1.5rem]"
       />
       {bookstore.displayName}
     </button>

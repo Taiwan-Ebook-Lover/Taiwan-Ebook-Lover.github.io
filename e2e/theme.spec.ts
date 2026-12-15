@@ -165,3 +165,42 @@ test('只用鍵盤切換', async ({ page }) => {
   await expect(themeSelect(page)).toBeFocused();
   await expectTone(page, 'dark');
 });
+
+interface Box {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+const overlaps = (a: Box, b: Box) =>
+  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
+for (const tone of ['light', 'dark'] as const) {
+  for (const [width, getApp] of [
+    [1280, ['App Store', 'Google Play Store']],
+    [390, ['Get App']],
+  ] as const) {
+    test(`結果頁頁首同時有 Get App 與切換鈕（${tone}，寬 ${width}）`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.emulateMedia({ colorScheme: tone });
+      await page.goto('/searches?q=小王子');
+      await expectTone(page, tone);
+
+      const header = page.getByRole('banner');
+      const items = [
+        header.getByRole('link', { name: '回首頁' }),
+        header.getByRole('combobox', { name: '外觀' }),
+        ...getApp.map((name) => header.getByRole(width > 390 ? 'link' : 'button', { name })),
+      ];
+      const boxes: Box[] = [];
+      for (const item of items) {
+        await expect(item).toBeInViewport({ ratio: 1 });
+        boxes.push((await item.boundingBox())!);
+      }
+      boxes.forEach((box, index) =>
+        boxes.slice(index + 1).forEach((other) => expect(overlaps(box, other)).toBe(false)),
+      );
+    });
+  }
+}
