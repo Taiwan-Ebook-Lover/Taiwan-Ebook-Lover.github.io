@@ -37,29 +37,60 @@
 
 ---
 
+## 開發
+
+需要 [`.nvmrc`](.nvmrc) 指定的 Node.js 與 [pnpm](https://pnpm.io/)（版本寫在 `package.json` 的 `packageManager`）。
+
+```bash
+pnpm install
+pnpm start
+```
+
+環境變數列在 `.env.example`。送出 PR 前執行：
+
+```bash
+pnpm lint
+pnpm typecheck
+pnpm build
+```
+
 ## E2E 測試
 
 用 [Playwright](https://playwright.dev/) 測試使用者看得到的行為。第一次執行前先安裝瀏覽器：
 
 ```bash
-npx playwright install chromium
+pnpm exec playwright install chromium
 ```
 
 預設測試線上網站：
 
 ```bash
-yarn e2e
+pnpm e2e
 ```
 
-測試本機建置時，用 `E2E_BASE_URL` 指定網址。只有呼叫真實 API 的測試需要在建置時設定 `VITE_API_BASE_URL`：
+測試本機建置時，用 `E2E_BASE_URL` 指定網址：
 
 ```bash
-yarn build
-yarn preview --port 4173
-E2E_BASE_URL=http://localhost:4173 yarn e2e
+pnpm build
+pnpm preview --port 4173
+E2E_BASE_URL=http://localhost:4173 pnpm e2e --project mock-api
 ```
 
-其他測試都使用假的 API 回應，真實 API 的測試在 `e2e/real-api.spec.ts`。
+測試分成兩個 Playwright project：
+
+- `mock-api`：使用假的 API 回應，不會連到後端。
+- `real-api`：`e2e/real-api.spec.ts`，呼叫真實 API，建置時要設定 `VITE_API_BASE_URL`。CI 不執行。
+
+### v3 重寫期間的 CI 範圍
+
+[`e2e/pending.txt`](e2e/pending.txt) 依 issue 列出新版還沒通過的測試。CI 執行 `mock-api` 裡不在清單上的所有測試，所以新增的測試預設就會在 CI 執行。
+
+| 指令 | 執行的測試 |
+|---|---|
+| `pnpm e2e:ci` | CI 的範圍：清單以外的測試 |
+| `pnpm e2e:pending` | 只有清單上的測試，用來找出已經可以移出清單的測試 |
+
+完成一張 issue 時，把通過的測試從清單刪掉。清單清空後（#151），刪除這個檔案與 `package.json` 裡用到它的選項，CI 就會執行整套 `mock-api`。
 
 ---
 
