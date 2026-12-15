@@ -17,9 +17,6 @@ export default defineConfig(({ mode }) => {
     build: {
       outDir: 'build',
     },
-    server: {
-      open: '/',
-    },
     resolve: {
       alias: {
         '@': path.resolve(import.meta.dirname, 'src'),
