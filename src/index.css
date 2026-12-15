@@ -27,6 +27,12 @@
   --color-popup-outline: transparent;
   /* White in both themes: some bookstore logos are transparent and drawn for a white page. */
   --color-logo-backdrop: #fff;
+  --color-facebook: #2e89ff;
+  --color-line: #07be5b;
+  --color-linkedin: #0a66c2;
+  --color-reddit: #ff4500;
+  --color-telegram: #35abe7;
+  --color-twitter: #1d9bf0;
 
   --breakpoint-*: initial;
   --breakpoint-xs: 30rem;
@@ -55,6 +61,7 @@
   --shadow-*: initial;
   --shadow-input: 0 0.1rem 0.1rem rgb(0 0 0 / 0.1);
   --shadow-button: 0 2px 0 rgb(0 0 0 / 0.016);
+  --shadow-button-primary: 0 2px 0 rgb(0 0 0 / 0.043);
   --shadow-header: 0 0.25rem 0.25rem rgb(0 0 0 / 0.3);
   --shadow-popup:
     0 0 0 1px var(--color-popup-outline), 0 3px 6px -4px rgb(0 0 0 / 0.12),
@@ -81,7 +88,8 @@
       --color-error: #ff4d4f;
       --color-overlay: rgb(0 0 0 / 0.65);
       --color-popup-outline: #434343;
-        }
+      --color-linkedin: #4a94e0;
+    }
   }
 }
 

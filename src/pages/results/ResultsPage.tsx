@@ -8,6 +8,7 @@ import { type SearchRecord, searchRecordQuery } from '@/api/searches';
 import { scrollToTop } from '@/lib/scroll';
 import BookCard from './BookCard';
 import BookstoreTabs from './BookstoreTabs';
+import ShareButton from './ShareButton';
 
 const allTab = 'all';
 
@@ -35,9 +36,10 @@ const Results = ({ results }: Pick<SearchRecord, 'results'>) => {
       <Tabs.Content value={currentTab} className="mx-auto max-w-[1200px] px-[1rem] xl:px-0">
         {books.length ? (
           <>
-            <p className="mt-[1rem] mb-[1.5rem] leading-[32px] text-text-muted">
-              共有 {books.length} 筆結果
-            </p>
+            <div className="mt-[1rem] mb-[1.5rem] flex items-center justify-between">
+              <p className="text-text-muted">共有 {books.length} 筆結果</p>
+              <ShareButton />
+            </div>
             {books.map(({ book, bookstore }, index) => (
               <BookCard
                 // Some bookstores give several books the same broken link.

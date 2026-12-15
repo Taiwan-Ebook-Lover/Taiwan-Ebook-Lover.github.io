@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { readmoo } from './mockApi';
-import { expect, expectHomePage } from './test';
+import { expect, expectHomePage, expectResultsPage } from './test';
 
 export interface PageState {
   name: string;
@@ -52,6 +52,18 @@ export const pageStates: PageState[] = [
       await openHome(page);
       await page.getByRole('button', { name: 'Get App' }).click();
       await expect(page.getByRole('dialog', { name: 'Get App' })).toBeVisible();
+    },
+  },
+  {
+    name: '結果頁：分享視窗打開',
+    open: async (page) => {
+      await page.addInitScript(() => {
+        Object.defineProperty(Navigator.prototype, 'share', { value: undefined });
+      });
+      await page.goto('/searches?q=小王子');
+      await expectResultsPage(page);
+      await page.getByRole('button', { name: '分享' }).click();
+      await expect(page.getByRole('dialog', { name: '分享' })).toBeVisible();
     },
   },
 ];

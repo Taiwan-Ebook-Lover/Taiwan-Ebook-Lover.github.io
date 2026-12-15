@@ -8,9 +8,3 @@ filter-and-order.spec.ts > 在結果頁切換排序
 filter-and-order.spec.ts > 在首頁選的排序，用在搜尋結果
 mobile.spec.ts > 在結果頁用搜尋面板改關鍵字、書店與排序
 routes.spec.ts > 直接開啟深層連結 > 帶關鍵字與書店的網址直接搜尋
-
-# #148 Sharing and the GitHub corner
-share.spec.ts > 瀏覽器不支援系統分享 > 複製的連結，別人打開會看到同樣的搜尋
-share.spec.ts > 瀏覽器不支援系統分享 > 分享到各個社群網站
-share.spec.ts > 瀏覽器不支援系統分享 > 可以關閉分享視窗
-share.spec.ts > 瀏覽器支援系統分享時，交給系統分享

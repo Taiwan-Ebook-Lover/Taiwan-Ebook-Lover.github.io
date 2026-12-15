@@ -1,0 +1,116 @@
+import {
+  faFacebook,
+  faLine,
+  faLinkedin,
+  faReddit,
+  faTelegram,
+  faTwitter,
+  type IconDefinition,
+} from '@fortawesome/free-brands-svg-icons';
+import { faLink, faShare } from '@fortawesome/free-solid-svg-icons';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import type { MouseEvent } from 'react';
+import {
+  FacebookShareButton,
+  LineShareButton,
+  LinkedinShareButton,
+  RedditShareButton,
+  TelegramShareButton,
+  XShareButton,
+} from 'react-share';
+import Dialog from '@/components/Dialog';
+import { useToast } from '@/lib/toast';
+
+const currentPage = () => ({ text: document.title, url: window.location.href });
+
+const SiteIcon = ({ icon, className }: { icon: IconDefinition; className: string }) => (
+  <FontAwesomeIcon icon={icon} widthAuto className={`mr-[0.7rem] text-[2rem] ${className}`} />
+);
+
+const ShareOptions = () => {
+  const showToast = useToast();
+  const { text, url } = currentPage();
+
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast('連結已複製！', 'success');
+    } catch {
+      showToast('複製失敗。');
+    }
+  };
+
+  const site = {
+    url,
+    resetButtonStyle: false,
+    className:
+      'flex cursor-pointer items-center justify-center rounded-[0.5rem] border border-border p-[0.8rem] transition-colors duration-300 hover:bg-badge',
+  };
+
+  return (
+    <div className="grid grid-cols-2 gap-[2rem] p-[24px] text-[1.2rem]">
+      <FacebookShareButton {...site}>
+        <SiteIcon icon={faFacebook} className="text-facebook" />
+        Facebook
+      </FacebookShareButton>
+      <LineShareButton {...site} text={text}>
+        <SiteIcon icon={faLine} className="text-line" />
+        Line
+      </LineShareButton>
+      <LinkedinShareButton {...site}>
+        <SiteIcon icon={faLinkedin} className="text-linkedin" />
+        Linkedin
+      </LinkedinShareButton>
+      <RedditShareButton {...site} shareTitle={text}>
+        <SiteIcon icon={faReddit} className="text-reddit" />
+        Reddit
+      </RedditShareButton>
+      <TelegramShareButton {...site} text={text}>
+        <SiteIcon icon={faTelegram} className="text-telegram" />
+        Telegram
+      </TelegramShareButton>
+      <XShareButton {...site} text={text}>
+        <SiteIcon icon={faTwitter} className="text-twitter" />
+        Twitter
+      </XShareButton>
+      <button
+        type="button"
+        onClick={copyLink}
+        className="col-span-2 flex cursor-pointer items-center justify-center rounded-[0.5rem] bg-primary p-[0.8rem] text-on-primary transition-opacity duration-300 hover:opacity-80"
+      >
+        <FontAwesomeIcon icon={faLink} widthAuto className="mr-[0.5rem]" />
+        複製連結
+      </button>
+    </div>
+  );
+};
+
+/** Shares the current page with the system, or with a dialog where the browser cannot do that. */
+const ShareButton = () => {
+  const shareWithSystem = (event: MouseEvent) => {
+    if (!navigator.share) return;
+    event.preventDefault();
+    // It also rejects when the visitor cancels, which needs no message.
+    navigator.share(currentPage()).catch(() => {});
+  };
+
+  return (
+    <Dialog
+      title="分享"
+      trigger={
+        <button
+          type="button"
+          onClick={shareWithSystem}
+          className="flex h-[32px] cursor-pointer items-center rounded-full bg-primary px-[17px] text-on-primary shadow-button-primary transition-colors hover:bg-primary-hover"
+        >
+          分享
+          <FontAwesomeIcon icon={faShare} widthAuto className="ml-[0.5rem]" />
+        </button>
+      }
+    >
+      <ShareOptions />
+    </Dialog>
+  );
+};
+
+export default ShareButton;

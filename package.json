@@ -32,7 +32,8 @@
     "@tanstack/react-router": "^1.171.0",
     "radix-ui": "^1.8.4",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "react-share": "^6.1.0"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

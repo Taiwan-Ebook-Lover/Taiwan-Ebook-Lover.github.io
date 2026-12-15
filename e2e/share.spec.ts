@@ -58,6 +58,41 @@ test.describe('瀏覽器不支援系統分享', () => {
     }
   });
 
+  test('分享的文字帶有網站名稱', async ({ page }) => {
+    // Facebook and LinkedIn accept only an address.
+    for (const name of ['Line', 'Reddit', 'Telegram', 'Twitter']) {
+      const address = await openedAddress(page, page.getByRole('button', { name }));
+      expect([...address.searchParams.values()]).toContain('台灣電子書搜尋');
+    }
+  });
+
+  test('複製失敗時提示', async ({ page }) => {
+    await page.evaluate(() => {
+      navigator.clipboard.writeText = () => Promise.reject(new Error('denied'));
+    });
+    await page.getByRole('button', { name: '複製連結' }).click();
+
+    // Found by its role, because the open dialog must not hide it from screen readers.
+    await expect(page.getByRole('status')).toHaveText('複製失敗。');
+  });
+
+  test('只用鍵盤操作，關閉後焦點回到分享按鈕', async ({ page }) => {
+    const dialog = page.getByRole('dialog', { name: '分享' });
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole('button', { name: '分享' })).toBeFocused();
+
+    await page.keyboard.press('Enter');
+    await expect(dialog).toBeVisible();
+    const buttons = await dialog.getByRole('button').all();
+    expect(buttons).toHaveLength(8);
+    for (const button of buttons) {
+      await expect(button).toBeFocused();
+      await page.keyboard.press('Tab');
+    }
+    await expect(buttons[0]).toBeFocused();
+  });
+
   test('可以關閉分享視窗', async ({ page }) => {
     await page.getByRole('button', { name: /^(close|關閉)$/i }).click();
 
@@ -81,4 +116,23 @@ test('瀏覽器支援系統分享時，交給系統分享', async ({ page }) => 
   expect(shared.url).toBe(page.url());
   expect(shared.text).toContain('台灣電子書搜尋');
   await expect(page.getByRole('dialog', { name: '分享' })).toBeHidden();
+});
+
+test('取消系統分享時，不開分享視窗也不報錯', async ({ page }) => {
+  const errors: Error[] = [];
+  page.on('pageerror', (error) => errors.push(error));
+  await page.addInitScript(() => {
+    Object.defineProperty(Navigator.prototype, 'share', {
+      value: async () => {
+        document.documentElement.dataset.shared = 'cancelled';
+        throw new DOMException('Share canceled', 'AbortError');
+      },
+    });
+  });
+  await openResults(page);
+  await page.getByRole('button', { name: '分享' }).click();
+
+  await expect(page.locator('html')).toHaveAttribute('data-shared', 'cancelled');
+  await expect(page.getByRole('dialog', { name: '分享' })).toBeHidden();
+  expect(errors).toEqual([]);
 });
