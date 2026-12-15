@@ -66,10 +66,8 @@ const controlNetwork = async (
 export const test = base.extend<Options & Fixtures>({
   useRealApi: [false, { option: true }],
 
-  // eslint-disable-next-line no-empty-pattern
   api: async ({}, use) => use(new MockApi()),
 
-  // eslint-disable-next-line no-empty-pattern
   sentry: async ({}, use) => use(new SentryInbox()),
 
   context: async ({ context, baseURL, api, sentry, useRealApi }, use) => {

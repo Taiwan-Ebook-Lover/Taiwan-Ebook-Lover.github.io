@@ -1,0 +1,277 @@
+import assert from 'node:assert/strict';
+import { existsSync, globSync } from 'node:fs';
+import test from 'node:test';
+import { ESLint } from 'eslint';
+import { guardrails } from './guardrails.mjs';
+
+// Lints small samples with the real config, so that a rule that was relaxed or turned off by
+// accident makes `pnpm lint` fail. A sample is [path, code], because the rules depend on the path.
+
+const page = 'src/pages/home/HomePage.tsx';
+const spec = 'e2e/home.spec.ts';
+const unusedDisable = 'unused eslint-disable';
+
+const samples = {
+  'guardrails/no-effect': {
+    fails: [
+      [page, "import { useEffect } from 'react';"],
+      [page, "import { useEffect as run } from 'react';"],
+      [page, "import { useLayoutEffect } from 'react';"],
+      [page, "import { useInsertionEffect } from 'react';"],
+      [page, "import * as React from 'react'; React.useEffect(() => {});"],
+      [page, "import React from 'react'; const { useEffect } = React;"],
+      ['src/lib/useDraft.ts', "import { useEffect } from 'react';"],
+    ],
+    passes: [
+      [page, "import { useState } from 'react';"],
+      ['src/hooks/useMouseTracker.ts', "import { useEffect } from 'react';"],
+    ],
+  },
+  'guardrails/no-generic-effect-hook': {
+    fails: [
+      ['src/hooks/useMount.ts', 'export const useMount = (run) => useEffect(run, []);'],
+      ['src/hooks/useMount.ts', 'export const useMount = (run) => useLayoutEffect(run, []);'],
+    ],
+    passes: [['src/hooks/useTitle.ts', 'useEffect(() => { document.title = title; }, [title]);']],
+  },
+  'guardrails/no-double-assertion': {
+    fails: [
+      [page, 'const book = value as unknown as Book;'],
+      ['src/api/searches.ts', 'const book = <Book>(<unknown>value);'],
+      [spec, 'const book = value as unknown as Book;'],
+    ],
+    passes: [
+      [page, 'const book = value as Book;'],
+      [page, 'const book = value as unknown;'],
+    ],
+  },
+  '@typescript-eslint/no-non-null-assertion': {
+    fails: [
+      [page, "document.getElementById('root')!.focus();"],
+      [spec, 'const box = (await item.boundingBox())!;'],
+    ],
+    passes: [[page, "document.getElementById('root')?.focus();"]],
+  },
+  '@typescript-eslint/ban-ts-comment': {
+    fails: [
+      [page, '// @ts-expect-error\nconst a: string = 1;'],
+      [page, '// @ts-ignore: a reason\nconst a: string = 1;'],
+      [page, '// @ts-nocheck\nconst a: string = 1;'],
+    ],
+    passes: [[page, '// @ts-expect-error: the types of the package are wrong\nrun(1);']],
+  },
+  '@eslint-community/eslint-comments/require-description': {
+    fails: [
+      [page, '// eslint-disable-next-line no-console\nconsole.log(1);'],
+      [page, '/* eslint-disable no-console */\nconsole.log(1);'],
+      ['quality/report.mjs', 'debugger; // eslint-disable-line no-debugger'],
+    ],
+    passes: [[page, '// eslint-disable-next-line no-console -- a reason\nconsole.log(1);']],
+  },
+  '@eslint-community/eslint-comments/no-unlimited-disable': {
+    fails: [
+      [page, '/* eslint-disable */\nconsole.log(1);'],
+      [page, '// eslint-disable-next-line -- a reason\nconsole.log(1);'],
+    ],
+    passes: [[page, '// eslint-disable-next-line no-console -- a reason\nconsole.log(1);']],
+  },
+  '@eslint-community/eslint-comments/no-restricted-disable': {
+    fails: [
+      [page, '// eslint-disable-next-line guardrails/no-web-storage -- a reason\nlocalStorage;'],
+      [page, '/* eslint-disable @eslint-community/eslint-comments/no-use -- a reason */'],
+    ],
+    passes: [[page, '// eslint-disable-next-line no-console -- a reason\nconsole.log(1);']],
+  },
+  '@eslint-community/eslint-comments/no-use': {
+    fails: [[page, '/* eslint guardrails/no-web-storage: off -- a reason */\nlocalStorage;']],
+    passes: [[page, '// eslint-disable-next-line no-console -- a reason\nconsole.log(1);']],
+  },
+  [unusedDisable]: {
+    fails: [[page, '// eslint-disable-next-line no-console -- a reason\nconst a = 1;']],
+    passes: [[page, '// eslint-disable-next-line no-console -- a reason\nconsole.log(1);']],
+  },
+  'guardrails/no-web-storage': {
+    fails: [
+      [page, "localStorage.setItem('order', order);"],
+      [page, "window.sessionStorage.getItem('order');"],
+      [page, 'const { localStorage } = window;'],
+    ],
+    passes: [
+      ['src/lib/theme.ts', "localStorage.getItem('theme');"],
+      ['src/lib/applyTheme.mts', "localStorage.getItem('theme');"],
+      ['e2e/theme.spec.ts', "localStorage.setItem('theme', 'purple');"],
+    ],
+  },
+  'guardrails/no-context': {
+    fails: [
+      [page, "import { createContext } from 'react';"],
+      [page, "import * as React from 'react'; React.createContext(null);"],
+      ['src/lib/searchParams.ts', "import { createContext } from 'react';"],
+    ],
+    passes: [
+      ['src/lib/toast.ts', "import { createContext } from 'react';"],
+      [page, "import { useContext } from 'react';"],
+    ],
+  },
+  'guardrails/no-backend-request': {
+    fails: [
+      [page, 'fetch(`/v1/searches?bookstores[]=${ids}`);'],
+      [page, "window.fetch('/v1/searches');"],
+      [page, 'recordedFetch(url);'],
+      [page, 'const url = `${import.meta.env.VITE_API_BASE_URL}/v1/searches`;'],
+      [page, 'const { VITE_API_BASE_URL } = import.meta.env;'],
+      [page, 'new XMLHttpRequest();'],
+    ],
+    passes: [
+      ['src/api/searches.ts', 'recordedFetch(`${import.meta.env.VITE_API_BASE_URL}/v1/`);'],
+      ['src/lib/monitoring.ts', 'fetch(url);'],
+      ['src/lib/sentry.ts', 'const url = import.meta.env.VITE_API_BASE_URL;'],
+    ],
+  },
+  'guardrails/no-bracket-parameter': {
+    fails: [
+      ['src/api/searches.ts', "params.append('bookstores[]', id);"],
+      ['src/api/searches.ts', 'const query = `?bookstores[]=${ids}`;'],
+      ['src/api/searches.ts', 'const query = `?bookstores%5B%5D=${ids}`;'],
+    ],
+    passes: [
+      ['src/api/searches.ts', "params.append('bookstores', id);"],
+      ['src/lib/searchParams.ts', "const ids = search['bookstores[]'];"],
+    ],
+  },
+  'guardrails/no-retired-package': {
+    fails: [
+      ...[
+        'antd',
+        'antd/es/button',
+        'styled-components',
+        'styled-system',
+        'polished',
+        'react-css-theme-switcher',
+        'recoil',
+        'react-query',
+        'react-router',
+        'react-router-dom',
+        'history',
+        'query-string',
+        'logrocket',
+        'react-lazyload',
+        'smoothscroll-polyfill',
+        'react-gh-corner',
+        'lodash/debounce',
+        'lodash-es',
+      ].map((name) => [page, `import something from '${name}';`]),
+      [page, "const load = () => import('antd');"],
+      [page, "export { Button } from 'antd';"],
+      ['vite.config.mts', "import { darken } from 'polished';"],
+    ],
+    passes: [
+      [page, "import { useQuery } from '@tanstack/react-query';"],
+      [page, "import { Link } from '@tanstack/react-router';"],
+    ],
+  },
+  'guardrails/no-icon-index': {
+    fails: [
+      [page, "import { faShare } from '@fortawesome/free-solid-svg-icons';"],
+      [page, "import { faTwitter } from '@fortawesome/free-brands-svg-icons';"],
+      [page, "import { faShare } from '@fortawesome/free-solid-svg-icons/index';"],
+      [page, "import * as icons from '@fortawesome/free-regular-svg-icons';"],
+    ],
+    passes: [
+      [page, "import { faShare } from '@fortawesome/free-solid-svg-icons/faShare';"],
+      [page, "import type { IconDefinition } from '@fortawesome/fontawesome-svg-core';"],
+    ],
+  },
+  'guardrails/no-hardcoded-color': {
+    fails: [
+      [page, "const color = '#fff';"],
+      [page, "const color = '#05B39C80';"],
+      [page, "const color = 'rgb(0 0 0 / 0.5)';"],
+      [page, 'const color = `rgba(0, 0, 0, ${alpha})`;'],
+      ['src/lib/theme.ts', "const color = 'hsl(170 90% 40%)';"],
+      [page, "const color = 'oklch(0.7 0.1 180)';"],
+      [page, '<p className="bg-[#fff]" />;'],
+      [page, '<p className={`hover:text-[rgb(0,0,0)] ${more}`} />;'],
+      [page, '<p className="bg-[red]" />;'],
+      [page, '<path fill="#fff" />;'],
+    ],
+    passes: [
+      [page, '<p className="mr-[0.75rem] bg-surface text-[2em] text-text-muted" />;'],
+      [page, '<p className="bg-[var(--color-page)] border-[length:2px]" />;'],
+      [page, '<a href="#results">#150</a>;'],
+    ],
+  },
+  'guardrails/no-focused-test': {
+    fails: [
+      [spec, "test.only('a', run);"],
+      [spec, "test.describe.only('a', run);"],
+      [spec, "describe.only('a', run);"],
+      ['quality/some.spec.ts', "test.only('a', run);"],
+    ],
+    passes: [[spec, "test('a', run);"]],
+  },
+  'guardrails/no-unexplained-skip': {
+    fails: [
+      [spec, "test.skip('a', run);"],
+      [spec, 'test.skip();'],
+      [spec, 'test.skip(isMobile);'],
+      [spec, "test.skip(isMobile, '');"],
+      [spec, "test.skip(true, 'a reason');"],
+      [spec, "test.describe.skip('a', run);"],
+      [spec, "test.fixme('a', run);"],
+      [spec, 'test.fixme();'],
+      ['quality/some.spec.ts', "test.skip('a', run);"],
+    ],
+    passes: [
+      [spec, "test.skip(!process.env.VITE_SENTRY_DSN, 'Needs a build with VITE_SENTRY_DSN.');"],
+      [spec, "test.skip(({ isMobile }) => isMobile, 'a reason');"],
+      [spec, "test.fixme(isMobile, 'a reason');"],
+    ],
+  },
+  'guardrails/no-fixed-wait': {
+    fails: [
+      [spec, 'await page.waitForTimeout(5000);'],
+      ['quality/some.spec.ts', 'await page.waitForTimeout(5000);'],
+    ],
+    passes: [[spec, 'await page.clock.fastForward(5000);']],
+  },
+};
+
+const eslint = new ESLint();
+
+/** The ids of the rules that report an error in a sample. */
+const lint = async ([filePath, code]) => {
+  const [{ messages }] = await eslint.lintText(code, { filePath });
+  const broken = messages.find(({ fatal }) => fatal);
+  assert.ok(!broken, `The sample has a syntax error: ${broken?.message}\n${code}`);
+  const errors = messages.filter(({ severity }) => severity === 2);
+  return errors.map(({ ruleId, message }) =>
+    !ruleId && message.startsWith('Unused eslint-disable') ? unusedDisable : ruleId,
+  );
+};
+
+for (const [rule, { fails, passes }] of Object.entries(samples)) {
+  test(rule, async () => {
+    for (const sample of fails) {
+      const ids = await lint(sample);
+      assert.ok(ids.includes(rule), `${rule} should report this in ${sample.join(':\n')}`);
+    }
+    for (const sample of passes) {
+      const ids = await lint(sample);
+      assert.ok(!ids.includes(rule), `${rule} should allow this in ${sample.join(':\n')}`);
+    }
+  });
+}
+
+for (const [name, { ignores = [], restrictions }] of Object.entries(guardrails)) {
+  test(`guardrails/${name} is documented and has samples`, () => {
+    assert.ok(samples[`guardrails/${name}`], 'Add samples to lint/guardrails.test.mjs.');
+    for (const { message } of restrictions) {
+      const adr = message.match(/docs\/adr\/[\w-]+\.md/)?.[0];
+      assert.ok(adr && existsSync(adr), `The message must name an ADR that exists: ${message}`);
+    }
+    for (const path of ignores) {
+      assert.ok(globSync(path).length, `No file needs the exception for ${path} any more.`);
+    }
+  });
+}

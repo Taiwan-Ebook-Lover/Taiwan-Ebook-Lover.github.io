@@ -8,10 +8,12 @@ import { queryClient } from '@/lib/queryClient';
 import { router } from '@/router';
 import '@/index.css';
 
-createRoot(document.getElementById('root')!, {
+const root = document.getElementById('root');
+if (!root) throw new Error('The page has no element with the id "root".');
+
+createRoot(root, {
   // React passes every other error to `window`, where Sentry finds it.
   onCaughtError: (error) => {
-    // eslint-disable-next-line no-console
     console.error(error);
     reportError(error);
   },
