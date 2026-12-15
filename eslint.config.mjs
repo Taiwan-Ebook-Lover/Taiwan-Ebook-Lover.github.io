@@ -62,7 +62,7 @@ export default defineConfig([
   },
   ...guardrailConfigs,
   {
-    // Sentry does not see an error that React has caught, so this file also prints it.
+    // Its own `onCaughtError` replaces the one of React, which prints the error.
     files: ['src/main.tsx'],
     rules: { 'no-console': ['warn', { allow: ['error'] }] },
   },

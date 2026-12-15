@@ -14,6 +14,7 @@ const unusedDisable = 'unused eslint-disable';
 const samples = {
   'guardrails/no-effect': {
     fails: [
+      [page, "export { useEffect } from 'react';"],
       [page, "import { useEffect } from 'react';"],
       [page, "import { useEffect as run } from 'react';"],
       [page, "import { useLayoutEffect } from 'react';"],
@@ -23,16 +24,26 @@ const samples = {
       ['src/lib/useDraft.ts', "import { useEffect } from 'react';"],
     ],
     passes: [
+      ['src/hooks/useTitle.tsx', "import { useEffect } from 'react';"],
+      ['src/hooks/page/useTitle.ts', "import { useEffect } from 'react';"],
       [page, "import { useState } from 'react';"],
       ['src/hooks/useMouseTracker.ts', "import { useEffect } from 'react';"],
     ],
   },
   'guardrails/no-generic-effect-hook': {
     fails: [
+      ['src/hooks/useMount.ts', 'export const useMount = (run) => React.useEffect(run, []);'],
+      ['src/hooks/useMount.ts', 'export const useMount = (run) => useEffect(() => run(), [run]);'],
+      ['src/hooks/useMount.ts', 'useEffect(() => { run(); }, [run]);'],
+      ['src/hooks/useMount.ts', 'useEffect(() => { return run(); }, [run]);'],
+      ['src/hooks/index.ts', "export { useEffect } from 'react';"],
       ['src/hooks/useMount.ts', 'export const useMount = (run) => useEffect(run, []);'],
       ['src/hooks/useMount.ts', 'export const useMount = (run) => useLayoutEffect(run, []);'],
     ],
-    passes: [['src/hooks/useTitle.ts', 'useEffect(() => { document.title = title; }, [title]);']],
+    passes: [
+      ['src/hooks/useToast.ts', 'useEffect(() => { showToast(text); }, [showToast, text]);'],
+      ['src/hooks/useTitle.ts', 'useEffect(() => { document.title = title; }, [title]);'],
+    ],
   },
   'guardrails/no-double-assertion': {
     fails: [
@@ -92,6 +103,7 @@ const samples = {
   },
   'guardrails/no-web-storage': {
     fails: [
+      [page, "window['localStorage'].getItem('order');"],
       [page, "localStorage.setItem('order', order);"],
       [page, "window.sessionStorage.getItem('order');"],
       [page, 'const { localStorage } = window;'],
@@ -123,6 +135,7 @@ const samples = {
       [page, 'new XMLHttpRequest();'],
     ],
     passes: [
+      ['src/api/v2/searches.ts', 'recordedFetch(url);'],
       ['src/api/searches.ts', 'recordedFetch(`${import.meta.env.VITE_API_BASE_URL}/v1/`);'],
       ['src/lib/monitoring.ts', 'fetch(url);'],
       ['src/lib/sentry.ts', 'const url = import.meta.env.VITE_API_BASE_URL;'],
@@ -130,6 +143,7 @@ const samples = {
   },
   'guardrails/no-bracket-parameter': {
     fails: [
+      ['src/api/v2/searches.ts', "params.append('bookstores[]', id);"],
       ['src/api/searches.ts', "params.append('bookstores[]', id);"],
       ['src/api/searches.ts', 'const query = `?bookstores[]=${ids}`;'],
       ['src/api/searches.ts', 'const query = `?bookstores%5B%5D=${ids}`;'],
@@ -184,6 +198,12 @@ const samples = {
   },
   'guardrails/no-hardcoded-color': {
     fails: [
+      [page, '<p className="shadow-[0_2px_8px_rgba(0,0,0,0.15)]" />;'],
+      [page, '<p className="bg-[linear-gradient(90deg,_rgb(0,0,0),_hsl(0,0%,0%))]" />;'],
+      [page, '<p className="border-b-[red]" />;'],
+      [page, '<p className="shadow-[0_0_4px_black]" />;'],
+      [page, '<p className="[color:white]" />;'],
+      [page, "const border = '1px solid #333';"],
       [page, "const color = '#fff';"],
       [page, "const color = '#05B39C80';"],
       [page, "const color = 'rgb(0 0 0 / 0.5)';"],
@@ -196,6 +216,9 @@ const samples = {
       [page, '<path fill="#fff" />;'],
     ],
     passes: [
+      [page, '<a href="#feed">a</a>;'],
+      [page, '<g clipPath="url(#face)" />;'],
+      [page, '<p className="bg-[center] text-[inherit]" />;'],
       [page, '<p className="mr-[0.75rem] bg-surface text-[2em] text-text-muted" />;'],
       [page, '<p className="bg-[var(--color-page)] border-[length:2px]" />;'],
       [page, '<a href="#results">#150</a>;'],
@@ -212,6 +235,10 @@ const samples = {
   },
   'guardrails/no-unexplained-skip': {
     fails: [
+      [spec, "test.skip(() => true, 'a reason');"],
+      [spec, "test.skip(isMobile, ' ');"],
+      [spec, 'test.skip(isMobile, ``);'],
+      ['quality/some.spec.mts', "test.skip('a', run);"],
       [spec, "test.skip('a', run);"],
       [spec, 'test.skip();'],
       [spec, 'test.skip(isMobile);'],
@@ -223,6 +250,7 @@ const samples = {
       ['quality/some.spec.ts', "test.skip('a', run);"],
     ],
     passes: [
+      [spec, 'test.skip(isMobile, `${name} needs a wide page`);'],
       [spec, "test.skip(!process.env.VITE_SENTRY_DSN, 'Needs a build with VITE_SENTRY_DSN.');"],
       [spec, "test.skip(({ isMobile }) => isMobile, 'a reason');"],
       [spec, "test.fixme(isMobile, 'a reason');"],
