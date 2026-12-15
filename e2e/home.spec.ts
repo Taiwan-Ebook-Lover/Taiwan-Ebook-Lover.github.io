@@ -61,6 +61,25 @@ test('沒有選任何書店時提示，不搜尋', async ({ page, api }) => {
   expect(api.receivedSearches).toEqual([]);
 });
 
+test('提示 3 秒後消失，再次提示時重新計時', async ({ page }) => {
+  await page.clock.install();
+  await page.goto('/');
+  await page.getByRole('button', { name: '篩選書店' }).click();
+  await page.getByRole('checkbox', { name: '全選' }).uncheck();
+  await confirmButton(page).click();
+  await keywordInput(page).fill('小王子');
+
+  const message = page.getByText('請選擇至少一家書店。');
+  await keywordInput(page).press('Enter');
+  await expect(message).toBeVisible();
+  await page.clock.fastForward(2000);
+  await keywordInput(page).press('Enter');
+  await page.clock.fastForward(2000);
+  await expect(message).toBeVisible();
+  await page.clock.fastForward(1000);
+  await expect(message).toBeHidden();
+});
+
 test('列出支援的書店，連到書店網站', async ({ page }) => {
   await page.getByText(`哪 ${bookstores.length} 間台灣線上電子書店`).click();
 
