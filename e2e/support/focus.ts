@@ -1,5 +1,5 @@
 import type { JSHandle, Page, PageScreenshotOptions } from '@playwright/test';
-import { type ColorScheme, colorSchemes, findOpenLayer, setColorScheme } from './pageStates';
+import { type ColorScheme, findOpenLayer, setColorScheme } from './pageStates';
 
 export type FocusedElement = JSHandle<HTMLElement>;
 
@@ -91,11 +91,11 @@ export const walkFocus = async (
 };
 
 /**
- * The contrasts of the focused elements so far, by their screenshot. The header looks the same in
- * most states, and then its elements need no second measurement. An element that lost its focus
- * style has another screenshot, so it is always measured.
+ * The contrasts of the focused elements so far, by their screenshot in the light theme. The header
+ * looks the same in most states, and then its elements need no second measurement. An element
+ * that lost its focus style has another screenshot, so it is always measured.
  */
-const contrastByScreenshot = new Map<string, number>();
+const contrastsByScreenshot = new Map<string, Record<ColorScheme, number>>();
 
 const screenshot = async (page: Page, clip: PageScreenshotOptions['clip']) =>
   (await page.screenshot({ clip })).toString('base64');
@@ -135,21 +135,20 @@ export const measureFocusContrast = async (
   // Outside of the window, so there is nothing to see.
   if (clip.width <= 0 || clip.height <= 0) return { light: 1, dark: 1 };
 
-  const focused: Array<[ColorScheme, string]> = [];
-  for (const colorScheme of colorSchemes) {
-    await setColorScheme(page, colorScheme);
-    focused.push([colorScheme, await screenshot(page, clip)]);
-  }
-  // Back from dark to light, so that the colors change as little as possible.
-  for (const [colorScheme, image] of focused.toReversed()) {
-    if (contrastByScreenshot.has(image)) continue;
-    await setColorScheme(page, colorScheme);
-    await element.evaluate((node) => node.blur());
-    const unfocused = await screenshot(page, clip);
-    await element.evaluate((node) => node.focus({ preventScroll: true }));
-    contrastByScreenshot.set(image, await compare(page, [image, unfocused], length));
-  }
-  const [light, dark] = focused.map(([, image]) => contrastByScreenshot.get(image) ?? 1);
+  await setColorScheme(page, 'light');
+  const focusedInLight = await screenshot(page, clip);
+  const known = contrastsByScreenshot.get(focusedInLight);
+  if (known) return known;
+
+  await setColorScheme(page, 'dark');
+  const focusedInDark = await screenshot(page, clip);
+  await element.evaluate((node) => node.blur());
+  const dark = await compare(page, [focusedInDark, await screenshot(page, clip)], length);
+  await setColorScheme(page, 'light');
+  const light = await compare(page, [focusedInLight, await screenshot(page, clip)], length);
+  await element.evaluate((node) => node.focus({ preventScroll: true }));
+
+  contrastsByScreenshot.set(focusedInLight, { light, dark });
   return { light, dark };
 };
 

@@ -18,7 +18,11 @@ interface StateDefinition {
   page: '首頁' | '結果頁';
   /** What is different from the page as it opens. */
   detail?: string;
-  /** The layouts that can show this state. Both of them by default. */
+  /**
+   * Both layouts by default. Leave out a layout that cannot show the state, or where everything
+   * around it is the same as in another state, because each state takes a few seconds of CI time.
+   * The phone layout is also the one that is checked at 320 pixels.
+   */
   layouts?: Layout[];
   /** Brings a new page into this state, and fails when it cannot. */
   open: (page: Page, api: MockApi) => Promise<void>;
@@ -167,6 +171,7 @@ const definitions: StateDefinition[] = [
   {
     page: '結果頁',
     detail: '查無資料',
+    layouts: ['phone'],
     open: async (page, api) => {
       await openBooks(page, api, []);
       await expect(page.getByText('查無資料')).toBeVisible();
@@ -175,6 +180,7 @@ const definitions: StateDefinition[] = [
   {
     page: '結果頁',
     detail: '有書店失敗',
+    layouts: ['phone'],
     open: async (page) => {
       await openResults(page);
       await page.getByRole('tab', { name: failing.displayName }).click();
@@ -184,6 +190,7 @@ const definitions: StateDefinition[] = [
   {
     page: '結果頁',
     detail: '搜尋失敗',
+    layouts: ['phone'],
     open: async (page, api) => {
       api.isSearchDown = true;
       await page.clock.install();
@@ -195,6 +202,7 @@ const definitions: StateDefinition[] = [
   {
     page: '結果頁',
     detail: '找不到紀錄',
+    layouts: ['phone'],
     open: async (page) => {
       await page.clock.install();
       await page.goto('/searches/unknown');
@@ -204,6 +212,7 @@ const definitions: StateDefinition[] = [
   {
     page: '結果頁',
     detail: '價格未提供',
+    layouts: ['phone'],
     open: async (page, api) => {
       await openBooks(page, api, [{ price: -1 }]);
       await expect(page.getByText('價格未提供')).toBeVisible();
@@ -212,6 +221,7 @@ const definitions: StateDefinition[] = [
   {
     page: '結果頁',
     detail: '書名與關鍵字很長',
+    layouts: ['phone'],
     open: (page, api) =>
       openBooks(
         page,
