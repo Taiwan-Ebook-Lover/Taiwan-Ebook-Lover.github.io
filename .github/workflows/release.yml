@@ -32,25 +32,26 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
 
       - name: Install dependencies
-        run: yarn install --frozen-lockfile
+        run: pnpm install --frozen-lockfile
 
-      # `vite build` does not fail on type errors. Library declarations are
-      # skipped because the installed @types/react versions conflict.
+      # `vite build` does not fail on type errors.
       - name: Check types
-        run: yarn tsc --noEmit --skipLibCheck
+        run: pnpm typecheck
 
       - name: Build
-        run: yarn build
+        run: pnpm build
         env:
           VITE_API_BASE_URL: ${{ secrets.VITE_API_BASE_URL }}
           VITE_GTAG_ID: ${{ secrets.VITE_GTAG_ID }}
-          VITE_LOG_ROCKET_ID: ${{ secrets.VITE_LOG_ROCKET_ID }}
 
       # Uploaded before the Release is created, so that every Release has a
       # build to deploy. The site needs the hidden `.well-known` folder.
