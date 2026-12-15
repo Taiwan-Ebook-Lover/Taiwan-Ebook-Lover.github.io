@@ -25,6 +25,13 @@ test('輸入關鍵字按 Enter，跳到結果頁', async ({ page, api }) => {
   expect(api.receivedSearches.map(({ keyword }) => keyword)).toEqual(['小王子']);
 });
 
+test('用 ISBN 搜尋，結果頁的輸入框保留 ISBN', async ({ page }) => {
+  await searchFor(page, '9789573317241');
+
+  await expect(page).toHaveURL((url) => url.pathname.startsWith('/searches'));
+  await expect(keywordInput(page)).toHaveValue('9789573317241');
+});
+
 test('用輸入框旁的搜尋按鈕，跳到結果頁', async ({ page }) => {
   await keywordInput(page).fill('小王子');
   // The button has no accessible name on the current site, so reach it with the keyboard.

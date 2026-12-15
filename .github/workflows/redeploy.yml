@@ -41,20 +41,22 @@ jobs:
           ref: refs/tags/${{ steps.latest.outputs.tag }}
           persist-credentials: false
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
 
       - name: Install dependencies
-        run: yarn install --frozen-lockfile
+        run: pnpm install --frozen-lockfile
 
       - name: Build
-        run: yarn build
+        run: pnpm build
         env:
           VITE_API_BASE_URL: ${{ secrets.VITE_API_BASE_URL }}
           VITE_GTAG_ID: ${{ secrets.VITE_GTAG_ID }}
-          VITE_LOG_ROCKET_ID: ${{ secrets.VITE_LOG_ROCKET_ID }}
 
       # The site needs the hidden `.well-known` folder.
       - name: Upload build

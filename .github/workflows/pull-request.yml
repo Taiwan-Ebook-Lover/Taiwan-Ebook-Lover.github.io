@@ -5,7 +5,7 @@ on: pull_request
 permissions:
   contents: read
 
-# The job names below are the required status checks on `main`.
+# Commitlint, ESLint check and Build are the required status checks on `main`.
 jobs:
   commitlint:
     name: Commitlint
@@ -17,19 +17,22 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
 
       - name: Install dependencies
-        run: yarn install --frozen-lockfile
+        run: pnpm install --frozen-lockfile
 
       - name: Lint commit titles
         env:
           BASE_REF: ${{ github.base_ref }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: npx --no -- commitlint --from "origin/$BASE_REF" --to "$HEAD_SHA" --verbose
+        run: pnpm exec commitlint --from "origin/$BASE_REF" --to "$HEAD_SHA" --verbose
 
   eslint:
     name: ESLint check
@@ -40,16 +43,19 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
 
       - name: Install dependencies
-        run: yarn install --frozen-lockfile
+        run: pnpm install --frozen-lockfile
 
       - name: Run ESLint
-        run: yarn lint
+        run: pnpm lint
 
   build:
     name: Build
@@ -60,20 +66,66 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
 
       - name: Install dependencies
-        run: yarn install --frozen-lockfile
+        run: pnpm install --frozen-lockfile
 
-      # `vite build` does not fail on type errors. Library declarations are
-      # skipped because the installed @types/react versions conflict.
+      # `vite build` does not fail on type errors.
       - name: Check types
-        run: yarn tsc --noEmit --skipLibCheck
+        run: pnpm typecheck
 
       # The VITE_* variables are left unset on purpose: pull requests from forks
       # and Dependabot cannot read secrets, and the build does not need them.
       - name: Build
-        run: yarn build
+        run: pnpm build
+
+  e2e:
+    name: E2E
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Build
+        run: pnpm build
+
+      # Every API request is mocked, so this never reaches the real backend.
+      # e2e/pending.txt lists the tests that are skipped for now.
+      - name: Run E2E tests
+        env:
+          E2E_BASE_URL: http://localhost:4173
+        run: |
+          pnpm preview --port 4173 --strictPort &
+          curl --silent --show-error --output /dev/null --retry 10 --retry-delay 1 --retry-connrefused "$E2E_BASE_URL"
+          pnpm e2e:ci
+
+      - name: Upload traces
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-traces
+          path: test-results
+          if-no-files-found: ignore
