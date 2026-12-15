@@ -2,11 +2,7 @@ import { faCircleCheck, faCircleXmark } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useBookstores } from '@/api/bookstores';
 import Popover from '@/components/Popover';
-
-const logos = import.meta.glob<string>('@/assets/images/bookstore/*.png', {
-  eager: true,
-  import: 'default',
-});
+import { bookstoreLogo } from '@/lib/bookstoreLogo';
 
 const StatusIcon = ({ isOnline }: { isOnline: boolean }) => (
   <FontAwesomeIcon
@@ -34,7 +30,7 @@ const BookstoreSupport = () => {
           {bookstores?.map(({ id, displayName, website, isOnline }) => (
             <div key={id} className="flex items-center">
               <img
-                src={logos[`/src/assets/images/bookstore/${id}.png`]}
+                src={bookstoreLogo(id)}
                 alt=""
                 className="size-[2.5rem] rounded-full border border-border-subtle bg-logo-backdrop"
               />

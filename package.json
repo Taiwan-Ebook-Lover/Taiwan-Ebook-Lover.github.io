@@ -13,7 +13,11 @@
     "lint:fix": "pnpm lint --fix",
     "e2e": "playwright test",
     "e2e:ci": "playwright test --project mock-api --test-list-invert e2e/pending.txt",
-    "e2e:pending": "playwright test --project mock-api --test-list e2e/pending.txt"
+    "e2e:pending": "playwright test --project mock-api --test-list e2e/pending.txt",
+    "quality": "rm -rf quality-results && VITE_API_BASE_URL= pnpm build && pnpm quality:axe && pnpm quality:lcp && pnpm quality:report",
+    "quality:axe": "playwright test --config quality/playwright.config.ts axe.spec.ts --project mock-api",
+    "quality:lcp": "lhci collect --config quality/lighthouserc.cjs && lhci upload --config quality/lighthouserc.cjs",
+    "quality:report": "node quality/report.mjs"
   },
   "repository": {
     "type": "git",
@@ -31,8 +35,10 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.13.0",
     "@commitlint/cli": "^19.8.1",
     "@eslint/js": "^9.39.5",
+    "@lhci/cli": "0.15.1",
     "@playwright/test": "^1.66.0",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^20.19.43",

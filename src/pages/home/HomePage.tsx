@@ -28,7 +28,7 @@ const HomePage = () => {
   const navigate = useNavigate();
   const showToast = useToast();
   const { isError } = useBookstores();
-  // TODO(#144): carry the filter and the order to the results page in the URL.
+  // TODO(#144): carry the order to the results page in the URL.
   const [bookstores, setBookstores] = useState<BookstoreSelection>();
   const [orderBy, setOrderBy] = useState<OrderBy>('default');
 
@@ -38,7 +38,7 @@ const HomePage = () => {
 
   const handleSearch = (q: string) => {
     if (bookstores?.length === 0) return showToast('請選擇至少一家書店。');
-    navigate({ to: '/searches', search: { q } });
+    navigate({ to: '/searches', search: { q, bookstores } });
   };
 
   return (
