@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 
 export interface Bookstore {
   id: string;
@@ -31,4 +31,9 @@ const fetchBookstores = async (): Promise<Bookstore[]> => {
   return response.json();
 };
 
-export const useBookstores = () => useQuery({ queryKey: ['bookstores'], queryFn: fetchBookstores });
+export const bookstoresQuery = queryOptions({
+  queryKey: ['bookstores'],
+  queryFn: fetchBookstores,
+});
+
+export const useBookstores = () => useQuery(bookstoresQuery);

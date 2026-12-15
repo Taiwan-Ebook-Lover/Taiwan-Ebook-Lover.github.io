@@ -6,6 +6,7 @@ import {
   lazyRouteComponent,
   redirect,
 } from '@tanstack/react-router';
+import { bookstoresQuery } from '@/api/bookstores';
 import { newSearchQuery, SearchRecordNotFoundError, searchRecordQuery } from '@/api/searches';
 import { queryClient } from '@/lib/queryClient';
 import {
@@ -33,6 +34,11 @@ const homeRoute = createRoute({
 const resultsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/searches',
+  // The filter needs the bookstores, and the results do not wait for them. This is not a
+  // `loader`, because then the loading screen of the routes below would appear too late.
+  beforeLoad: () => {
+    void queryClient.prefetchQuery(bookstoresQuery);
+  },
   component: ResultsLayout,
 });
 
