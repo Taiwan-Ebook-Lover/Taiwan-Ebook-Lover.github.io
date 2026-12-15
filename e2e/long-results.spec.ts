@@ -23,9 +23,14 @@ test.beforeEach(async ({ page, api }) => {
       body: '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="420"/>',
     });
   });
+  // Only the shifts of covers count. The header has images of its own.
   await page.addInitScript(() => {
+    type LayoutShift = PerformanceEntry & { sources: Array<{ node: Node | null }> };
     new PerformanceObserver((list) => {
-      document.documentElement.dataset.shifts = String(list.getEntries().length);
+      const isOfCover = (list.getEntries() as LayoutShift[])
+        .flatMap(({ sources }) => sources)
+        .some(({ node }) => node instanceof HTMLImageElement && /covers/.test(node.src));
+      if (isOfCover) document.documentElement.dataset.coverShifted = '';
     }).observe({ type: 'layout-shift' });
   });
   await page.goto(`/searches/${id}`);
@@ -37,9 +42,18 @@ const covers = (page: Page) => page.locator('img[src^="https://covers.example.co
 const isLoaded = (image: HTMLImageElement) => image.naturalWidth > 0;
 
 test('書封捲到附近才載入，載入時版面不位移', async ({ page }) => {
-  await expect.poll(() => covers(page).first().evaluate(isLoaded)).toBe(true);
+  for (const cover of (await covers(page).all()).slice(0, 4)) {
+    await expect.poll(() => cover.evaluate(isLoaded)).toBe(true);
+  }
   expect(await covers(page).last().evaluate(isLoaded)).toBe(false);
-  await expect(page.locator('html')).not.toHaveAttribute('data-shifts');
+  // A shift is reported only after the frame that paints it.
+  await page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 100)));
+      }),
+  );
+  expect(await page.locator('html').getAttribute('data-cover-shifted')).toBeNull();
 
   await covers(page).last().scrollIntoViewIfNeeded();
   await expect.poll(() => covers(page).last().evaluate(isLoaded)).toBe(true);
