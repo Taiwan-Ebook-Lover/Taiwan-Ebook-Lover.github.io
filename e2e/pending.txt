@@ -10,7 +10,6 @@ mobile.spec.ts > 在結果頁用搜尋面板改關鍵字、書店與排序
 routes.spec.ts > 直接開啟深層連結 > 帶關鍵字與書店的網址直接搜尋
 
 # #148 Sharing and the GitHub corner
-home.spec.ts > 連到 App、Twitter 與 GitHub
 share.spec.ts > 瀏覽器不支援系統分享 > 複製的連結，別人打開會看到同樣的搜尋
 share.spec.ts > 瀏覽器不支援系統分享 > 分享到各個社群網站
 share.spec.ts > 瀏覽器不支援系統分享 > 可以關閉分享視窗
