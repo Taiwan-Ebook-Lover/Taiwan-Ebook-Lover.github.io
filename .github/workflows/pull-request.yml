@@ -89,6 +89,12 @@ jobs:
   e2e:
     name: E2E
     runs-on: ubuntu-latest
+    # The build needs these to include Sentry. Nothing is sent: `.invalid` never resolves, and
+    # the tests answer every request themselves.
+    env:
+      VITE_API_BASE_URL: https://api.invalid
+      VITE_SENTRY_DSN: https://public@sentry.invalid/1
+      VITE_SENTRY_RELEASE: ebook@0.0.0
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -148,6 +154,9 @@ jobs:
     concurrency:
       group: measure-lcp-${{ github.event.pull_request.number }}
       cancel-in-progress: true
+    # Includes Sentry in the build, like on the real site. `.invalid` never resolves.
+    env:
+      VITE_SENTRY_DSN: https://public@sentry.invalid/1
     # Every step may fail, so that this job never turns red. The comment then says that the LCP
     # was not measured. On the job itself, `continue-on-error` would still show a failed check.
     steps:
