@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, globSync } from 'node:fs';
+import { existsSync, globSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { ESLint } from 'eslint';
 import { guardrails } from './guardrails.mjs';
@@ -9,6 +9,9 @@ import { guardrails } from './guardrails.mjs';
 
 const page = 'src/pages/home/HomePage.tsx';
 const spec = 'e2e/home.spec.ts';
+const styles = readFileSync('src/index.css', 'utf8');
+const semanticColors = [...new Set(styles.match(/(?<=--color-)[a-z][\w-]*(?=:)/g))];
+
 const unusedDisable = 'unused eslint-disable';
 
 const samples = {
@@ -32,17 +35,93 @@ const samples = {
   },
   'guardrails/no-generic-effect-hook': {
     fails: [
-      ['src/hooks/useMount.ts', 'export const useMount = (run) => React.useEffect(run, []);'],
-      ['src/hooks/useMount.ts', 'export const useMount = (run) => useEffect(() => run(), [run]);'],
-      ['src/hooks/useMount.ts', 'useEffect(() => { run(); }, [run]);'],
-      ['src/hooks/useMount.ts', 'useEffect(() => { return run(); }, [run]);'],
-      ['src/hooks/index.ts', "export { useEffect } from 'react';"],
-      ['src/hooks/useMount.ts', 'export const useMount = (run) => useEffect(run, []);'],
-      ['src/hooks/useMount.ts', 'export const useMount = (run) => useLayoutEffect(run, []);'],
+      [
+        'src/hooks/useX.ts',
+        'const useX = (f, on) => { useEffect(() => { if (!on) return; f(); }, [f, on]); };',
+      ],
+      [
+        'src/hooks/useX.ts',
+        'const useX = (f) => { useEffect(() => { try { f(); } catch { return; } }, [f]); };',
+      ],
+      ['src/hooks/useX.ts', 'const useX = (f) => useEffect(f, []);'],
+      ['src/hooks/useX.ts', 'const useX = (f) => React.useLayoutEffect(f, []);'],
+      ['src/hooks/useX.ts', 'const useX = (f, ...deps) => { useEffect(() => f(), [f]); };'],
+      ['src/hooks/useX.ts', 'const useX = (f, v) => { useEffect(() => { f(v); }, [f, v]); };'],
+      [
+        'src/hooks/useX.ts',
+        'const useX = (f, on) => { useEffect(() => { if (on) f(); }, [f, on]); };',
+      ],
+      [
+        'src/hooks/useX.ts',
+        'const useX = (f, on) => { useEffect(() => { on && f(); }, [f, on]); };',
+      ],
+      ['src/hooks/useX.ts', 'const useX = (f) => { useEffect(() => { f?.(); }, [f]); };'],
+      ['src/hooks/useX.ts', 'const useX = (f) => { useEffect(() => { void f(); }, [f]); };'],
+      ['src/hooks/useX.ts', 'const useX = (f) => { useEffect(() => { return f(); }, [f]); };'],
+      [
+        'src/hooks/useX.ts',
+        'const useX = (f) => { useEffect(() => { const stop = f(); return stop; }, [f]); };',
+      ],
+      [
+        'src/hooks/useX.ts',
+        'const useX = (f) => { const r = useRef(f); useEffect(() => { r.current(); }, []); };',
+      ],
+      [
+        'src/hooks/useX.ts',
+        'const useX = (f) => { const r = useRef(f); useEffect(() => r.current?.(), []); };',
+      ],
+      [
+        'src/hooks/useX.ts',
+        'const useX = (f) => { const run = useEffectEvent(() => f()); useEffect(() => { run(); }, []); };',
+      ],
+      ['src/hooks/useX.ts', 'const useX = (f) => { const run = () => f(); useEffect(run, []); };'],
+      ['src/hooks/useX.ts', 'function useX({ f }) { useEffect(() => { f(); }, [f]); }'],
+      [
+        'src/hooks/useX.ts',
+        'const useX = (f: () => void) => { useEffect(() => { f!(); }, [f]); };',
+      ],
+      ['src/hooks/useX.ts', "export { useEffect } from 'react';"],
     ],
     passes: [
-      ['src/hooks/useToast.ts', 'useEffect(() => { showToast(text); }, [showToast, text]);'],
-      ['src/hooks/useTitle.ts', 'useEffect(() => { document.title = title; }, [title]);'],
+      [
+        'src/hooks/useX.ts',
+        'const once = (run) => run(); const useX = (t) => { useEffect(() => { once(() => { document.title = t; }); }, [t]); };',
+      ],
+      ['src/hooks/useX.ts', 'const useX = (k) => { useEffect(() => { scrollToTop(); }, [k]); };'],
+      ['src/hooks/useX.ts', 'const useX = (k) => { useEffect(() => scrollToTop(), [k]); };'],
+      [
+        'src/hooks/useX.ts',
+        'const scroll = () => window.scrollTo(0, 0); const useX = (k) => { useEffect(() => { scroll(); }, [k]); };',
+      ],
+      [
+        'src/hooks/useX.ts',
+        'const useX = (t) => { const sync = () => { document.title = t; }; useEffect(sync, [t]); };',
+      ],
+      [
+        'src/hooks/useX.ts',
+        'const useX = (text) => { const show = useToast(); useEffect(() => { show(text); }, [show, text]); };',
+      ],
+      [
+        'src/hooks/useX.ts',
+        "const useX = (f) => { useEffect(() => { const onKey = (event) => f(event); document.addEventListener('keydown', onKey); return () => document.removeEventListener('keydown', onKey); }, [f]); };",
+      ],
+      [
+        'src/hooks/useX.ts',
+        "const useX = (f) => { useEffect(() => { document.addEventListener('keydown', f); }, [f]); };",
+      ],
+      ['src/hooks/useX.ts', 'const useX = (f) => { useEffect(() => subscribe(() => f()), [f]); };'],
+      [
+        'src/hooks/useX.ts',
+        'const useX = (f) => { const r = useRef(f); useEffect(() => { const timer = setInterval(() => r.current(), 1000); return () => clearInterval(timer); }, []); };',
+      ],
+      [
+        'src/hooks/useX.ts',
+        'const useX = (format, v) => { useEffect(() => { document.title = format(v); }, [format, v]); };',
+      ],
+      [
+        'src/hooks/useX.ts',
+        'const useX = (ref) => { useEffect(() => { ref.current?.focus(); }, [ref]); };',
+      ],
     ],
   },
   'guardrails/no-double-assertion': {
@@ -198,6 +277,24 @@ const samples = {
   },
   'guardrails/no-hardcoded-color': {
     fails: [
+      [page, "const box = { backgroundColor: 'white' };"],
+      [page, "const box: CSSProperties = { color: 'red' };"],
+      [page, "const box: React.CSSProperties = { color: 'red' };"],
+      [page, '<svg fill="red" />;'],
+      [page, '<path stroke="White" />;'],
+      [page, '<path stroke={isOn ? "white" : undefined} />;'],
+      [page, '<stop stopColor="rebeccapurple" />;'],
+      [page, '<Icon color="tomato" />;'],
+      [page, "<p style={{ backgroundColor: 'white' }} />;"],
+      [page, "<p style={{ border: '1px solid black' }} />;"],
+      [page, "<p style={{ color: isOn ? 'red' : undefined }} />;"],
+      [page, "<p style={{ boxShadow: '0 0 4px black' }} />;"],
+      [page, "<p style={{ '--shade-color': 'red' }} />;"],
+      [page, "const titleStyle = { color: 'red' };"],
+      [page, "element.style.color = 'red';"],
+      [page, '<p className="text-[tomato]" />;'],
+      [page, '<p className="bg-[crimson] bg-[lightgray]" />;'],
+      [page, '<p className="hover:bg-[linear-gradient(to_right,white,transparent)]" />;'],
       [page, '<p className="shadow-[0_2px_8px_rgba(0,0,0,0.15)]" />;'],
       [page, '<p className="bg-[linear-gradient(90deg,_rgb(0,0,0),_hsl(0,0%,0%))]" />;'],
       [page, '<p className="border-b-[red]" />;'],
@@ -216,12 +313,57 @@ const samples = {
       [page, '<path fill="#fff" />;'],
     ],
     passes: [
+      [page, '<rect fill="url(#red)" />;'],
+      [page, '<p className="[grid-area:white]" />;'],
+      [page, '<svg fill="none" stroke="currentColor" color="inherit" />;'],
+      [page, '<svg fill="transparent" stroke="var(--color-white)" />;'],
+      [page, "<p style={{ color: 'var(--color-red)', border: '1px solid currentColor' }} />;"],
+      [page, "<p style={{ background: 'url(/images/white.png)', fontFamily: 'Red Hat' }} />;"],
+      [page, '<p title="red" id="white" aria-label="black">red and white</p>;'],
+      [page, "const bookTitle = 'black'; const bookstore = { name: 'red', color: kind };"],
+      [page, '<p className="[mask-image:linear-gradient(to_right,black,transparent)]" />;'],
+      [page, '<p className="mask-[linear-gradient(#000,transparent)] mask-b-from-[black]" />;'],
+      [page, "<p style={{ maskImage: 'linear-gradient(#000, rgb(0 0 0 / 0))' }} />;"],
+      [page, '<p className="data-[red]:hidden" />;'],
       [page, '<a href="#feed">a</a>;'],
       [page, '<g clipPath="url(#face)" />;'],
       [page, '<p className="bg-[center] text-[inherit]" />;'],
       [page, '<p className="mr-[0.75rem] bg-surface text-[2em] text-text-muted" />;'],
       [page, '<p className="bg-[var(--color-page)] border-[length:2px]" />;'],
       [page, '<a href="#results">#150</a>;'],
+    ],
+  },
+  'guardrails/no-default-palette': {
+    fails: [
+      [page, '<p className="bg-white" />;'],
+      [page, '<p className="p-2 text-black" />;'],
+      [page, '<p className="text-gray-600 p-2" />;'],
+      [page, '<p className="hover:bg-white" />;'],
+      [page, '<p className="dark:md:bg-red-500" />;'],
+      [page, '<p className="data-[state=open]:text-taupe-950" />;'],
+      [page, '<p className="border-slate-200/50" />;'],
+      [page, '<p className="bg-black/[0.5]" />;'],
+      [page, '<p className="!bg-white" />;'],
+      [page, '<p className="bg-white!" />;'],
+      [page, '<p className={`text-gray-600 ${more}`} />;'],
+      [page, '<p className={`${more} border-x-white`} />;'],
+      [page, "const className = isOpen ? 'bg-white' : 'bg-surface';"],
+      [page, "const classes = { 'ring-offset-white': isOpen };"],
+      [page, '<p className="from-white via-sky-100 to-transparent" />;'],
+      [page, '<p className="inset-shadow-black" />;'],
+    ],
+    passes: [
+      [
+        page,
+        '<p className="bg-transparent text-current border-inherit fill-none stroke-current" />;',
+      ],
+      [page, '<p className="whitespace-nowrap text-text-muted border-border-on-primary" />;'],
+      ...semanticColors.map((name) => [
+        page,
+        `<p className="bg-${name} hover:text-${name}/50" />;`,
+      ]),
+      [page, "const text = 'Read white-paper, black-and-white, and red-500.';"],
+      [page, "import logo from '@/assets/text-black.svg';"],
     ],
   },
   'guardrails/no-focused-test': {
@@ -291,10 +433,13 @@ for (const [rule, { fails, passes }] of Object.entries(samples)) {
   });
 }
 
-for (const [name, { ignores = [], restrictions }] of Object.entries(guardrails)) {
+for (const [name, { ignores = [], restrictions, rule }] of Object.entries(guardrails)) {
   test(`guardrails/${name} is documented and has samples`, () => {
     assert.ok(samples[`guardrails/${name}`], 'Add samples to lint/guardrails.test.mjs.');
-    for (const { message } of restrictions) {
+    const messages = rule
+      ? Object.values(rule.meta.messages)
+      : restrictions.map(({ message }) => message);
+    for (const message of messages) {
       const adr = message.match(/docs\/adr\/[\w-]+\.md/)?.[0];
       assert.ok(adr && existsSync(adr), `The message must name an ADR that exists: ${message}`);
     }

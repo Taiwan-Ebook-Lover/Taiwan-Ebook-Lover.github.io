@@ -1,10 +1,12 @@
 import { builtinRules } from 'eslint/use-at-your-own-risk';
+import { cssColorNames } from './cssColorNames.mjs';
+import { noGenericEffectHook } from './noGenericEffectHook.mjs';
 
 // Why these rules exist, and how to add or relax one, is in docs/adr/0012-lint-guardrails.md.
 // Every rule needs samples in guardrails.test.mjs.
 
-const source = ['src/**/*.{ts,mts,tsx}'];
-const tests = ['{e2e,quality}/**/*.{ts,mts,tsx}'];
+const source = ['src/**/*.{js,mjs,ts,mts,tsx}'];
+const tests = ['{e2e,quality}/**/*.{js,mjs,ts,mts,tsx}'];
 const everything = ['**/*.{js,cjs,mjs,ts,mts,tsx}'];
 
 // A selector must be on one line: ESLint accepts a line break in it, and then matches nothing.
@@ -41,27 +43,39 @@ const retiredPackage = (names, message) => ({
 });
 
 const effects = 'useEffect|useLayoutEffect|useInsertionEffect';
-const effectCall = `CallExpression:matches([callee.name=/^(${effects})$/], [callee.property.name=/^(${effects})$/])`;
-/** A call without arguments, such as `run()`. */
-const bareCall = "CallExpression[callee.type='Identifier'][arguments.length=0]";
 
+// A mask uses only how transparent a color is, so `mask-[linear-gradient(#000,transparent)]` is
+// not a color on the page.
+const notInMask = '(?<!mask\\S*)';
 // Not the fragment of `url(#shape)`.
-const hexColor = '(?<!url\\()#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})(?![\\w-])';
+const hexColor = `${notInMask}(?<!url\\()#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})(?![\\w-])`;
 // Tailwind writes a space as `_`, so `\b` would miss `shadow-[0_1px_2px_rgb(...)]`.
-const colorFunction = '(?<![a-z])(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color-mix)\\(';
-const colorNames =
-  'black|white|gr[ae]y|silver|red|maroon|orange|yellow|gold|olive|lime|green|teal|cyan|aqua|blue|navy|indigo|purple|violet|magenta|fuchsia|pink|brown|beige';
-/** Such as `bg-[red]`, `shadow-[0_0_4px_black]` or `[color:white]`. */
-const tailwindColorName = `(-\\[|\\[[a-z-]+:)([^\\]]*[_:,(])?(${colorNames})([_,)][^\\]]*)?\\]`;
+const colorFunction = `${notInMask}(?<![a-z])(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color-mix)\\(`;
+const colorNames = cssColorNames.join('|');
+/** Such as `bg-[red]`, `shadow-[0_0_4px_black]` or `[color:white]`, but not `data-[red]:flex`. */
+const tailwindColorName = `(-\\[|\\[(--[\\w-]+|fill|stroke|[a-z-]*(color|background|border|outline|shadow)[a-z-]*):)([^\\]\\s]*[_:,(])?${notInMask}(${colorNames})([_,)][^\\]\\s]*)?\\](?!:)`;
+
+/** Where a color name is a color. Anywhere else, `red` can be an ordinary word. */
+const colorProperty =
+  '^(color|fill|stroke|background|backgroundImage|border\\w*|outline|boxShadow|textShadow|textDecoration|columnRule|filter|[\\w-]+color)$';
+const colorNameIn = (place) =>
+  `${place} ${text(`(?<![\\w.#\\u002F-])(${colorNames})(?![\\w.\\u002F-])`)}`;
+const styleProperty = `:matches(Property[key.name=/${colorProperty}/i], Property[key.value=/${colorProperty}/i])`;
+
+const colorUtilities =
+  '(bg|text|fill|stroke|accent|caret|decoration|divide|placeholder|from|via|to|outline|ring|ring-offset|inset-ring|shadow|inset-shadow|drop-shadow|text-shadow|border(-[a-z]{1,2})?|mask-[a-z]+(-from|-to)?|scrollbar-(thumb|track))';
+const defaultPalette =
+  '(black|white|(red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|slate|gray|zinc|neutral|stone|mauve|olive|mist|taupe)-(50|[1-9]00|950))';
 
 /**
- * Each entry becomes the rule `guardrails/<name>`. `ignores` lists the files that may do it.
- * @type {Record<string, { files: string[], ignores?: string[], restrictions: Array<{ selector: string, message: string }> }>}
+ * Each entry becomes the rule `guardrails/<name>`. `ignores` lists the files that may do it. An
+ * entry has `restrictions`, or a `rule` of its own for what a selector cannot express.
+ * @type {Record<string, { files: string[], ignores?: string[], restrictions?: Array<{ selector: string, message: string }>, rule?: import('eslint').Rule.RuleModule }>}
  */
 export const guardrails = {
   'no-effect': {
     files: source,
-    ignores: ['src/hooks/**/*.{ts,tsx}'],
+    ignores: ['src/hooks/**/*.{js,mjs,ts,tsx}'],
     restrictions: [
       {
         selector: exportOf('react', effects),
@@ -71,19 +85,8 @@ export const guardrails = {
     ],
   },
   'no-generic-effect-hook': {
-    files: ['src/hooks/**/*.{ts,tsx}'],
-    restrictions: [
-      {
-        selector: anyOf(
-          `${effectCall}:not([arguments.0.type=/^(ArrowFunctionExpression|FunctionExpression)$/])`,
-          `${effectCall} > ArrowFunctionExpression.arguments > ${bareCall}.body`,
-          `${effectCall} > .arguments > BlockStatement.body[body.length=1] > :matches(ExpressionStatement, ReturnStatement) > ${bareCall}`,
-          reexportOf('react', effects),
-        ),
-        message:
-          'A hook that runs any effect it is given would undo the rule against effects. Write what the effect does in the effect itself, and name the hook after what it synchronizes. See docs/adr/0012-lint-guardrails.md.',
-      },
-    ],
+    files: ['src/hooks/**/*.{js,mjs,ts,tsx}'],
+    rule: noGenericEffectHook,
   },
   'no-double-assertion': {
     files: everything,
@@ -123,7 +126,7 @@ export const guardrails = {
   },
   'no-backend-request': {
     files: source,
-    ignores: ['src/api/**/*.ts', 'src/lib/monitoring.ts', 'src/lib/sentry.ts'],
+    ignores: ['src/api/**/*.{js,mjs,ts}', 'src/lib/monitoring.ts', 'src/lib/sentry.ts'],
     restrictions: [
       {
         selector: anyOf(
@@ -138,7 +141,7 @@ export const guardrails = {
     ],
   },
   'no-bracket-parameter': {
-    files: ['src/api/**/*.ts'],
+    files: ['src/api/**/*.{js,mjs,ts}'],
     restrictions: [
       {
         selector: text('bookstores(\\[|%5b)'),
@@ -191,9 +194,34 @@ export const guardrails = {
     restrictions: [
       {
         // `href="#feed"` is a link, although `feed` could be a color.
-        selector: `${text(`(${hexColor}|${colorFunction}|${tailwindColorName})`)}:not(JSXAttribute[name.name='href'] > Literal)`,
+        selector: anyOf(
+          `${text(`(${hexColor}|${colorFunction}|${tailwindColorName})`)}:not(JSXAttribute[name.name='href'] > Literal):not(Property[key.name=/mask/i] *)`,
+          colorNameIn('JSXAttribute[name.name=/^(fill|stroke|color|[a-z]+Color)$/]'),
+          colorNameIn(`JSXAttribute[name.name='style'] ${styleProperty}`),
+          colorNameIn(`VariableDeclarator[id.name=/styles?$/i] ${styleProperty}`),
+          colorNameIn(
+            `VariableDeclarator:matches([id.typeAnnotation.typeAnnotation.typeName.name='CSSProperties'], [id.typeAnnotation.typeAnnotation.typeName.right.name='CSSProperties']) ${styleProperty}`,
+          ),
+          // These names mean a style in any object.
+          colorNameIn('Property[key.name=/([a-z]Color|^boxShadow|^textShadow)$/]'),
+          colorNameIn(
+            `AssignmentExpression[left.object.property.name='style'][left.property.name=/${colorProperty}/i]`,
+          ),
+        ),
         message:
           'A fixed color does not follow the dark theme. Use a semantic class such as `bg-surface` or `text-primary`, and add a missing color to src/index.css for both themes. See docs/adr/0004-tailwind-and-radix-ui-replace-antd-and-css-in-js.md.',
+      },
+    ],
+  },
+  'no-default-palette': {
+    files: source,
+    restrictions: [
+      {
+        selector: text(
+          `(^|[\\s:!])${colorUtilities}-${defaultPalette}(\\u002F[^\\s]+)?!?(?=\\s|$)`,
+        ),
+        message:
+          'This project has no default palette, so a class such as `bg-white` or `text-gray-600` does nothing. Use a semantic class such as `bg-surface` or `text-text-muted`. The colors are listed in src/index.css. See docs/adr/0004-tailwind-and-radix-ui-replace-antd-and-css-in-js.md.',
       },
     ],
   },
@@ -234,16 +262,19 @@ export const guardrails = {
 
 // ESLint does not merge the options of a rule. If two entries below both configured
 // `no-restricted-syntax` for a file, the last one would silently turn off the other. So each
-// entry is the same core rule under its own name.
+// entry with restrictions is the same core rule under its own name.
 const plugin = {
   rules: Object.fromEntries(
-    Object.keys(guardrails).map((name) => [name, builtinRules.get('no-restricted-syntax')]),
+    Object.entries(guardrails).map(([name, { rule }]) => [
+      name,
+      rule ?? builtinRules.get('no-restricted-syntax'),
+    ]),
   ),
 };
 
 export const guardrailConfigs = [
   { name: 'guardrails', plugins: { guardrails: plugin } },
-  ...Object.entries(guardrails).map(([name, { files, ignores = [], restrictions }]) => ({
+  ...Object.entries(guardrails).map(([name, { files, ignores = [], restrictions = [] }]) => ({
     name: `guardrails/${name}`,
     files,
     ignores,
