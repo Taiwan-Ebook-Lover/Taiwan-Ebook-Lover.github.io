@@ -1,7 +1,8 @@
 import { faChevronLeft, faChevronRight } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { Tabs } from 'radix-ui';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import { useMouseTracker } from '@/hooks/useMouseTracker';
 import { scrollBehavior } from '@/lib/scroll';
 
 interface BookstoreTabsProps {
@@ -9,45 +10,36 @@ interface BookstoreTabsProps {
   currentTab: string;
 }
 
+/** Tells on which sides the list has more tabs than it shows. */
+const findHiddenTabs = ({ scrollLeft, clientWidth, scrollWidth }: HTMLElement) => ({
+  left: scrollLeft > 0,
+  // The scroll position can be a fraction of a pixel short of the end.
+  right: scrollLeft + clientWidth < scrollWidth - 1,
+});
+
+/** Scrolls the list so that the tab is in the middle. React calls this when the tab is chosen. */
+const scrollToTab = (tab: HTMLButtonElement | null) => {
+  const list = tab?.closest('[role=tablist]');
+  if (!list || !tab) return;
+  const left = tab.offsetLeft - (list.clientWidth - tab.offsetWidth) / 2;
+  list.scrollTo({ left, behavior: scrollBehavior() });
+};
+
 /** The list of tabs, with buttons that scroll it when it is wider than the page. */
 const BookstoreTabs = ({ tabs, currentTab }: BookstoreTabsProps) => {
   const listRef = useRef<HTMLDivElement>(null);
   // Radix moves the focus to a clicked tab with a script, which makes the browser match
   // `:focus-visible` for the mouse too. So this keeps track of what was used last.
-  const [usesMouse, setUsesMouse] = useState(false);
+  const { usesMouse, onPointerDown } = useMouseTracker();
   const [hasMore, setHasMore] = useState({ left: false, right: false });
 
-  useEffect(() => {
-    const list = listRef.current;
-    if (!list) return;
-    const update = () =>
-      setHasMore({
-        left: list.scrollLeft > 0,
-        // The scroll position can be a fraction of a pixel short of the end.
-        right: list.scrollLeft + list.clientWidth < list.scrollWidth - 1,
-      });
-    const observer = new ResizeObserver(update);
+  const observeSize = useCallback((list: HTMLDivElement) => {
+    listRef.current = list;
+    // The observer also reports the size once when it starts.
+    const observer = new ResizeObserver(() => setHasMore(findHiddenTabs(list)));
     observer.observe(list);
-    list.addEventListener('scroll', update, { passive: true });
-    return () => {
-      observer.disconnect();
-      list.removeEventListener('scroll', update);
-    };
+    return () => observer.disconnect();
   }, []);
-
-  useEffect(() => {
-    const onKeyDown = () => setUsesMouse(false);
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, []);
-
-  useEffect(() => {
-    const list = listRef.current;
-    const tab = list?.querySelector<HTMLElement>('[data-state=active]');
-    if (!list || !tab) return;
-    const left = tab.offsetLeft - (list.clientWidth - tab.offsetWidth) / 2;
-    list.scrollTo({ left, behavior: scrollBehavior() });
-  }, [currentTab]);
 
   const scroll = (direction: 1 | -1) =>
     listRef.current?.scrollBy({
@@ -72,15 +64,17 @@ const BookstoreTabs = ({ tabs, currentTab }: BookstoreTabsProps) => {
     <div className="sticky top-0 z-10 border-b border-border-subtle bg-surface">
       <div className="relative mx-auto max-w-[1200px] overflow-hidden">
         <Tabs.List
-          ref={listRef}
+          ref={observeSize}
           aria-label="書店"
-          onPointerDown={() => setUsesMouse(true)}
+          onPointerDown={onPointerDown}
+          onScroll={({ currentTarget }) => setHasMore(findHiddenTabs(currentTarget))}
           className="relative flex gap-[28px] overflow-x-auto [scrollbar-width:none]"
         >
           {tabs.map(({ id, displayName }) => (
             <Tabs.Trigger
               key={id}
               value={id}
+              ref={id === currentTab ? scrollToTab : undefined}
               className={`shrink-0 cursor-pointer border-b-2 border-transparent px-[12px] pt-[12px] pb-[10px] -outline-offset-2 outline-text transition-colors hover:text-primary-hover data-[state=active]:border-primary data-[state=active]:font-medium data-[state=active]:text-primary ${usesMouse ? 'outline-none' : 'focus-visible:outline-2'}`}
             >
               {displayName}
