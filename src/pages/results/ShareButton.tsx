@@ -1,13 +1,14 @@
-import {
-  faFacebook,
-  faLine,
-  faLinkedin,
-  faReddit,
-  faTelegram,
-  faTwitter,
-  type IconDefinition,
-} from '@fortawesome/free-brands-svg-icons';
-import { faLink, faShare } from '@fortawesome/free-solid-svg-icons';
+import type { IconDefinition } from '@fortawesome/fontawesome-svg-core';
+// One file per icon. The index of the package is one module, so the home page would load every
+// icon that any page takes from it.
+import { faFacebook } from '@fortawesome/free-brands-svg-icons/faFacebook';
+import { faLine } from '@fortawesome/free-brands-svg-icons/faLine';
+import { faLinkedin } from '@fortawesome/free-brands-svg-icons/faLinkedin';
+import { faReddit } from '@fortawesome/free-brands-svg-icons/faReddit';
+import { faTelegram } from '@fortawesome/free-brands-svg-icons/faTelegram';
+import { faTwitter } from '@fortawesome/free-brands-svg-icons/faTwitter';
+import { faLink } from '@fortawesome/free-solid-svg-icons/faLink';
+import { faShare } from '@fortawesome/free-solid-svg-icons/faShare';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import type { MouseEvent } from 'react';
 import {
