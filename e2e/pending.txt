@@ -1,10 +1,1 @@
-# Tests that the v3 rewrite does not pass yet, grouped by the issue that makes them pass.
-# CI runs every other test. Delete a line as soon as its test passes, and delete this file
-# and the options that name it in package.json once it is empty (#151).
 
-# #144 Filter, order and deep links
-filter-and-order.spec.ts > 在結果頁取消一家書店，確認後重新搜尋
-filter-and-order.spec.ts > 在結果頁切換排序
-filter-and-order.spec.ts > 在首頁選的排序，用在搜尋結果
-mobile.spec.ts > 在結果頁用搜尋面板改關鍵字、書店與排序
-routes.spec.ts > 直接開啟深層連結 > 帶關鍵字與書店的網址直接搜尋

@@ -1,21 +1,32 @@
 import { queryOptions } from '@tanstack/react-query';
 import type { Bookstore } from '@/api/bookstores';
+import { recordedFetch, reportBookstoreFailure } from '@/lib/monitoring';
 
 export interface Book {
   title: string;
   link: string;
-  /** Negative when the bookstore gives no price. */
+  /** Negative or missing when the bookstore gives no price. A free book has price 0. */
   price?: number;
   priceCurrency?: string;
   thumbnail?: string;
   about?: string;
 }
 
+export const hasPrice = (book: Book): book is Book & { price: number } =>
+  book.price !== undefined && book.price >= 0;
+
 export interface SearchRecord {
   id: string;
   keywords: string;
   /** A bookstore that failed is listed too, without books. */
-  results: Array<{ bookstore: Bookstore; books: Book[] }>;
+  results: Array<{
+    bookstore: Bookstore;
+    isOkay: boolean;
+    status: string;
+    /** The message of the error, when the bookstore failed. */
+    error?: string;
+    books: Book[];
+  }>;
 }
 
 export interface SearchInput {
@@ -29,7 +40,7 @@ export class SearchRecordNotFoundError extends Error {}
 const searchesUrl = `${import.meta.env.VITE_API_BASE_URL}/v1/searches`;
 
 const fetchJson = async (url: string, init?: RequestInit) => {
-  const response = await fetch(url, init);
+  const response = await recordedFetch(url, init);
   if (!response.ok) throw new Error(`The search API answered ${response.status}.`);
   return response.json();
 };
@@ -66,6 +77,10 @@ export const newSearchQuery = (input: SearchInput) =>
     queryFn: async ({ client }) => {
       const record = await createSearch(input);
       client.setQueryData(searchRecordQuery(record.id).queryKey, record);
+      // Only here, and not when the record is opened again, so that each search reports once.
+      for (const { bookstore, isOkay, status, error } of record.results) {
+        if (!isOkay) reportBookstoreFailure({ searchId: record.id, bookstore, status, error });
+      }
       return record.id;
     },
   });

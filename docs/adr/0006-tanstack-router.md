@@ -8,10 +8,11 @@ status: accepted
 
 決定改用 TanStack Router：
 
-- 關鍵字、篩選、排序放在 URL search params，以 schema 驗證，取得有型別的物件。
+- 關鍵字、篩選、排序放在 URL search params，以 schema 驗證，取得有型別的物件。搜尋後的 `/searches/:id` 例外，schema 只有排序；關鍵字與篩選由紀錄還原，原因見 ADR 0005。
+- 不合法的值由 schema 換成預設值，不顯示錯誤：全部書店、綜合排序；沒有關鍵字時回首頁。
 - 路由 loader 呼叫 TanStack Query 取資料。
 - `history`、`query-string` 移除。
-- 舊網址 `/search/*` 的導向與未知路徑導回首頁都保留。
+- 舊網址 `/search/*` 的導向與未知路徑導回首頁都保留。舊版分享的 `/searches?q=&bookstores[]=a,b` 也由同一個 schema 讀取。
 
 ## Considered Options
 

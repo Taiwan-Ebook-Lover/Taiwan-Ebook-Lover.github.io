@@ -1,11 +1,12 @@
 import { faBoxOpen } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { useParams } from '@tanstack/react-router';
+import { useParams, useSearch } from '@tanstack/react-router';
 import { Tabs } from 'radix-ui';
 import { useState } from 'react';
-import { type SearchRecord, searchRecordQuery } from '@/api/searches';
+import { type Book, hasPrice, type SearchRecord, searchRecordQuery } from '@/api/searches';
 import { scrollToTop } from '@/lib/scroll';
+import type { Order } from '@/lib/searchParams';
 import BookCard from './BookCard';
 import BookstoreTabs from './BookstoreTabs';
 import ShareButton from './ShareButton';
@@ -15,12 +16,26 @@ const allTab = 'all';
 /** About as many books as fit on the first screen. Their covers load at once. */
 const firstScreenBooks = 4;
 
-const Results = ({ results }: Pick<SearchRecord, 'results'>) => {
+/** Books without a price come last in both directions. */
+const compareByPrice = (order: Order) => (a: Book, b: Book) => {
+  if (!hasPrice(a) || !hasPrice(b)) return Number(hasPrice(b)) - Number(hasPrice(a));
+  return order === 'priceAsc' ? a.price - b.price : b.price - a.price;
+};
+
+interface ResultsProps extends Pick<SearchRecord, 'results'> {
+  order?: Order;
+}
+
+const Results = ({ results, order }: ResultsProps) => {
   const [currentTab, setCurrentTab] = useState(allTab);
 
   const books = results
     .filter(({ bookstore }) => currentTab === allTab || bookstore.id === currentTab)
     .flatMap(({ bookstore, books }) => books.map((book) => ({ book, bookstore })));
+  if (order) {
+    const compare = compareByPrice(order);
+    books.sort((a, b) => compare(a.book, b.book));
+  }
 
   const changeTab = (tab: string) => {
     setCurrentTab(tab);
@@ -64,9 +79,10 @@ const Results = ({ results }: Pick<SearchRecord, 'results'>) => {
 
 const ResultsPage = () => {
   const { searchId } = useParams({ from: '/searches/$searchId' });
+  const { order } = useSearch({ from: '/searches/$searchId' });
   const { data: record } = useSuspenseQuery(searchRecordQuery(searchId));
 
-  return <Results key={record.id} results={record.results} />;
+  return <Results key={record.id} results={record.results} order={order} />;
 };
 
 export default ResultsPage;

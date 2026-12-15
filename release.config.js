@@ -49,6 +49,8 @@ module.exports = {
     [
       '@semantic-release/exec',
       {
+        // Also runs with `--dry-run`, which the release workflow uses to name the build.
+        verifyReleaseCmd: 'echo "next-version=${nextRelease.version}" >> "$GITHUB_OUTPUT"',
         // Runs only after the GitHub Release exists. The release workflow
         // deploys when this output is set.
         publishCmd: 'echo "version=${nextRelease.version}" >> "$GITHUB_OUTPUT"',

@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { readmoo } from './mockApi';
-import { expect, expectHomePage, expectResultsPage } from './test';
+import { bookTitles, expect, expectHomePage, searchFor } from './test';
 
 export interface PageState {
   name: string;
@@ -15,6 +15,12 @@ const phone = { width: 390, height: 844 };
 const openHome = async (page: Page) => {
   await page.goto('/');
   await expectHomePage(page);
+};
+
+const openResults = async (page: Page) => {
+  await openHome(page);
+  await searchFor(page, '小王子');
+  await expect(bookTitles(page).first()).toBeVisible();
 };
 
 /** The states that the accessibility checks cover. Add a state here to have it checked. */
@@ -54,14 +60,31 @@ export const pageStates: PageState[] = [
       await expect(page.getByRole('dialog', { name: 'Get App' })).toBeVisible();
     },
   },
+  { name: '結果頁', open: openResults },
+  {
+    name: '結果頁：篩選書店打開',
+    open: async (page) => {
+      await openResults(page);
+      await page.getByRole('button', { name: '篩選書店' }).click();
+      await expect(page.getByRole('checkbox', { name: readmoo.displayName })).toBeVisible();
+    },
+  },
+  {
+    name: '結果頁（手機寬度）：搜尋面板打開',
+    viewport: phone,
+    open: async (page) => {
+      await openResults(page);
+      await page.getByRole('button', { name: '打開搜尋面板' }).click();
+      await expect(page.getByRole('dialog', { name: '搜尋' })).toBeVisible();
+    },
+  },
   {
     name: '結果頁：分享視窗打開',
     open: async (page) => {
       await page.addInitScript(() => {
         Object.defineProperty(Navigator.prototype, 'share', { value: undefined });
       });
-      await page.goto('/searches?q=小王子');
-      await expectResultsPage(page);
+      await openResults(page);
       await page.getByRole('button', { name: '分享' }).click();
       await expect(page.getByRole('dialog', { name: '分享' })).toBeVisible();
     },
