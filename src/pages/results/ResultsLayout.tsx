@@ -4,6 +4,7 @@ import { searchRecordQuery } from '@/api/searches';
 import logo from '@/assets/images/logo/ebook-logo.svg';
 import GetApp from '@/components/GetApp';
 import KeywordForm from '@/components/KeywordForm';
+import ThemeSelect from '@/components/ThemeSelect';
 import BackToTop from './BackToTop';
 
 const ResultsLayout = () => {
@@ -23,7 +24,10 @@ const ResultsLayout = () => {
             台灣電子書搜尋
           </span>
         </Link>
-        <GetApp triggerClassName="text-on-primary" />
+        <div className="flex items-center gap-[0.5rem]">
+          <ThemeSelect triggerClassName="border-border-on-primary" />
+          <GetApp triggerClassName="text-on-primary" />
+        </div>
       </header>
       {/* TODO(#144): add the filter and the order, keep the filter of the record in the next
           search, and move all of it to a panel on phones. */}

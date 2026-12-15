@@ -8,6 +8,7 @@ import BookstoreFilter, { type BookstoreSelection } from '@/components/Bookstore
 import GetApp from '@/components/GetApp';
 import KeywordForm from '@/components/KeywordForm';
 import OrderBySelect, { type OrderBy } from '@/components/OrderBySelect';
+import ThemeSelect from '@/components/ThemeSelect';
 import { useToast } from '@/lib/toast';
 import BookstoreSupport from './BookstoreSupport';
 
@@ -42,7 +43,8 @@ const HomePage = () => {
 
   return (
     <div className="flex min-h-dvh flex-col bg-page">
-      <header className="flex justify-end p-[1rem]">
+      <header className="flex justify-end gap-[0.5rem] p-[1rem]">
+        <ThemeSelect />
         <GetApp />
       </header>
       <main className="flex flex-1 flex-col items-center justify-center px-[1rem]">
