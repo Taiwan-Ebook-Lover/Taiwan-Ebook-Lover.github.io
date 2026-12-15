@@ -34,7 +34,10 @@ const readyForSentry = () =>
     else window.addEventListener('load', wait, { once: true });
   });
 
-const sentry: Promise<Sentry> | undefined = import.meta.env.VITE_SENTRY_DSN
+// Never in development, because `vite` also reads the DSN from a local `.env` file.
+const isEnabled = import.meta.env.PROD && import.meta.env.VITE_SENTRY_DSN;
+
+const sentry: Promise<Sentry> | undefined = isEnabled
   ? readyForSentry().then(() => import('./sentry'))
   : undefined;
 
