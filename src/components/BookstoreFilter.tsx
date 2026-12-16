@@ -30,7 +30,7 @@ const BookstoreFilter = ({ value, onChange, onConfirm }: BookstoreFilterProps) =
       </div>
     }
   >
-    <BookstoreOptions value={value} onChange={onChange} />
+    <BookstoreOptions value={value} onChange={onChange} columns={2} />
   </Popover>
 );
 

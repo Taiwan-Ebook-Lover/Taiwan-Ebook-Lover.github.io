@@ -41,25 +41,37 @@ test('「Get App」列出兩個平台的 App', async ({ page }) => {
   await expect(dialog.getByRole('img', { name: 'Google Play Store' })).toBeVisible();
 });
 
-const openFilter = {
-  首頁的書店篩選: async (page: Page) => {
-    await page.goto('/');
-    await page.getByRole('button', { name: '篩選書店' }).click();
+const filters = [
+  {
+    name: '首頁的書店篩選',
+    columns: 2,
+    open: async (page: Page) => {
+      await page.goto('/');
+      await page.getByRole('button', { name: '篩選書店' }).click();
+    },
+    // The last one is not high enough for all bookstores.
+    viewports: [
+      { width: 320, height: 568 },
+      { width: 390, height: 664 },
+      { width: 1280, height: 420 },
+    ],
   },
-  搜尋面板: async (page: Page) => {
-    await page.goto('/searches?q=小王子');
-    await page.getByRole('button', { name: '打開搜尋面板' }).click();
+  {
+    name: '搜尋面板',
+    columns: 1,
+    open: async (page: Page) => {
+      await page.goto('/searches?q=小王子');
+      await page.getByRole('button', { name: '打開搜尋面板' }).click();
+    },
+    viewports: [
+      { width: 320, height: 568 },
+      { width: 390, height: 664 },
+    ],
   },
-};
+];
 
-for (const [name, open] of Object.entries(openFilter)) {
-  for (const { columns, ...viewport } of [
-    { width: 320, height: 568, columns: 1 },
-    { width: 390, height: 664, columns: 1 },
-    // Not high enough for all bookstores in two columns.
-    { width: 1280, height: 420, columns: 2 },
-  ]) {
-    if (columns === 2 && name === '搜尋面板') continue;
+for (const { name, columns, open, viewports } of filters) {
+  for (const viewport of viewports) {
     test(`${name}：很多書店排成 ${columns} 欄，捲得到最後一家，按得到確認（寬 ${viewport.width}）`, async ({
       page,
       api,
