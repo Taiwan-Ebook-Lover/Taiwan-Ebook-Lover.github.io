@@ -1,5 +1,5 @@
 import { Page } from '@playwright/test';
-import { booksByStore, failing, kobo, pubu, readmoo } from './support/mockApi';
+import { booksByStore, failing, kobo, offline, pubu, readmoo } from './support/mockApi';
 import {
   bookTitles,
   changeOrder,
@@ -344,6 +344,17 @@ test('等待結果時改排序，不重複搜尋，結果用新的排序', async
   expect(api.receivedSearches).toHaveLength(1);
   await page.goBack();
   await expectHomePage(page);
+});
+
+test('網址裡的書店都已下線時，等待結果時的篩選是全部書店', async ({ page }) => {
+  // Never answered, because the record of the search would replace the bookstores of the URL.
+  await page.route('**/v1/searches?*', () => {});
+  await page.goto(`/searches?q=123&bookstores=${offline.id}`);
+  await expect(page.getByText('搜尋中')).toBeVisible();
+
+  await expectSelected(page, [readmoo, kobo, pubu, failing]);
+  await page.getByRole('button', { name: '篩選書店' }).click();
+  await expect(page.getByRole('checkbox', { name: '全選' })).toBeChecked();
 });
 
 test.describe('手機的搜尋面板', () => {
