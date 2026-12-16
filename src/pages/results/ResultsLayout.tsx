@@ -1,4 +1,4 @@
-import { Link, Outlet, useNavigate, useParams } from '@tanstack/react-router';
+import { Link, Outlet } from '@tanstack/react-router';
 import logo from '@/assets/images/logo/ebook-logo.svg';
 import BookstoreFilter from '@/components/BookstoreFilter';
 import BookstoreOptions from '@/components/BookstoreOptions';
@@ -6,44 +6,22 @@ import GetApp from '@/components/GetApp';
 import KeywordForm from '@/components/KeywordForm';
 import OrderBySelect from '@/components/OrderBySelect';
 import ThemeSelect from '@/components/ThemeSelect';
-import { isSameSelection } from '@/lib/bookstoreSelection';
-import type { Order } from '@/lib/searchParams';
-import { useDraft } from '@/lib/useDraft';
-import { useStartSearch } from '@/lib/useStartSearch';
 import BackToTop from './BackToTop';
+import { useCurrentSearch } from './currentSearch';
 import SearchPanel, { PanelSection } from './SearchPanel';
-import { useCurrentSearch } from './useCurrentSearch';
 
 const ResultsLayout = () => {
-  const navigate = useNavigate();
-  const startSearch = useStartSearch();
-  const { searchId } = useParams({ strict: false });
-  const current = useCurrentSearch();
-  const { order } = current;
-  const [keyword, setKeyword] = useDraft(current.q ?? '');
-  const [bookstores, setBookstores] = useDraft(current.bookstores, isSameSelection);
-
-  const searchIfEdited = () => {
-    const isEdited =
-      keyword !== (current.q ?? '') || !isSameSelection(bookstores, current.bookstores);
-    if (isEdited) startSearch({ q: keyword, bookstores, order });
-  };
-
-  // The results of an unchanged search are already here. Without a record, the search is
-  // still running or has failed, and then this tries it again.
-  const search = () => {
-    if (searchId) searchIfEdited();
-    else startSearch({ q: keyword, bookstores, order });
-  };
-
-  const changeOrder = (next: Order | undefined) =>
-    navigate({
-      to: '.',
-      search: (previous) => ({ ...previous, order: next }),
-      state: { changesOnlyOrder: true },
-      // The address of a running search is temporary, so it gets only one history entry.
-      replace: !searchId,
-    });
+  const {
+    searchedKeyword,
+    keyword,
+    setKeyword,
+    bookstores,
+    setBookstores,
+    order,
+    changeOrder,
+    search,
+    searchIfEdited,
+  } = useCurrentSearch();
 
   const orderSelect = <OrderBySelect value={order} onChange={changeOrder} />;
 
@@ -82,7 +60,9 @@ const ResultsLayout = () => {
         </div>
       </div>
       <main className="flex flex-1 flex-col overflow-x-clip">
-        <h1 className="sr-only">{current.q ? `「${current.q}」的搜尋結果` : '搜尋結果'}</h1>
+        <h1 className="sr-only">
+          {searchedKeyword ? `「${searchedKeyword}」的搜尋結果` : '搜尋結果'}
+        </h1>
         <Outlet />
       </main>
       <BackToTop />
