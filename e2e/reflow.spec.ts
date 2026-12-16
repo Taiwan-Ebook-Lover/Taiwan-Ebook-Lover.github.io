@@ -62,7 +62,10 @@ const findMisfits = async (page: Page) =>
         if (parent.matches('[role=tablist]')) return [];
         const style = getComputedStyle(parent);
         const clip = parent.getBoundingClientRect();
-        if (parent.matches('article h2, article p')) {
+        const isShortened =
+          parent.matches('article h2') ||
+          (parent.matches('article p') && style.webkitLineClamp !== 'none');
+        if (isShortened) {
           left = Math.max(left, clip.left);
           right = Math.min(right, clip.right);
           top = Math.max(top, clip.top);

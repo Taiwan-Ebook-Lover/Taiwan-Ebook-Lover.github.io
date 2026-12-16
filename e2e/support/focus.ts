@@ -29,24 +29,23 @@ export const describeElement = (element: FocusedElement) =>
   });
 
 /**
- * Finds what a visitor can use with the mouse but did not reach with the keyboard. With a menu or
- * a dialog open, that is only what is inside of it. An element with its own `aria-hidden` is a
- * shortcut for the mouse, like the buttons that scroll the bookstore tabs.
+ * Finds what a visitor can use with the mouse at this moment. With a menu or a dialog open, that
+ * is only what is inside of it. An element with its own `aria-hidden` is a shortcut for the
+ * mouse, like the buttons that scroll the bookstore tabs.
  */
-const findUnreached = async (page: Page, visited: JSHandle<Set<Element>>) =>
-  (await findOpenLayer(page)).evaluateHandle((layer, visited) => {
+const findInteractive = async (page: Page) =>
+  (await findOpenLayer(page)).evaluateHandle((layer) => {
     const selector = [
       'a[href], button, input, select, textarea, summary, [contenteditable], [tabindex="0"]',
       ...['button', 'link', 'checkbox', 'combobox', 'option', 'tab'].map((r) => `[role=${r}]`),
     ].join();
     return [...layer.querySelectorAll<HTMLElement>(selector)].filter(
       (element) =>
-        !visited.has(element) &&
         !element.matches(':disabled, [aria-hidden=true], [role=tablist]') &&
         element.checkVisibility({ visibilityProperty: true }) &&
         element.getClientRects().length > 0,
     );
-  }, visited);
+  });
 
 /**
  * Moves the focus with the keyboard through everything that a visitor can use now, and calls
@@ -57,6 +56,7 @@ export const walkFocus = async (
   onStop: (element: FocusedElement) => Promise<void>,
 ): Promise<string[]> => {
   const visited = await page.evaluateHandle(() => new Set<Element>());
+  const interactive = [];
   const isMenu = (await page.getByRole('listbox').count()) > 0;
   let key = isMenu ? 'Home' : 'Tab';
 
@@ -70,7 +70,9 @@ export const walkFocus = async (
     }, visited);
 
     if (isPage && isNew) {
-      // The end of the page. The next Tab starts at its first element.
+      // The end of the page, where it also shows what appears after scrolling, like the button that
+      // goes back to the top. The next Tab starts at its first element.
+      interactive.push(await findInteractive(page));
       key = 'Tab';
     } else if (isNew) {
       await onStop(element);
@@ -84,10 +86,18 @@ export const walkFocus = async (
     }
   }
 
-  const unreached = await (await findUnreached(page, visited)).getProperties();
-  return Promise.all(
-    [...unreached.values()].map((element) => describeElement(element as FocusedElement)),
-  );
+  interactive.push(await findInteractive(page));
+  const unreached = new Set<string>();
+  for (const elements of interactive) {
+    const missed = await elements.evaluateHandle(
+      (elements, visited) => elements.filter((element) => !visited.has(element)),
+      visited,
+    );
+    for (const element of (await missed.getProperties()).values()) {
+      unreached.add(await describeElement(element as FocusedElement));
+    }
+  }
+  return [...unreached];
 };
 
 /**
