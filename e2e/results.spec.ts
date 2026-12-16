@@ -170,3 +170,16 @@ test('用鍵盤切換書店時才顯示焦點框', async ({ page, api }) => {
   await expect(tab(pubu.displayName)).toBeFocused();
   await expect(tab(pubu.displayName)).toHaveCSS('outline-style', 'solid');
 });
+
+test('用滑鼠點書上的書店名稱，焦點不到分頁，也沒有焦點框', async ({ page, api }) => {
+  const { id } = api.addRecord('小王子');
+  await page.goto(`/searches/${id}`);
+  const tab = page.getByRole('tab', { name: pubu.displayName });
+  // The page shows the focus of a tab when a key was the last thing that the visitor used.
+  await keywordInput(page).press('End');
+
+  await page.getByRole('tabpanel').getByRole('button', { name: pubu.displayName }).click();
+  await expect(tab).toHaveAttribute('aria-selected', 'true');
+  await expect(tab).not.toBeFocused();
+  await expect(tab).toHaveCSS('outline-style', 'none');
+});

@@ -6,7 +6,7 @@ interface BookCardProps {
   book: Book;
   bookstore: Bookstore;
   coverLoading: 'eager' | 'lazy';
-  onSelectBookstore: (id: string) => void;
+  onSelectBookstore: (id: string, options: { byKeyboard: boolean }) => void;
 }
 
 const formatPrice = (book: Book) =>
@@ -32,7 +32,8 @@ const BookCard = ({ book, bookstore, coverLoading, onSelectBookstore }: BookCard
     {/* Above the link of the title, which covers the whole card. */}
     <button
       type="button"
-      onClick={() => onSelectBookstore(bookstore.id)}
+      // Only a click of the mouse or a finger has a click count.
+      onClick={({ detail }) => onSelectBookstore(bookstore.id, { byKeyboard: detail === 0 })}
       className="relative z-1 flex cursor-pointer items-center self-center justify-self-start rounded-[0.75rem] bg-badge pr-[1rem] text-[0.8rem] transition-opacity hover:opacity-80 md:text-base"
     >
       <img
