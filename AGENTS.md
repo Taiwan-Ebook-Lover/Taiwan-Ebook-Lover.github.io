@@ -9,17 +9,15 @@
 - **樣式**：Tailwind 的 class 照官方文件使用，有三處不同。預設顏色已移除，只能用 `src/index.css` 的語意色票（lint 會檢查）。基準字級是 14px，所以以 rem 計算的尺寸比文件寫的小，例如 `text-sm` 約 12px。`rounded-sm`、`text-base`、`text-lg` 與斷點的值由 `src/index.css` 自訂，以維持舊版外觀。
 - **環境**：Node.js 用 [`.nvmrc`](.nvmrc) 的版本，pnpm 用 `package.json` 裡 `packageManager` 的版本。執行 `git commit` 時也要在這個環境。
 
-## E2E
+- **E2E**：沒有設 `E2E_BASE_URL` 時，測試會打到線上的網站，測不到你的改動。執行前先讀 [`docs/e2e.md`](docs/e2e.md)。瀏覽器一律用無頭模式。
 
-沒有設 `E2E_BASE_URL` 時，測試會打到線上的網站，測不到你的改動。測試本機的改動要先建置、再起 preview：
+## 依工作讀的文件
 
-```bash
-export VITE_API_BASE_URL=https://api.invalid VITE_SENTRY_DSN=https://public@sentry.invalid/1 VITE_SENTRY_RELEASE=ebook@0.0.0
-pnpm build
-pnpm preview --port 4173 --strictPort &
-E2E_BASE_URL=http://localhost:4173 pnpm e2e:ci
-```
+只在做到對應的工作時才讀。
 
-- 改了 `src` 之後要重新建置，preview 只提供 `build` 裡的檔案。
-- 用到 4173 以外的 port 時，`E2E_BASE_URL` 要一起改。結束後停掉自己起的 preview。
-- 瀏覽器一律用無頭模式：不要加 `--headed` 或 `--ui`，也不要開任何有視窗的瀏覽器。
+| 工作 | 文件 |
+|---|---|
+| 安裝環境、啟動網站、送 PR 前的檢查、lint 規則 | [`docs/development.md`](docs/development.md) |
+| 執行或新增 E2E 測試 | [`docs/e2e.md`](docs/e2e.md) |
+| 動到 Sentry、source map 或 Release 的設定 | [`docs/error-monitoring.md`](docs/error-monitoring.md) |
+| 看懂 PR 的品質留言，新增對話框、選單或頁面 | [`docs/quality.md`](docs/quality.md) |
