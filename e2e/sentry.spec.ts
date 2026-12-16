@@ -15,7 +15,7 @@ import {
 
 const { VITE_API_BASE_URL, VITE_SENTRY_RELEASE } = process.env;
 
-test.skip(!process.env.VITE_SENTRY_DSN, 'Needs a build with VITE_SENTRY_DSN, see the README.');
+test.skip(!process.env.VITE_SENTRY_DSN, 'Needs a build with VITE_SENTRY_DSN, see docs/e2e.md.');
 
 const sentryIsConnected = (sentry: SentryInbox) =>
   expect.poll(() => sentry.isConnected, { message: 'The Sentry SDK has loaded' }).toBe(true);
