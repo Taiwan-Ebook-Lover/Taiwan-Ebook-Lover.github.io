@@ -34,7 +34,11 @@ export interface BookstoreOptionsProps {
   onChange: (value: BookstoreSelection) => void;
 }
 
-const BookstoreOptions = ({ value, onChange }: BookstoreOptionsProps) => {
+interface Props extends BookstoreOptionsProps {
+  columns: 1 | 2;
+}
+
+const BookstoreOptions = ({ value, onChange, columns }: Props) => {
   const { data: bookstores = [] } = useBookstores();
   const options = bookstores.filter(({ isOnline }) => isOnline);
   const selected = value ?? options.map(({ id }) => id);
@@ -54,7 +58,9 @@ const BookstoreOptions = ({ value, onChange }: BookstoreOptionsProps) => {
       >
         全選
       </Option>
-      <div className="mt-[1rem] grid w-[22.5rem] max-w-full grid-cols-2 gap-x-[1rem] gap-y-[1.5rem] border-t border-dashed border-border-subtle pt-[1rem]">
+      <div
+        className={`mt-[1rem] grid w-[22.5rem] max-w-full gap-x-[1rem] gap-y-[1.5rem] border-t border-dashed border-border-subtle pt-[1rem] ${columns === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}
+      >
         {options.map(({ id, displayName }) => (
           <Option
             key={id}

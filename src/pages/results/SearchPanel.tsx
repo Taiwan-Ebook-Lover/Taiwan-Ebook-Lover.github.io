@@ -2,6 +2,7 @@ import { faSearch } from '@fortawesome/free-solid-svg-icons/faSearch';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { Dialog } from 'radix-ui';
 import { type ReactNode, useState } from 'react';
+import { scrollToFocus } from '@/lib/scroll';
 
 interface SearchPanelProps {
   onConfirm: () => void;
@@ -12,7 +13,7 @@ interface SearchPanelProps {
 }
 
 export const PanelSection = ({ title, children }: { title: string; children: ReactNode }) => (
-  <section className="grid">
+  <section className="grid grid-cols-1">
     <h3 className="my-[16px] flex items-center gap-[1em] whitespace-nowrap before:flex-1 before:border-t before:border-border-subtle after:flex-1 after:border-t after:border-border-subtle">
       {title}
     </h3>
@@ -60,7 +61,9 @@ const SearchPanel = ({ onConfirm, onDismiss, children }: SearchPanelProps) => {
               確認
             </button>
           </div>
-          <div className="flex-1 overflow-y-auto p-[24px]">{children(confirm)}</div>
+          <div onFocus={scrollToFocus} className="flex-1 overflow-y-auto p-[24px]">
+            {children(confirm)}
+          </div>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

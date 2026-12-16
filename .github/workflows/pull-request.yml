@@ -136,8 +136,8 @@ jobs:
           path: test-results
           if-no-files-found: ignore
 
-      # Also after failed tests, because the axe checks may still have run.
-      - name: Upload axe results
+      # Also after failed tests, because the other checks may still have run.
+      - name: Upload axe and focus results
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:

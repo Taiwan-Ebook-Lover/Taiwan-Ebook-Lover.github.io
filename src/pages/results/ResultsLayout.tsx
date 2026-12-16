@@ -56,7 +56,7 @@ const ResultsLayout = () => {
                 <KeywordForm value={keyword} onChange={setKeyword} onSearch={confirm} />
               </PanelSection>
               <PanelSection title="篩選書店">
-                <BookstoreOptions value={bookstores} onChange={setBookstores} />
+                <BookstoreOptions value={bookstores} onChange={setBookstores} columns={1} />
               </PanelSection>
               <PanelSection title="結果排序">{orderSelect}</PanelSection>
             </>

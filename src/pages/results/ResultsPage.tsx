@@ -48,7 +48,11 @@ const Results = ({ results, order }: ResultsProps) => {
         tabs={[{ id: allTab, displayName: '全部' }, ...results.map(({ bookstore }) => bookstore)]}
         currentTab={currentTab}
       />
-      <Tabs.Content value={currentTab} className="mx-auto max-w-[1200px] px-[1rem] xl:px-0">
+      {/* The scroll margins keep an element that gets the focus clear of the sticky tabs. */}
+      <Tabs.Content
+        value={currentTab}
+        className="mx-auto max-w-[1200px] scroll-mt-[4rem] px-[1rem] **:scroll-mt-[4rem] xl:px-0"
+      >
         {books.length ? (
           <>
             <div className="mt-[1rem] mb-[1.5rem] flex items-center justify-between">

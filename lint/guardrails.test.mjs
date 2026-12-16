@@ -30,7 +30,7 @@ const samples = {
       ['src/hooks/useTitle.tsx', "import { useEffect } from 'react';"],
       ['src/hooks/page/useTitle.ts', "import { useEffect } from 'react';"],
       [page, "import { useState } from 'react';"],
-      ['src/hooks/useMouseTracker.ts', "import { useEffect } from 'react';"],
+      ['src/hooks/useKeyboardOutline.ts', "import { useEffect } from 'react';"],
     ],
   },
   'guardrails/no-generic-effect-hook': {
