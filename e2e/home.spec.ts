@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { bookstores, offline, readmoo } from './support/mockApi';
 import {
   bookTitles,
@@ -10,6 +11,12 @@ import {
   searchFor,
   test,
 } from './support/test';
+
+/** Closes the filter. Radix gives the focus back a moment later, and takes it from other fields. */
+const confirmFilter = async (page: Page) => {
+  await confirmButton(page).click();
+  await expect(page.getByRole('button', { name: '篩選書店' })).toBeFocused();
+};
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
@@ -53,7 +60,7 @@ test('沒有輸入關鍵字時不搜尋', async ({ page, api }) => {
 test('沒有選任何書店時提示，不搜尋', async ({ page, api }) => {
   await page.getByRole('button', { name: '篩選書店' }).click();
   await page.getByRole('checkbox', { name: '全選' }).uncheck();
-  await confirmButton(page).click();
+  await confirmFilter(page);
   await searchFor(page, '小王子');
 
   await expect(page.getByText('請選擇至少一家書店。')).toBeVisible();
@@ -66,7 +73,7 @@ test('提示 3 秒後消失，再次提示時重新計時', async ({ page }) => 
   await page.goto('/');
   await page.getByRole('button', { name: '篩選書店' }).click();
   await page.getByRole('checkbox', { name: '全選' }).uncheck();
-  await confirmButton(page).click();
+  await confirmFilter(page);
   await keywordInput(page).fill('小王子');
 
   const message = page.getByText('請選擇至少一家書店。');
