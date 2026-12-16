@@ -4,7 +4,9 @@ import {
   bookTitles,
   changeOrder,
   confirmButton,
+  confirmFilter,
   expect,
+  expectFocusBackOnFilter,
   expectHomePage,
   keywordInput,
   searchFor,
@@ -28,6 +30,7 @@ const expectSelected = async (page: Page, selected: Array<{ displayName: string 
     });
   }
   await page.keyboard.press('Escape');
+  await expectFocusBackOnFilter(page);
 };
 
 test.describe('搜尋後的網址', () => {
@@ -134,7 +137,7 @@ test.describe('在結果頁再次搜尋', () => {
         // Undoing a change leaves nothing to search either.
         await page.getByRole('checkbox', { name: kobo.displayName }).uncheck();
         await page.getByRole('checkbox', { name: kobo.displayName }).check();
-        await confirmButton(page).click();
+        await confirmFilter(page);
         await expect(page.getByRole('dialog')).toBeHidden();
       }
 
@@ -199,7 +202,7 @@ test('上一頁與下一頁切換關鍵字、書店與排序', async ({ page }) 
   await page.getByRole('button', { name: '篩選書店' }).click();
   await page.getByRole('checkbox', { name: '全選' }).uncheck();
   await page.getByRole('checkbox', { name: kobo.displayName }).check();
-  await confirmButton(page).click();
+  await confirmFilter(page);
   await expect(bookTitles(page)).toHaveText(['測試書丙', '測試書丁']);
   await searchFor(page, '哈利波特');
   await expect(page).toHaveURL(/e2eRecord3\?order=priceAsc$/);

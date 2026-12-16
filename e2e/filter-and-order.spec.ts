@@ -2,7 +2,7 @@ import { failing, kobo, pubu, readmoo } from './support/mockApi';
 import {
   bookTitles,
   changeOrder,
-  confirmButton,
+  confirmFilter,
   expect,
   expectHomePage,
   expectResultsPage,
@@ -22,7 +22,7 @@ test('在首頁只選一家書店再搜尋', async ({ page, api }) => {
   await page.getByRole('button', { name: '篩選書店' }).click();
   await page.getByRole('checkbox', { name: '全選' }).uncheck();
   await page.getByRole('checkbox', { name: kobo.displayName }).check();
-  await confirmButton(page).click();
+  await confirmFilter(page);
   await searchFor(page, '小王子');
 
   await expectResultsPage(page);
@@ -37,7 +37,7 @@ test('在結果頁取消一家書店，確認後重新搜尋', async ({ page }) 
 
   await page.getByRole('button', { name: '篩選書店' }).click();
   await page.getByRole('checkbox', { name: readmoo.displayName }).uncheck();
-  await confirmButton(page).click();
+  await confirmFilter(page);
 
   await expect(page.getByRole('tab')).toHaveText([
     '全部',

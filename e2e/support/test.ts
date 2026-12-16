@@ -95,6 +95,18 @@ export const keywordInput = (page: Page) =>
 // The current site puts a space between the two characters of this button.
 export const confirmButton = (page: Page) => page.getByRole('button', { name: /^確\s?認$/ });
 
+/**
+ * Waits until the closed filter gives the focus back. Radix does this a moment later, and takes
+ * the focus from a field that a test uses before that.
+ */
+export const expectFocusBackOnFilter = (page: Page) =>
+  expect(page.getByRole('button', { name: '篩選書店' })).toBeFocused();
+
+export const confirmFilter = async (page: Page) => {
+  await confirmButton(page).click();
+  await expectFocusBackOnFilter(page);
+};
+
 export const bookTitles = (page: Page) => page.getByRole('heading', { name: /^測試書/ });
 
 export const searchFor = async (page: Page, keyword: string) => {
