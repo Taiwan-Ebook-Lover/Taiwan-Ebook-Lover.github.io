@@ -65,6 +65,17 @@ test('「全選」一次選取或取消所有書店', async ({ page }) => {
   for (const store of stores) await expect(store).toBeChecked();
 });
 
+test('只選部分書店時，「全選」是部分選取', async ({ page }) => {
+  await page.getByRole('button', { name: '篩選書店' }).click();
+  const all = page.getByRole('checkbox', { name: '全選' });
+
+  await expect(all).toHaveAttribute('aria-checked', 'true');
+  await page.getByRole('checkbox', { name: kobo.displayName }).uncheck();
+  await expect(all).toHaveAttribute('aria-checked', 'mixed');
+  await page.getByRole('checkbox', { name: kobo.displayName }).check();
+  await expect(all).toHaveAttribute('aria-checked', 'true');
+});
+
 test('在結果頁切換排序', async ({ page }) => {
   await searchFor(page, '小王子');
   await expect(bookTitles(page)).toHaveText(defaultOrder);

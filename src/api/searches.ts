@@ -1,5 +1,6 @@
 import { queryOptions } from '@tanstack/react-query';
 import type { Bookstore } from '@/api/bookstores';
+import { type BookstoreSelection, toApiIds } from '@/lib/bookstoreSelection';
 import { recordedFetch, reportBookstoreFailure } from '@/lib/monitoring';
 
 export interface Book {
@@ -31,8 +32,7 @@ export interface SearchRecord {
 
 export interface SearchInput {
   keyword: string;
-  /** The ids of the bookstores to search, or `undefined` for all of them. */
-  bookstores?: string[];
+  bookstores?: BookstoreSelection;
 }
 
 export class SearchRecordNotFoundError extends Error {}
@@ -45,11 +45,11 @@ const fetchJson = async (url: string, init?: RequestInit) => {
   return response.json();
 };
 
-const createSearch = ({ keyword, bookstores = [] }: SearchInput): Promise<SearchRecord> => {
+const createSearch = ({ keyword, bookstores }: SearchInput): Promise<SearchRecord> => {
   // The API reads a repeated `bookstores`. It ignores `bookstores[]` and then searches all of them.
   const params = new URLSearchParams([
     ['q', keyword],
-    ...bookstores.map((id) => ['bookstores', id]),
+    ...toApiIds(bookstores).map((id) => ['bookstores', id]),
   ]);
   return fetchJson(`${searchesUrl}?${params}`, { method: 'POST' });
 };

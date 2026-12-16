@@ -6,6 +6,7 @@ import GetApp from '@/components/GetApp';
 import KeywordForm from '@/components/KeywordForm';
 import OrderBySelect from '@/components/OrderBySelect';
 import ThemeSelect from '@/components/ThemeSelect';
+import { isSameSelection } from '@/lib/bookstoreSelection';
 import type { Order } from '@/lib/searchParams';
 import { useDraft } from '@/lib/useDraft';
 import { useStartSearch } from '@/lib/useStartSearch';
@@ -20,11 +21,11 @@ const ResultsLayout = () => {
   const current = useCurrentSearch();
   const { order } = current;
   const [keyword, setKeyword] = useDraft(current.q ?? '');
-  const [bookstores, setBookstores] = useDraft(current.bookstores);
+  const [bookstores, setBookstores] = useDraft(current.bookstores, isSameSelection);
 
   const searchIfEdited = () => {
     const isEdited =
-      keyword !== (current.q ?? '') || String(bookstores) !== String(current.bookstores);
+      keyword !== (current.q ?? '') || !isSameSelection(bookstores, current.bookstores);
     if (isEdited) startSearch({ q: keyword, bookstores, order });
   };
 

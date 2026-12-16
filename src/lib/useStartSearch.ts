@@ -1,4 +1,5 @@
 import { useNavigate } from '@tanstack/react-router';
+import { canSearch } from '@/lib/bookstoreSelection';
 import type { SearchSettings } from '@/lib/searchParams';
 import { useToast } from '@/lib/toast';
 
@@ -9,7 +10,7 @@ export const useStartSearch = () => {
 
   return ({ q, bookstores, order }: SearchSettings) => {
     if (!q?.trim()) return;
-    if (bookstores?.length === 0) return showToast('請選擇至少一家書店。');
+    if (!canSearch(bookstores)) return showToast('請選擇至少一家書店。');
     navigate({ to: '/searches', search: { q, bookstores, order } });
   };
 };

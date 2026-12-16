@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { useParams, useSearch } from '@tanstack/react-router';
-import { toSelection, useBookstores } from '@/api/bookstores';
+import { useBookstores } from '@/api/bookstores';
 import { searchRecordQuery } from '@/api/searches';
+import { createSelection } from '@/lib/bookstoreSelection';
 import type { SearchSettings } from '@/lib/searchParams';
 
 /** The settings of the search on the page, from the search record or else from the URL. */
@@ -15,7 +16,7 @@ export const useCurrentSearch = (): SearchSettings => {
   const ids = searchId ? record?.results.map(({ bookstore }) => bookstore.id) : search.bookstores;
   return {
     q: searchId ? record?.keywords : search.q,
-    bookstores: toSelection(ids, bookstores),
+    bookstores: createSelection(ids, bookstores),
     order: search.order,
   };
 };

@@ -1,7 +1,7 @@
 import { faTwitter } from '@fortawesome/free-brands-svg-icons/faTwitter';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useState } from 'react';
-import { type BookstoreSelection, useBookstores } from '@/api/bookstores';
+import { useBookstores } from '@/api/bookstores';
 import logo from '@/assets/images/logo/ebook-logo-bg.svg';
 import BookstoreFilter from '@/components/BookstoreFilter';
 import GetApp from '@/components/GetApp';
@@ -9,6 +9,7 @@ import KeywordForm from '@/components/KeywordForm';
 import OrderBySelect from '@/components/OrderBySelect';
 import ThemeSelect from '@/components/ThemeSelect';
 import { useToastOnError } from '@/hooks/useToastOnError';
+import type { BookstoreSelection } from '@/lib/bookstoreSelection';
 import type { Order } from '@/lib/searchParams';
 import { useStartSearch } from '@/lib/useStartSearch';
 import BookstoreSupport from './BookstoreSupport';
