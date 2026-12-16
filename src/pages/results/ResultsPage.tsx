@@ -1,7 +1,7 @@
 import { faBoxOpen } from '@fortawesome/free-solid-svg-icons/faBoxOpen';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { useParams, useSearch } from '@tanstack/react-router';
+import { useParams } from '@tanstack/react-router';
 import { Tabs } from 'radix-ui';
 import { useRef, useState } from 'react';
 import { type Book, hasPrice, type SearchRecord, searchRecordQuery } from '@/api/searches';
@@ -9,6 +9,7 @@ import { scrollToTop } from '@/lib/scroll';
 import type { Order } from '@/lib/searchParams';
 import BookCard from './BookCard';
 import BookstoreTabs from './BookstoreTabs';
+import { useCurrentOrder } from './currentSearch';
 import ShareButton from './ShareButton';
 
 const allTab = 'all';
@@ -94,7 +95,7 @@ const Results = ({ results, order }: ResultsProps) => {
 
 const ResultsPage = () => {
   const { searchId } = useParams({ from: '/searches/$searchId' });
-  const { order } = useSearch({ from: '/searches/$searchId' });
+  const order = useCurrentOrder();
   const { data: record } = useSuspenseQuery(searchRecordQuery(searchId));
 
   return <Results key={record.id} results={record.results} order={order} />;

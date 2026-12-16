@@ -8,6 +8,7 @@ import {
 } from '@tanstack/react-router';
 import { bookstoresQuery } from '@/api/bookstores';
 import { newSearchQuery, SearchRecordNotFoundError, searchRecordQuery } from '@/api/searches';
+import { isOrderChange } from '@/lib/orderChange';
 import { queryClient } from '@/lib/queryClient';
 import {
   parseSearch,
@@ -65,7 +66,7 @@ const searchRoute = createRoute({
     const query = newSearchQuery({ keyword: q, bookstores });
     // The router runs the loader of a failed search again, but a new order is no reason to.
     const failure = queryClient.getQueryState(query.queryKey)?.error;
-    if (failure && location.state.changesOnlyOrder) throw failure;
+    if (failure && isOrderChange(location.state)) throw failure;
     const searchId = await queryClient.fetchQuery(query);
     throw redirect({
       to: '/searches/$searchId',
@@ -122,9 +123,5 @@ export const router = createRouter({
 declare module '@tanstack/react-router' {
   interface Register {
     router: typeof router;
-  }
-
-  interface HistoryState {
-    changesOnlyOrder?: boolean;
   }
 }

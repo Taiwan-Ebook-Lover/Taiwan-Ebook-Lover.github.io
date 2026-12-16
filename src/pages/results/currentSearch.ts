@@ -1,0 +1,80 @@
+import { useQuery } from '@tanstack/react-query';
+import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
+import { useState } from 'react';
+import { useBookstores } from '@/api/bookstores';
+import { searchRecordQuery } from '@/api/searches';
+import { createSelection, isSameSelection } from '@/lib/bookstoreSelection';
+import { orderChange } from '@/lib/orderChange';
+import type { Order, SearchSettings } from '@/lib/searchParams';
+import { useStartSearch } from '@/lib/useStartSearch';
+
+/** The order is always in the URL, because a search record has none (ADR 0005). */
+export const useCurrentOrder = () => useSearch({ strict: false }).order;
+
+/** The settings of the search on the page, from the search record or else from the URL. */
+const useSearchedSettings = (searchId: string | undefined): SearchSettings => {
+  const search = useSearch({ strict: false });
+  const order = useCurrentOrder();
+  // The route loader fetches the record. This only reads it from the cache.
+  const { data: record } = useQuery({ ...searchRecordQuery(searchId ?? ''), enabled: false });
+  const { data: bookstores } = useBookstores();
+
+  const ids = searchId ? record?.results.map(({ bookstore }) => bookstore.id) : search.bookstores;
+  return {
+    q: searchId ? record?.keywords : search.q,
+    bookstores: createSelection(ids, bookstores),
+    order,
+  };
+};
+
+/** State that a visitor edits. It starts over from `source` every time `source` changes. */
+const useDraft = <T>(source: T, isSame: (a: T, b: T) => boolean = Object.is) => {
+  const [draft, setDraft] = useState(source);
+  const [lastSource, setLastSource] = useState(source);
+
+  if (!isSame(source, lastSource)) {
+    setLastSource(source);
+    setDraft(source);
+  }
+  return [draft, setDraft] as const;
+};
+
+/** The search on the results page, what the visitor changed in it, and what they can do with it. */
+export const useCurrentSearch = () => {
+  const navigate = useNavigate();
+  const startSearch = useStartSearch();
+  const { searchId } = useParams({ strict: false });
+  const current = useSearchedSettings(searchId);
+  const { order } = current;
+  const searchedKeyword = current.q ?? '';
+  const [keyword, setKeyword] = useDraft(searchedKeyword);
+  const [bookstores, setBookstores] = useDraft(current.bookstores, isSameSelection);
+
+  const isEdited = keyword !== searchedKeyword || !isSameSelection(bookstores, current.bookstores);
+  const start = () => startSearch({ q: keyword, bookstores, order });
+
+  return {
+    searchedKeyword,
+    keyword,
+    setKeyword,
+    bookstores,
+    setBookstores,
+    order,
+    changeOrder: (next: Order | undefined) =>
+      navigate({
+        to: '.',
+        search: (previous) => ({ ...previous, order: next }),
+        state: orderChange,
+        // The address of a running search is temporary, so it gets only one history entry.
+        replace: !searchId,
+      }),
+    // The results of an unchanged search are already here. Without a record, the search is
+    // still running or has failed, and then this tries it again.
+    search: () => {
+      if (!searchId || isEdited) start();
+    },
+    searchIfEdited: () => {
+      if (isEdited) start();
+    },
+  };
+};
