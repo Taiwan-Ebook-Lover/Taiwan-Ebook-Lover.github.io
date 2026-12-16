@@ -1,3 +1,5 @@
+import type { BookstoreSelection } from '@/lib/bookstoreSelection';
+
 type SearchParams = Record<string, unknown>;
 
 /** The order of the results. Without one, they keep the order of the search API. */
@@ -6,8 +8,7 @@ export type Order = 'priceAsc' | 'priceDesc';
 /** What a visitor searches for, as the URL of a search holds it. */
 export interface SearchSettings {
   q?: string;
-  /** The ids of the bookstores to search. All of them are searched without it. */
-  bookstores?: string[];
+  bookstores?: BookstoreSelection;
   order?: Order;
 }
 
