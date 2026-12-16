@@ -1,8 +1,7 @@
-import type { Page } from '@playwright/test';
 import { bookstores, offline, readmoo } from './support/mockApi';
 import {
   bookTitles,
-  confirmButton,
+  confirmFilter,
   expect,
   expectHomePage,
   expectResultsPage,
@@ -11,12 +10,6 @@ import {
   searchFor,
   test,
 } from './support/test';
-
-/** Closes the filter. Radix gives the focus back a moment later, and takes it from other fields. */
-const confirmFilter = async (page: Page) => {
-  await confirmButton(page).click();
-  await expect(page.getByRole('button', { name: '篩選書店' })).toBeFocused();
-};
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');

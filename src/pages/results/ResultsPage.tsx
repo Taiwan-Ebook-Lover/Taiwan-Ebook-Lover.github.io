@@ -3,7 +3,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useParams, useSearch } from '@tanstack/react-router';
 import { Tabs } from 'radix-ui';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { type Book, hasPrice, type SearchRecord, searchRecordQuery } from '@/api/searches';
 import { scrollToTop } from '@/lib/scroll';
 import type { Order } from '@/lib/searchParams';
@@ -28,6 +28,7 @@ interface ResultsProps extends Pick<SearchRecord, 'results'> {
 
 const Results = ({ results, order }: ResultsProps) => {
   const [currentTab, setCurrentTab] = useState(allTab);
+  const tabsRef = useRef<HTMLDivElement>(null);
 
   const books = results
     .filter(({ bookstore }) => currentTab === allTab || bookstore.id === currentTab)
@@ -42,8 +43,18 @@ const Results = ({ results, order }: ResultsProps) => {
     scrollToTop();
   };
 
+  const selectBookstore = (id: string, { byKeyboard }: { byKeyboard: boolean }) => {
+    // The card can go away with the old tab, and the focus on its button would be lost. This is
+    // only for the keyboard, because the mouse does not need the focus.
+    if (byKeyboard) {
+      tabsRef.current?.querySelector<HTMLElement>(`[data-tab="${CSS.escape(id)}"]`)?.focus();
+    }
+    // The focus already chose the tab, but not for the mouse or when the tab is the current one.
+    changeTab(id);
+  };
+
   return (
-    <Tabs.Root value={currentTab} onValueChange={changeTab}>
+    <Tabs.Root ref={tabsRef} value={currentTab} onValueChange={changeTab}>
       <BookstoreTabs
         tabs={[{ id: allTab, displayName: '全部' }, ...results.map(({ bookstore }) => bookstore)]}
         currentTab={currentTab}
@@ -66,7 +77,7 @@ const Results = ({ results, order }: ResultsProps) => {
                 book={book}
                 bookstore={bookstore}
                 coverLoading={index < firstScreenBooks ? 'eager' : 'lazy'}
-                onSelectBookstore={changeTab}
+                onSelectBookstore={selectBookstore}
               />
             ))}
           </>

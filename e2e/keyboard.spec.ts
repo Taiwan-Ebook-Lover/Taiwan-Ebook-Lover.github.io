@@ -151,6 +151,7 @@ const switchBookstore = async (page: Page) => {
   await page.keyboard.press('Enter');
   await expect(tab(pubu.displayName)).toHaveAttribute('aria-selected', 'true');
   await expect(bookTitles(page)).toHaveText(['測試書戊']);
+  await expect(tab(pubu.displayName)).toBeFocused();
 };
 
 test.describe('桌面寬度', () => {
@@ -267,6 +268,31 @@ for (const { label, viewport } of Object.values(layouts)) {
     await openAndCloseTwice(page, share, '分享', (dialog) =>
       dialog.getByRole('button', { name: 'Facebook' }),
     );
+  });
+}
+
+// The card of the first bookstore stays on the page in its tab. The other card goes away.
+for (const { displayName } of [readmoo, pubu]) {
+  test(`在書上的書店名稱按 Enter，焦點到${displayName}的分頁`, async ({ page, api }) => {
+    // So low that the page scrolls to the card, also when the bookstore has only one book.
+    await page.setViewportSize({ width: 390, height: 400 });
+    const { id } = api.addRecord('小王子');
+    await page.goto(`/searches/${id}`);
+    const tab = page.getByRole('tab', { name: displayName });
+    const cardButton = page.getByRole('tabpanel').getByRole('button', { name: displayName });
+
+    // The second time, the tab is already the current one.
+    for (const position of ['全部', displayName]) {
+      await expect(page.getByRole('tab', { name: position, selected: true })).toBeVisible();
+      await moveTo(page, cardButton.first());
+      await page.keyboard.press('Enter');
+
+      await expect(tab).toHaveAttribute('aria-selected', 'true');
+      await expect(tab).toBeFocused();
+      await expect(tab).toHaveCSS('outline-style', 'solid');
+      await expect(tab).toBeInViewport({ ratio: 0.95 });
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    }
   });
 }
 

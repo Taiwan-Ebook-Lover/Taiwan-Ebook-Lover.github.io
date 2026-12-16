@@ -76,6 +76,8 @@ const BookstoreTabs = ({ tabs, currentTab }: BookstoreTabsProps) => {
             <Tabs.Trigger
               key={id}
               value={id}
+              // The results page finds the tab with this, to move the focus to it.
+              data-tab={id}
               ref={id === currentTab ? scrollToTab : undefined}
               className={`shrink-0 cursor-pointer border-b-2 border-transparent px-[12px] pt-[12px] pb-[10px] transition-colors hover:text-primary-hover data-[state=active]:border-primary data-[state=active]:font-medium data-[state=active]:text-primary ${outlineClassName}`}
             >

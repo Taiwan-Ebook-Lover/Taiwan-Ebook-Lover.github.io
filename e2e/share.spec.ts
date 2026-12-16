@@ -3,7 +3,7 @@ import { kobo, pubu } from './support/mockApi';
 import {
   bookTitles,
   changeOrder,
-  confirmButton,
+  confirmFilter,
   expect,
   expectResultsPage,
   keywordInput,
@@ -54,7 +54,7 @@ test.describe('瀏覽器不支援系統分享', () => {
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: '篩選書店' }).click();
     await page.getByRole('checkbox', { name: pubu.displayName }).uncheck();
-    await confirmButton(page).click();
+    await confirmFilter(page);
     await expect(bookTitles(page)).toHaveCount(4);
     await changeOrder(page, '綜合排序', '價格由低至高');
     const titles = await bookTitles(page).allTextContents();
