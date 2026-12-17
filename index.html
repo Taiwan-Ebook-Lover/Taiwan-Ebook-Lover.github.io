@@ -52,6 +52,46 @@
       }
     </script>
 
+    <!-- Start notice for old browsers -->
+    <script>
+      // A browser that cannot read the app would show an empty page. This script runs in such
+      // browsers, so it uses only ES5 and no class of the app.
+      function showOldBrowserNotice() {
+        var root = document.getElementById('root');
+        if (root.firstChild) return;
+        var dark = document.documentElement.getAttribute('data-theme') === 'dark';
+        var notice = document.createElement('div');
+        notice.setAttribute('role', 'alert');
+        notice.style.cssText =
+          'box-sizing:border-box;min-height:100vh;padding:48px 24px;text-align:center;' +
+          'font:16px/1.75 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;' +
+          (dark ? 'color:#d9d9d9;background:#141414' : 'color:#434343;background:#f5f5f5');
+        document.body.style.margin = '0';
+        root.appendChild(notice);
+        notice.innerHTML =
+          '<h1 style="margin:0 0 16px;font-size:24px;line-height:1.4;font-weight:600">請更新瀏覽器</h1>' +
+          '<p style="margin:0 0 16px">這個瀏覽器的版本太舊，無法使用台灣電子書搜尋。</p>' +
+          '<p style="margin:0 0 16px">需要 Chrome 111、Edge 111、Firefox 128、Safari 16.4，或更新的版本。</p>' +
+          '<p style="margin:0">iPhone 與 iPad 請更新到 iOS 16.4 以上。</p>';
+      }
+
+      // Both must be true: the app did not load, and the browser does not know class static blocks,
+      // the newest syntax in the app (e2e/old-browser.spec.ts checks that). Safari reports a script
+      // that it cannot read just like a failed download, so the error alone does not tell.
+      function checkFailedScript(event) {
+        var address = event.filename || (event.target && event.target.src) || '';
+        if (!/\/assets\/index-[^/]*\.js$/.test(address)) return;
+        try {
+          new Function('class A { static {} }');
+        } catch (error) {
+          // Another error means that the check was blocked, for example by a browser extension.
+          if (error instanceof SyntaxError) showOldBrowserNotice();
+        }
+      }
+      window.addEventListener('error', checkFailedScript, true);
+    </script>
+    <!-- End notice for old browsers -->
+
     <!-- Start Single Page Apps for GitHub Pages -->
     <script type="text/javascript">
       // Single Page Apps for GitHub Pages
@@ -97,5 +137,9 @@
     <noscript>You need to enable JavaScript to run this app.</noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
+    <!-- Browsers that do not even know modules skip the script above, without an error. -->
+    <script nomodule>
+      showOldBrowserNotice();
+    </script>
   </body>
 </html>
