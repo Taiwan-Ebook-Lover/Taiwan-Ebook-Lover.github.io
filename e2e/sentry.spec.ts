@@ -270,6 +270,7 @@ test.describe('取樣', () => {
       if (isTraced) {
         await expect.poll(() => sentry.spanOperations).toContain('navigation');
         expect(sentry.spanOperations).toContain('pageload');
+        await expect.poll(() => sentry.spanOperations).toContain('ui.webvital.lcp');
       } else {
         await expectHomePage(page);
         await expectUnsampledSpans(page, sentry);
