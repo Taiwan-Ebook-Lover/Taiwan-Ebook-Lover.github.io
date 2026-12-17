@@ -119,7 +119,6 @@ jobs:
         run: pnpm build
 
       # Every API request is mocked, so this never reaches the real backend.
-      # e2e/pending.txt lists the tests that are skipped for now.
       - name: Run E2E tests
         env:
           E2E_BASE_URL: http://localhost:4173

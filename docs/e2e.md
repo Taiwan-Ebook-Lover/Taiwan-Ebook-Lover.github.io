@@ -22,18 +22,7 @@ E2E_BASE_URL=http://localhost:4173 pnpm e2e:ci
 
 測試分成兩個 Playwright project：
 
-- `mock-api`：使用假的 API 回應，不會連到後端。
+- `mock-api`：使用假的 API 回應，不會連到後端。CI 用 `pnpm e2e:ci` 執行整套。
 - `real-api`：`e2e/real-api.spec.ts`，呼叫真實 API，建置時要設定 `VITE_API_BASE_URL`。CI 不執行。
 
 `e2e/sentry.spec.ts` 只在建置有 Sentry 時執行，其他情況會略過。送往 Sentry 的資料由測試攔截，不會真的送出。建置與執行測試時都要設定同樣的變數，也就是上面 `export` 的那一行。
-
-## v3 重寫期間的 CI 範圍
-
-[`e2e/pending.txt`](../e2e/pending.txt) 依 issue 列出新版還沒通過的測試。CI 執行 `mock-api` 裡不在清單上的所有測試，所以新增的測試預設就會在 CI 執行。
-
-| 指令 | 執行的測試 |
-|---|---|
-| `pnpm e2e:ci` | CI 的範圍：清單以外的測試 |
-| `pnpm e2e:pending` | 只有清單上的測試，用來找出已經可以移出清單的測試 |
-
-完成一張 issue 時，把通過的測試從清單刪掉。清單清空後（#151），刪除這個檔案與 `package.json` 裡用到它的選項，CI 就會執行整套 `mock-api`。
