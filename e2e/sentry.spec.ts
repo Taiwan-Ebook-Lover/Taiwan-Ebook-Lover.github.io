@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { failing, kobo, readmoo } from './support/mockApi';
+import { bookstores, failing, hidden, kobo, readmoo } from './support/mockApi';
 import type { SentryInbox } from './support/sentryInbox';
 import {
   bookTitles,
@@ -144,6 +144,19 @@ test('書店失敗的訊息只隨著真的發出的搜尋送出', async ({ page,
     .poll(() => failures().map(({ contexts }) => contexts['Bookstore search'].searchId))
     .toEqual(['e2eRecord1', 'e2eRecord2']);
   expect(api.receivedSearches).toHaveLength(2);
+});
+
+test('隱藏的書店失敗時不送訊息', async ({ page, api, sentry }) => {
+  api.bookstores = [...hidden, ...bookstores];
+  await page.goto('/');
+  await searchFor(page, '小王子');
+  await expect(bookTitles(page)).toHaveCount(5);
+  await throwError(page, '搜尋之後的錯誤');
+
+  await expect.poll(() => sentry.errorMessages).toEqual(['搜尋之後的錯誤']);
+  expect(sentry.events.flatMap(({ message }) => message ?? [])).toEqual([
+    `Bookstore search failed: ${failing.displayName}`,
+  ]);
 });
 
 test('搜尋失敗後改排序不再送一次錯誤，重試又失敗才送', async ({ page, api, sentry }) => {

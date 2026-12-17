@@ -1,5 +1,5 @@
 import { queryOptions } from '@tanstack/react-query';
-import type { Bookstore } from '@/api/bookstores';
+import { type Bookstore, isHidden } from '@/api/bookstores';
 import { type BookstoreSelection, toApiIds } from '@/lib/bookstoreSelection';
 import { recordedFetch, reportBookstoreFailure } from '@/lib/monitoring';
 
@@ -45,21 +45,31 @@ const fetchJson = async (url: string, init?: RequestInit) => {
   return response.json();
 };
 
-const createSearch = ({ keyword, bookstores }: SearchInput): Promise<SearchRecord> => {
+/** The backend still searches the hidden bookstores. Old records can have books from them. */
+const withoutHidden = (record: SearchRecord): SearchRecord => ({
+  ...record,
+  results: record.results.filter(
+    ({ bookstore, books }) => books.length > 0 || !isHidden(bookstore.id),
+  ),
+});
+
+const createSearch = async ({ keyword, bookstores }: SearchInput) => {
   // The API reads a repeated `bookstores`. It ignores `bookstores[]` and then searches all of them.
   const params = new URLSearchParams([
     ['q', keyword],
-    ...toApiIds(bookstores).map((id) => ['bookstores', id]),
+    ...toApiIds(bookstores)
+      .filter((id) => !isHidden(id))
+      .map((id) => ['bookstores', id]),
   ]);
-  return fetchJson(`${searchesUrl}?${params}`, { method: 'POST' });
+  return withoutHidden(await fetchJson(`${searchesUrl}?${params}`, { method: 'POST' }));
 };
 
-const fetchSearchRecord = async (id: string): Promise<SearchRecord> => {
+const fetchSearchRecord = async (id: string) => {
   const record = await fetchJson(`${searchesUrl}/${encodeURIComponent(id)}`);
   // The API answers an unknown id with 200 and an empty object. It does the same when its
   // database fails, so this is an error that is retried, and not a result to cache.
   if (!record.id) throw new SearchRecordNotFoundError(`No search record has the id ${id}.`);
-  return record;
+  return withoutHidden(record);
 };
 
 /** A finished search. It never changes, so it is never fetched again while it is cached. */

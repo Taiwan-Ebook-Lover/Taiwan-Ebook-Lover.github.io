@@ -1,5 +1,5 @@
 import { Response } from '@playwright/test';
-import { SearchResponse } from './support/mockApi';
+import { hidden, type SearchResponse } from './support/mockApi';
 import {
   confirmFilter,
   expect,
@@ -19,6 +19,12 @@ const isSearchRequest = (response: Response) =>
 // The backend waits for every bookstore, and a slow one can hold the answer for a long time.
 const searchTimeout = 60_000;
 
+/** The site leaves out the hidden bookstores, unless they found books. */
+const shownResults = ({ results }: SearchResponse) =>
+  results.filter(
+    ({ bookstore, books }) => books.length > 0 || !hidden.some(({ id }) => id === bookstore.id),
+  );
+
 // Books, prices and failing bookstores change between runs, so the page is compared with
 // the response it received and never with fixed content.
 test('對真實 API 搜尋，結果頁與 API 回應一致，重新整理後還原', async ({ page }) => {
@@ -30,7 +36,7 @@ test('對真實 API 搜尋，結果頁與 API 回應一致，重新整理後還�
   await searchFor(page, '小王子');
   const response = await responsePromise;
   expect(response.ok()).toBe(true);
-  const { results }: SearchResponse = await response.json();
+  const results = shownResults(await response.json());
   const total = results.reduce((sum, { books }) => sum + books.length, 0);
 
   const expectSameSearch = async () => {
