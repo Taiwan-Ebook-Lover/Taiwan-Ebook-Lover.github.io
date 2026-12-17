@@ -52,20 +52,27 @@ const book = (id: string, title: string, price: number): Book => ({
 export const readmoo = bookstore('readmoo', 'Readmoo 讀墨');
 export const kobo = bookstore('kobo', '樂天 kobo');
 export const pubu = bookstore('pubu', 'Pubu 電子商城');
-export const failing = bookstore('taaze', 'Taaze 讀冊生活');
-export const offline = bookstore('hyread', 'HyRead 電子書', false);
+export const failing = bookstore('kindle', 'Amazon Kindle');
+export const offline = bookstore('likerLand', 'Liker Land', false);
 
 export const bookstores = [readmoo, kobo, pubu, failing, offline];
+
+/** Bookstores that the site hides, although the backend still searches them. */
+export const hidden = [
+  bookstore('hyread', 'HyRead 電子書'),
+  bookstore('booksCompany', '博客來'),
+  bookstore('taaze', 'Taaze 讀冊生活'),
+];
 
 /** More bookstores than the site has now, and one with a long name. */
 export const manyBookstores = [
   ...bookstores,
   bookstore('bookWalker', 'BOOK☆WALKER'),
-  bookstore('booksCompany', '博客來'),
-  bookstore('kindle', 'Kindle'),
-  bookstore('likerLand', 'Liker Land 讚賞公民出版'),
   bookstore('playStore', 'Play 圖書'),
   bookstore('newStore', '名稱特別長的台灣線上電子書店與有聲書平台'),
+  bookstore('secondStore', '第二家新書店'),
+  bookstore('thirdStore', '讚賞公民出版電子書店'),
+  bookstore('fourthStore', '第四家'),
   bookstore('lastStore', '最後一家書店'),
 ];
 
@@ -89,12 +96,15 @@ export class MockApi {
     const online = this.bookstores.filter(({ isOnline }) => isOnline);
     const selected = online.filter(({ id }) => bookstoreIds.includes(id));
     // Like the real backend, a filter that matches no bookstore searches all of them.
-    const results = (selected.length ? selected : online).map((store) => ({
-      bookstore: store,
-      isOkay: store !== failing,
-      status: store === failing ? 'Crawler failed.' : 'Crawler success.',
-      books: booksByStore[store.id] ?? [],
-    }));
+    const results = (selected.length ? selected : online).map((store) => {
+      const isOkay = store !== failing && !hidden.includes(store);
+      return {
+        bookstore: store,
+        isOkay,
+        status: isOkay ? 'Crawler success.' : 'Crawler failed.',
+        books: booksByStore[store.id] ?? [],
+      };
+    });
     const record = {
       id: `e2eRecord${this.records.size + 1}`,
       keywords: keyword,
