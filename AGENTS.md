@@ -4,7 +4,6 @@
 
 - **名詞**：Release、Deploy、Redeploy 等用語的定義在 [`CONTEXT.md`](CONTEXT.md)，文件、issue 與 PR 都照這份寫。
 - **決定**：動手前先讀 [`docs/adr/`](docs/adr/) 裡相關的 ADR。
-- **分支**：v3 的 PR 開向長期分支 `v3`，不是 `main`（[ADR 0002](docs/adr/0002-rewrite-in-one-go-on-a-long-lived-branch.md)）。
 - **Commit**：每個 commit 的標題都要符合 Conventional Commits，type 決定會不會產生 Release（[ADR 0001](docs/adr/0001-deploy-is-bound-to-release.md)）。不要用 `--no-verify` 跳過 hook。
 - **樣式**：Tailwind 的 class 照官方文件使用，有三處不同。預設顏色已移除，只能用 `src/index.css` 的語意色票（lint 會檢查）。基準字級是 14px，所以以 rem 計算的尺寸比文件寫的小，例如 `text-sm` 約 12px。`rounded-sm`、`text-base`、`text-lg` 與斷點的值由 `src/index.css` 自訂，以維持舊版外觀。
 - **環境**：Node.js 用 [`.nvmrc`](.nvmrc) 的版本，pnpm 用 `package.json` 裡 `packageManager` 的版本。執行 `git commit` 時也要在這個環境。
