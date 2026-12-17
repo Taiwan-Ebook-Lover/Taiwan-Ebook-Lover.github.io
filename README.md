@@ -35,6 +35,10 @@
 - [博客來](https://www.books.com.tw/)
 - [3ook.com](https://3ook.com/)
 
+## 支援的瀏覽器
+
+Chrome 與 Edge 111、Firefox 128、Safari 與 iOS 16.4，以及更新的版本。
+
 ---
 
 感謝使用「台灣電子書搜尋」的你們，

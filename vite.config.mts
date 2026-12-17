@@ -42,6 +42,9 @@ export default defineConfig(({ mode }) => {
     ],
     build: {
       outDir: 'build',
+      // The oldest supported browsers, also listed in the README. Tailwind CSS 4 needs these
+      // versions, and the default of Vite rises with each of its major versions.
+      target: ['chrome111', 'edge111', 'firefox128', 'safari16.4', 'ios16.4'],
       rolldownOptions: { input: ['index.html', '404.html'] },
     },
     resolve: {
