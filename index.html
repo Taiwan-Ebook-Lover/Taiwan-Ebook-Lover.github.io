@@ -4,6 +4,8 @@
     <meta charset="utf-8" />
     <meta name="google-site-verification" content="PbrT01BRjBCs2sWVkzuOueL39EEMgPTodtRy3YXNYLU" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Sets the theme before the first paint, so a dark page never flashes white. -->
+    <script><%=THEME_SCRIPT%></script>
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
@@ -14,27 +16,81 @@
 
     <!-- HTML Meta Tags -->
     <title>台灣電子書搜尋</title>
-    <meta name="description" content="台灣電子書搜尋服務，一次搜齊 9 間台灣線上書店" />
+    <meta name="description" content="台灣電子書搜尋服務，一次搜齊各大台灣線上書店，輕鬆比價。" />
     <!-- Facebook Meta Tags -->
-    <meta property="og:url" content="https://taiwan-ebook-lover.github.io" />
+    <meta property="og:url" content="https://taiwan-ebook-lover.github.io/" />
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="台灣電子書搜尋" />
+    <meta property="og:locale" content="zh_TW" />
     <meta property="og:title" content="台灣電子書搜尋" />
-    <meta property="og:description" content="台灣電子書搜尋服務，一次搜齊 9 間台灣線上書店" />
     <meta
-      property="og:image"
-      content="https://github.com/Taiwan-Ebook-Lover/Taiwan-Ebook-Lover.github.io/raw/dev/src/assets/ebook-logo.png"
+      property="og:description"
+      content="台灣電子書搜尋服務，一次搜齊各大台灣線上書店，輕鬆比價。"
     />
+    <meta property="og:image" content="https://taiwan-ebook-lover.github.io/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="台灣電子書搜尋：一次搜尋多間線上書店，比較價格" />
     <!-- Twitter Meta Tags -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta property="twitter:domain" content="taiwan-ebook-lover.github.io" />
-    <meta property="twitter:url" content="https://taiwan-ebook-lover.github.io" />
+    <meta name="twitter:domain" content="taiwan-ebook-lover.github.io" />
+    <meta name="twitter:url" content="https://taiwan-ebook-lover.github.io/" />
     <meta name="twitter:title" content="台灣電子書搜尋" />
-    <meta name="twitter:description" content="台灣電子書搜尋服務，一次搜齊 9 間台灣線上書店" />
     <meta
-      name="twitter:image"
-      content="https://github.com/Taiwan-Ebook-Lover/Taiwan-Ebook-Lover.github.io/raw/dev/src/assets/ebook-logo.png"
+      name="twitter:description"
+      content="台灣電子書搜尋服務，一次搜齊各大台灣線上書店，輕鬆比價。"
     />
+    <meta name="twitter:image" content="https://taiwan-ebook-lover.github.io/og-image.png" />
+    <meta name="twitter:image:alt" content="台灣電子書搜尋：一次搜尋多間線上書店，比較價格" />
     <!-- Meta Tags Generated via https://www.opengraph.xyz -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "台灣電子書搜尋",
+        "url": "https://taiwan-ebook-lover.github.io/"
+      }
+    </script>
+
+    <!-- Start notice for old browsers -->
+    <script>
+      // A browser that cannot read the app would show an empty page. This script runs in such
+      // browsers, so it uses only ES5 and no class of the app.
+      function showOldBrowserNotice() {
+        var root = document.getElementById('root');
+        if (root.firstChild) return;
+        var dark = document.documentElement.getAttribute('data-theme') === 'dark';
+        var notice = document.createElement('div');
+        notice.setAttribute('role', 'alert');
+        notice.style.cssText =
+          'box-sizing:border-box;min-height:100vh;padding:48px 24px;text-align:center;' +
+          'font:16px/1.75 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;' +
+          (dark ? 'color:#d9d9d9;background:#141414' : 'color:#434343;background:#f5f5f5');
+        document.body.style.margin = '0';
+        root.appendChild(notice);
+        notice.innerHTML =
+          '<h1 style="margin:0 0 16px;font-size:24px;line-height:1.4;font-weight:600">請更新瀏覽器</h1>' +
+          '<p style="margin:0 0 16px">這個瀏覽器的版本太舊，無法使用台灣電子書搜尋。</p>' +
+          '<p style="margin:0 0 16px">需要 Chrome 111、Edge 111、Firefox 128、Safari 16.4，或更新的版本。</p>' +
+          '<p style="margin:0">iPhone 與 iPad 請更新到 iOS 16.4 以上。</p>';
+      }
+
+      // Both must be true: the app did not load, and the browser does not know class static blocks,
+      // the newest syntax in the app (e2e/old-browser.spec.ts checks that). Safari reports a script
+      // that it cannot read just like a failed download, so the error alone does not tell.
+      function checkFailedScript(event) {
+        var address = event.filename || (event.target && event.target.src) || '';
+        if (!/\/assets\/index-[^/]*\.js$/.test(address)) return;
+        try {
+          new Function('class A { static {} }');
+        } catch (error) {
+          // Another error means that the check was blocked, for example by a browser extension.
+          if (error instanceof SyntaxError) showOldBrowserNotice();
+        }
+      }
+      window.addEventListener('error', checkFailedScript, true);
+    </script>
+    <!-- End notice for old browsers -->
 
     <!-- Start Single Page Apps for GitHub Pages -->
     <script type="text/javascript">
@@ -63,7 +119,8 @@
     </script>
     <!-- End Single Page Apps for GitHub Pages -->
 
-    <!-- Global site tag (gtag.js) - Google Analytics -->
+    <!-- vite.config.mts finds the Start and End comments below by their text, to remove this block when VITE_GTAG_ID is not set. -->
+    <!-- Start Global site tag (gtag.js) - Google Analytics -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=<%=VITE_GTAG_ID%>"></script>
     <script>
       window.dataLayer = window.dataLayer || [];
@@ -74,22 +131,15 @@
 
       gtag('config', '<%=VITE_GTAG_ID%>');
     </script>
-
-    <!--styles-insertion-point-->
+    <!-- End Global site tag (gtag.js) - Google Analytics -->
   </head>
   <body>
     <noscript>You need to enable JavaScript to run this app.</noscript>
     <div id="root"></div>
-    <!--
-      This HTML file is a template.
-      If you open it directly in the browser, you will see an empty page.
-
-      You can add webfonts, meta tags, or analytics to this file.
-      The build step will place the bundled scripts into the <body> tag.
-
-      To begin the development, run `npm start` or `yarn start`.
-      To create a production bundle, use `npm run build` or `yarn build`.
-    -->
-    <script type="module" src="/src/index.tsx"></script>
+    <script type="module" src="/src/main.tsx"></script>
+    <!-- Browsers that do not even know modules skip the script above, without an error. -->
+    <script nomodule>
+      showOldBrowserNotice();
+    </script>
   </body>
 </html>

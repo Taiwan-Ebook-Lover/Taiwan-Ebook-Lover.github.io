@@ -25,6 +25,16 @@ jobs:
       # Unique per attempt, because deploy-pages fails when a run holds two
       # artifacts with the same name.
       artifact: github-pages-${{ github.run_attempt }}
+    env:
+      SEMANTIC_RELEASE: >-
+        npx --yes
+        --package semantic-release@25.0.9
+        --package @semantic-release/commit-analyzer@13.0.1
+        --package @semantic-release/release-notes-generator@14.1.1
+        --package @semantic-release/github@12.0.11
+        --package @semantic-release/exec@7.1.0
+        --package conventional-changelog-conventionalcommits@9.3.1
+        semantic-release
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -32,25 +42,44 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
 
       - name: Install dependencies
-        run: yarn install --frozen-lockfile
+        run: pnpm install --frozen-lockfile
 
-      # `vite build` does not fail on type errors. Library declarations are
-      # skipped because the installed @types/react versions conflict.
+      # `vite build` does not fail on type errors.
       - name: Check types
-        run: yarn tsc --noEmit --skipLibCheck
+        run: pnpm typecheck
 
+      # The build needs the version before the Release exists, to name the release in Sentry.
+      # Sets the `next-version` output only when there is something to release.
+      - name: Find next version
+        id: next
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: $SEMANTIC_RELEASE --dry-run
+
+      # Without the token, or without a new version, it uploads no source maps.
       - name: Build
-        run: yarn build
+        run: pnpm build
         env:
           VITE_API_BASE_URL: ${{ secrets.VITE_API_BASE_URL }}
           VITE_GTAG_ID: ${{ secrets.VITE_GTAG_ID }}
-          VITE_LOG_ROCKET_ID: ${{ secrets.VITE_LOG_ROCKET_ID }}
+          VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
+          VITE_SENTRY_RELEASE: ${{ steps.next.outputs.next-version && format('ebook@{0}', steps.next.outputs.next-version) }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
+          SENTRY_AUTH_TOKEN: ${{ steps.next.outputs.next-version && secrets.SENTRY_AUTH_TOKEN }}
+
+      # The build uploads its source maps to Sentry and must not leave any of them behind.
+      - name: Check that the build has no source maps
+        run: pnpm check:source-maps
 
       # Uploaded before the Release is created, so that every Release has a
       # build to deploy. The site needs the hidden `.well-known` folder.
@@ -61,26 +90,12 @@ jobs:
           path: build
           include-hidden-files: true
 
-      # semantic-release needs a newer Node than the build does.
-      - name: Setup Node.js for semantic-release
-        uses: actions/setup-node@v7
-        with:
-          node-version: 24
-
       # Sets the `version` output only when a new Release was published.
       - name: Release
         id: release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: >-
-          npx --yes
-          --package semantic-release@25.0.9
-          --package @semantic-release/commit-analyzer@13.0.1
-          --package @semantic-release/release-notes-generator@14.1.1
-          --package @semantic-release/github@12.0.11
-          --package @semantic-release/exec@7.1.0
-          --package conventional-changelog-conventionalcommits@9.3.1
-          semantic-release
+        run: $SEMANTIC_RELEASE
 
   # To repeat a failed Deploy, run the Redeploy workflow. Do not re-run this job:
   # in an older run it would put an older Release back online. "Re-run all jobs"

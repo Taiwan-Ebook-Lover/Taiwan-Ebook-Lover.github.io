@@ -101,3 +101,85 @@ test('搜尋整體失敗時提示', async ({ page, api }) => {
   await expect(page.getByText('oops！搜尋出了點問題，請稍後再試。')).toBeVisible();
   await expect(bookTitles(page)).toHaveCount(0);
 });
+
+test('搜尋失敗後，用同樣的關鍵字可以再搜尋一次', async ({ page, api }) => {
+  api.isSearchDown = true;
+  await page.goto('/');
+  await searchFor(page, '小王子');
+  await expect(page.getByText('oops！搜尋出了點問題，請稍後再試。')).toBeVisible();
+
+  api.isSearchDown = false;
+  await searchFor(page, '小王子');
+
+  await expectResultsPage(page);
+  await expect(bookTitles(page)).toHaveCount(5);
+});
+
+test('等待搜尋結果時顯示載入中，只採用最後一次搜尋', async ({ page }) => {
+  const answers: Array<() => void> = [];
+  await page.route('**/v1/searches?*', async (route) => {
+    await new Promise<void>((resolve) => answers.push(resolve));
+    await route.fallback();
+  });
+  await page.goto('/');
+  await searchFor(page, '小王子');
+  await expect(page.getByText('搜尋中')).toBeVisible();
+  await expect(keywordInput(page)).toHaveValue('小王子');
+
+  await searchFor(page, '哈利波特');
+  await expect.poll(() => answers.length).toBe(2);
+  await expect(keywordInput(page)).toBeFocused();
+  const firstAnswer = page.waitForResponse(/\/v1\/searches\?/);
+  answers[0]();
+  await firstAnswer;
+  await expect(page.getByText('搜尋中')).toBeVisible();
+  await expect(bookTitles(page)).toHaveCount(0);
+
+  answers[1]();
+  await expectResultsPage(page);
+  await expect(page.getByText('搜尋中')).toBeHidden();
+  await expect(keywordInput(page)).toHaveValue('哈利波特');
+});
+
+test('沒有價格的書顯示「價格未提供」，免費的書照常顯示', async ({ page, api }) => {
+  const { id, results } = api.addRecord('小王子', [readmoo.id]);
+  const [book] = booksByStore[readmoo.id];
+  results[0].books = [-1, undefined, 0].map((price) => ({ ...book, price }));
+  await page.goto(`/searches/${id}`);
+
+  await expect(bookTitles(page)).toHaveCount(3);
+  await expect(page.getByText(/^(價格未提供|-?NT\$.*)$/)).toHaveText([
+    '價格未提供',
+    '價格未提供',
+    'NT$0',
+  ]);
+});
+
+test('用鍵盤切換書店時才顯示焦點框', async ({ page, api }) => {
+  const { id } = api.addRecord('小王子');
+  await page.goto(`/searches/${id}`);
+  const tab = (name: string) => page.getByRole('tab', { name });
+  // The browser shows the focus of a tab clicked after typing, unless the page prevents it.
+  await keywordInput(page).press('End');
+
+  await tab(kobo.displayName).click();
+  await expect(tab(kobo.displayName)).toBeFocused();
+  await expect(tab(kobo.displayName)).toHaveCSS('outline-style', 'none');
+
+  await page.keyboard.press('ArrowRight');
+  await expect(tab(pubu.displayName)).toBeFocused();
+  await expect(tab(pubu.displayName)).toHaveCSS('outline-style', 'solid');
+});
+
+test('用滑鼠點書上的書店名稱，焦點不到分頁，也沒有焦點框', async ({ page, api }) => {
+  const { id } = api.addRecord('小王子');
+  await page.goto(`/searches/${id}`);
+  const tab = page.getByRole('tab', { name: pubu.displayName });
+  // The page shows the focus of a tab when a key was the last thing that the visitor used.
+  await keywordInput(page).press('End');
+
+  await page.getByRole('tabpanel').getByRole('button', { name: pubu.displayName }).click();
+  await expect(tab).toHaveAttribute('aria-selected', 'true');
+  await expect(tab).not.toBeFocused();
+  await expect(tab).toHaveCSS('outline-style', 'none');
+});

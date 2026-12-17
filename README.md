@@ -35,36 +35,16 @@
 - [博客來](https://www.books.com.tw/)
 - [3ook.com](https://3ook.com/)
 
----
+## 支援的瀏覽器
 
-## E2E 測試
-
-用 [Playwright](https://playwright.dev/) 測試使用者看得到的行為。第一次執行前先安裝瀏覽器：
-
-```bash
-npx playwright install chromium
-```
-
-預設測試線上網站：
-
-```bash
-yarn e2e
-```
-
-測試本機建置時，用 `E2E_BASE_URL` 指定網址。只有呼叫真實 API 的測試需要在建置時設定 `VITE_API_BASE_URL`：
-
-```bash
-yarn build
-yarn preview --port 4173
-E2E_BASE_URL=http://localhost:4173 yarn e2e
-```
-
-其他測試都使用假的 API 回應，真實 API 的測試在 `e2e/real-api.spec.ts`。
+Chrome 與 Edge 111、Firefox 128、Safari 與 iOS 16.4，以及更新的版本。
 
 ---
 
 感謝使用「台灣電子書搜尋」的你們，
 
 如果你喜歡這個服務，歡迎在 [Twitter 上跟隨我們](https://twitter.com/TaiwanEBook)！❤
+
+想參與開發，請從 [`AGENTS.md`](AGENTS.md) 開始。
 
 [![SonarCloud](https://sonarcloud.io/images/project_badges/sonarcloud-white.svg)](https://sonarcloud.io/summary/new_code?id=Taiwan-Ebook-Lover_Taiwan-Ebook-Lover.github.io)

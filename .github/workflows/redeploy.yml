@@ -33,6 +33,7 @@ jobs:
         run: |
           tag="$(gh release view --json tagName --jq .tagName)"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
           echo "Redeploying $tag" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Checkout
@@ -41,20 +42,32 @@ jobs:
           ref: refs/tags/${{ steps.latest.outputs.tag }}
           persist-credentials: false
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
 
       - name: Install dependencies
-        run: yarn install --frozen-lockfile
+        run: pnpm install --frozen-lockfile
 
+      # Uploads the source maps again, because changed settings can change the files.
       - name: Build
-        run: yarn build
+        run: pnpm build
         env:
           VITE_API_BASE_URL: ${{ secrets.VITE_API_BASE_URL }}
           VITE_GTAG_ID: ${{ secrets.VITE_GTAG_ID }}
-          VITE_LOG_ROCKET_ID: ${{ secrets.VITE_LOG_ROCKET_ID }}
+          VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
+          VITE_SENTRY_RELEASE: ebook@${{ steps.latest.outputs.version }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+
+      # The build uploads its source maps to Sentry and must not leave any of them behind.
+      - name: Check that the build has no source maps
+        run: pnpm check:source-maps
 
       # The site needs the hidden `.well-known` folder.
       - name: Upload build

@@ -1,0 +1,60 @@
+import type { BookstoreSelection } from '@/lib/bookstoreSelection';
+
+type SearchParams = Record<string, unknown>;
+
+/** The order of the results. Without one, they keep the order of the search API. */
+export type Order = 'priceAsc' | 'priceDesc';
+
+/** What a visitor searches for, as the URL of a search holds it. */
+export interface SearchSettings {
+  q?: string;
+  bookstores?: BookstoreSelection;
+  order?: Order;
+}
+
+/** Reads the order from the URL. Anything else than an order is left out. */
+export const validateOrder = ({ order }: SearchParams): Pick<SearchSettings, 'order'> => ({
+  order: order === 'priceAsc' || order === 'priceDesc' ? order : undefined,
+});
+
+/**
+ * Reads the settings from the URL of a search that has not run yet. A value that is not valid
+ * is left out, so the search uses the default. Version 2 wrote `bookstores[]=a,b`, and
+ * shared links still have that format.
+ */
+export const validateSearchSettings = (search: SearchParams): SearchSettings => {
+  const ids = [search.bookstores, search['bookstores[]']]
+    .flat()
+    .flatMap((value) => (typeof value === 'string' ? value.split(',') : []))
+    .filter(Boolean);
+  return {
+    q: typeof search.q === 'string' && search.q.trim() ? search.q : undefined,
+    bookstores: ids.length ? [...new Set(ids)] : undefined,
+    ...validateOrder(search),
+  };
+};
+
+/**
+ * The router's default format writes values as JSON, which turns an ISBN into a number.
+ * These two keep every value a string and write a list as a repeated parameter.
+ */
+export const parseSearch = (search: string): SearchParams => {
+  const params = new URLSearchParams(search);
+  return Object.fromEntries(
+    [...new Set(params.keys())].map((key) => {
+      const values = params.getAll(key);
+      return [key, values.length > 1 ? values : values[0]];
+    }),
+  );
+};
+
+export const stringifySearch = (search: SearchParams): string => {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(search)) {
+    for (const item of [value].flat()) {
+      if (item !== undefined && item !== null) params.append(key, String(item));
+    }
+  }
+  const text = params.toString();
+  return text && `?${text}`;
+};

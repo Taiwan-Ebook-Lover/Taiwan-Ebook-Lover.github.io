@@ -10,7 +10,7 @@ export interface Book {
   id: string;
   title: string;
   link: string;
-  price: number;
+  price?: number;
   priceCurrency: string;
   thumbnail: string;
   about: string;
@@ -57,6 +57,18 @@ export const offline = bookstore('hyread', 'HyRead 電子書', false);
 
 export const bookstores = [readmoo, kobo, pubu, failing, offline];
 
+/** More bookstores than the site has now, and one with a long name. */
+export const manyBookstores = [
+  ...bookstores,
+  bookstore('bookWalker', 'BOOK☆WALKER'),
+  bookstore('booksCompany', '博客來'),
+  bookstore('kindle', 'Kindle'),
+  bookstore('likerLand', 'Liker Land 讚賞公民出版'),
+  bookstore('playStore', 'Play 圖書'),
+  bookstore('newStore', '名稱特別長的台灣線上電子書店與有聲書平台'),
+  bookstore('lastStore', '最後一家書店'),
+];
+
 export const booksByStore: Record<string, Book[]> = {
   [readmoo.id]: [book('r1', '測試書甲', 300), book('r2', '測試書乙', 1200)],
   [kobo.id]: [book('k1', '測試書丙', 90), book('k2', '測試書丁', 450)],
@@ -66,6 +78,7 @@ export const booksByStore: Record<string, Book[]> = {
 /** Stands in for the search backend, with the same endpoints and response shapes. */
 export class MockApi {
   readonly receivedSearches: ReceivedSearch[] = [];
+  bookstores = bookstores;
   isBookstoreListDown = false;
   isSearchDown = false;
 
@@ -73,7 +86,7 @@ export class MockApi {
 
   /** Stores a finished search, so that a test can open it by its id. */
   addRecord(keyword: string, bookstoreIds: string[] = []): SearchResponse {
-    const online = bookstores.filter(({ isOnline }) => isOnline);
+    const online = this.bookstores.filter(({ isOnline }) => isOnline);
     const selected = online.filter(({ id }) => bookstoreIds.includes(id));
     // Like the real backend, a filter that matches no bookstore searches all of them.
     const results = (selected.length ? selected : online).map((store) => ({
@@ -96,7 +109,7 @@ export class MockApi {
     if (url.pathname.endsWith('/v1/bookstores')) {
       return this.isBookstoreListDown
         ? { status: 500, json: {} }
-        : { status: 200, json: bookstores };
+        : { status: 200, json: this.bookstores };
     }
     if (method === 'GET') {
       // The real backend answers an unknown id with 200 and an empty object.

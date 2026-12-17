@@ -1,0 +1,199 @@
+/*
+ * Only src/ uses classes. Without `source`, Tailwind also reads the rest of the repository, and the
+ * samples in lint/ would end up in the CSS of the site.
+ */
+@import 'tailwindcss' source('.');
+
+/* src/lib/applyTheme.mts sets data-theme. */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* Only the semantic colors below exist. The default palette is removed on purpose (ADR 0004). */
+@theme {
+  --color-*: initial;
+  --color-page: #f5f5f5;
+  --color-surface: #fff;
+  --color-badge: #f0f0f0;
+  --color-heading: rgb(0 0 0 / 0.85);
+  --color-text: #595959;
+  --color-text-muted: #8c8c8c;
+  --color-placeholder: #bfbfbf;
+  --color-border: #d9d9d9;
+  --color-border-subtle: #f0f0f0;
+  --color-border-on-primary: #434343;
+  --color-primary: #05b39c;
+  --color-primary-hover: #37c2b0;
+  --color-primary-soft: #e6f7f5;
+  --color-on-primary: #fff;
+  --color-success: #52c41a;
+  --color-warning: #faad14;
+  --color-error: #f5222d;
+  --color-overlay: rgb(0 0 0 / 0.45);
+  --color-popup-outline: transparent;
+  /* White in both themes: some bookstore logos are transparent and drawn for a white page. */
+  --color-logo-backdrop: #fff;
+  --color-facebook: #2e89ff;
+  --color-line: #07be5b;
+  --color-linkedin: #0a66c2;
+  --color-reddit: #ff4500;
+  --color-telegram: #35abe7;
+  --color-twitter: #1d9bf0;
+
+  --breakpoint-*: initial;
+  --breakpoint-xs: 30rem;
+  --breakpoint-sm: 36rem;
+  --breakpoint-md: 48rem;
+  --breakpoint-lg: 62rem;
+  --breakpoint-xl: 75rem;
+  --breakpoint-2xl: 100rem;
+
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans',
+    sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+
+  /* 14, 16 and 30 pixels, because the root font size is 14 pixels. */
+  --text-base: 1rem;
+  --text-base--line-height: 1.5715;
+  --text-lg: calc(16rem / 14);
+  --text-lg--line-height: 1.5715;
+  --text-title: calc(30rem / 14);
+  --text-title--line-height: 1.35;
+
+  --radius-sm: 2px;
+
+  --shadow-input: 0 0.1rem 0.1rem rgb(0 0 0 / 0.1);
+  --shadow-button: 0 2px 0 rgb(0 0 0 / 0.016);
+  --shadow-button-primary: 0 2px 0 rgb(0 0 0 / 0.043);
+  --shadow-header: 0 0.25rem 0.25rem rgb(0 0 0 / 0.3);
+  --shadow-popup:
+    0 0 0 1px var(--color-popup-outline), 0 3px 6px -4px rgb(0 0 0 / 0.12),
+    0 6px 16px 0 rgb(0 0 0 / 0.08), 0 9px 28px 8px rgb(0 0 0 / 0.05);
+}
+
+/* Every text pair reaches 4.5:1 and every control border 3:1 (WCAG AA). */
+@layer theme {
+  :root {
+    @variant dark {
+      --color-page: #141414;
+      --color-surface: #1f1f1f;
+      --color-badge: #303030;
+      --color-heading: rgb(255 255 255 / 0.85);
+      --color-text: #bfbfbf;
+      --color-text-muted: #a6a6a6;
+      --color-placeholder: #8c8c8c;
+      --color-border: #737373;
+      --color-border-subtle: #303030;
+      --color-border-on-primary: #141414;
+      --color-primary: #13a893;
+      --color-primary-soft: #12352f;
+      --color-on-primary: #141414;
+      --color-error: #ff4d4f;
+      --color-overlay: rgb(0 0 0 / 0.65);
+      --color-popup-outline: #434343;
+      --color-linkedin: #4a94e0;
+    }
+  }
+}
+
+@layer base {
+  html {
+    /* Covers the moment before React renders, when only the root element is painted. */
+    @variant dark {
+      background-color: var(--color-page);
+    }
+
+    /* 14 pixels at the browser's default size, and still larger for people who enlarge it. */
+    font-size: 87.5%;
+  }
+
+  body {
+    @apply text-base text-text;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* The loading animation of the results page. */
+@theme {
+  --animate-book-travel: book-travel 2500ms linear infinite;
+  --animate-shelf-move: shelf-move 250ms linear infinite;
+
+  @keyframes book-travel {
+    0% {
+      opacity: 0;
+      transform: translateX(300px) rotateZ(0deg) scaleY(1);
+    }
+    6.5% {
+      transform: translateX(279.5px) rotateZ(0deg) scaleY(1.1);
+    }
+    8.8% {
+      transform: translateX(273.6px) rotateZ(0deg) scaleY(1);
+    }
+    10% {
+      opacity: 1;
+      transform: translateX(270px) rotateZ(0deg);
+    }
+    17.6% {
+      transform: translateX(247.2px) rotateZ(-30deg);
+    }
+    45% {
+      transform: translateX(165px) rotateZ(-30deg);
+    }
+    49.5% {
+      transform: translateX(151.5px) rotateZ(-45deg);
+    }
+    61.5% {
+      transform: translateX(115.5px) rotateZ(-45deg);
+    }
+    67% {
+      transform: translateX(99px) rotateZ(-60deg);
+    }
+    76% {
+      transform: translateX(72px) rotateZ(-60deg);
+    }
+    83.5% {
+      opacity: 1;
+      transform: translateX(49.5px) rotateZ(-90deg);
+    }
+    90% {
+      opacity: 0;
+    }
+    100% {
+      opacity: 0;
+      transform: translateX(0) rotateZ(-90deg);
+    }
+  }
+
+  @keyframes shelf-move {
+    to {
+      background-position-x: 10px;
+    }
+  }
+}
+
+/* The arm of the octocat in the GitHub corner. */
+@theme {
+  --animate-octocat-wave: octocat-wave 560ms ease-in-out;
+
+  @keyframes octocat-wave {
+    0%,
+    100% {
+      transform: rotate(0);
+    }
+    20%,
+    60% {
+      transform: rotate(-25deg);
+    }
+    40%,
+    80% {
+      transform: rotate(10deg);
+    }
+  }
+}
+
+@utility bg-shelf-dots {
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--color-primary) 50%, transparent) 30%,
+    transparent 0
+  );
+  background-position: 0 -2.5px;
+  background-size: 10px 10px;
+}

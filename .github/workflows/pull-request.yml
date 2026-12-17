@@ -5,7 +5,7 @@ on: pull_request
 permissions:
   contents: read
 
-# The job names below are the required status checks on `main`.
+# Commitlint, ESLint check and Build are the required status checks on `main`.
 jobs:
   commitlint:
     name: Commitlint
@@ -17,19 +17,22 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
 
       - name: Install dependencies
-        run: yarn install --frozen-lockfile
+        run: pnpm install --frozen-lockfile
 
       - name: Lint commit titles
         env:
           BASE_REF: ${{ github.base_ref }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: npx --no -- commitlint --from "origin/$BASE_REF" --to "$HEAD_SHA" --verbose
+        run: pnpm exec commitlint --from "origin/$BASE_REF" --to "$HEAD_SHA" --verbose
 
   eslint:
     name: ESLint check
@@ -40,20 +43,171 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
 
       - name: Install dependencies
-        run: yarn install --frozen-lockfile
+        run: pnpm install --frozen-lockfile
 
       - name: Run ESLint
-        run: yarn lint
+        run: pnpm lint
 
   build:
     name: Build
     runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # `vite build` does not fail on type errors.
+      - name: Check types
+        run: pnpm typecheck
+
+      # The VITE_* variables are left unset on purpose: pull requests from forks
+      # and Dependabot cannot read secrets, and the build does not need them.
+      - name: Build
+        run: pnpm build
+
+  e2e:
+    name: E2E
+    runs-on: ubuntu-latest
+    # The build needs these to include Sentry. Nothing is sent: `.invalid` never resolves, and
+    # the tests answer every request themselves.
+    env:
+      VITE_API_BASE_URL: https://api.invalid
+      VITE_SENTRY_DSN: https://public@sentry.invalid/1
+      VITE_SENTRY_RELEASE: ebook@0.0.0
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Build
+        run: pnpm build
+
+      # Every API request is mocked, so this never reaches the real backend.
+      - name: Run E2E tests
+        env:
+          E2E_BASE_URL: http://localhost:4173
+        run: |
+          pnpm preview --port 4173 --strictPort &
+          curl --silent --show-error --output /dev/null --retry 10 --retry-delay 1 --retry-connrefused "$E2E_BASE_URL"
+          pnpm e2e:ci
+
+      - name: Upload traces
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-traces
+          path: test-results
+          if-no-files-found: ignore
+
+      # Also after failed tests, because the other checks may still have run.
+      - name: Upload axe and focus results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: quality-axe
+          path: quality-results
+          if-no-files-found: ignore
+
+  # The two jobs below only inform (ADR 0010). They are not required checks, and neither the
+  # measured values nor a failed measurement makes them fail.
+  lcp:
+    name: Measure LCP
+    runs-on: ubuntu-latest
+    # A new push replaces the measurement that is still running for the same pull request.
+    concurrency:
+      group: measure-lcp-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    # Includes Sentry in the build, like on the real site. `.invalid` never resolves.
+    env:
+      VITE_SENTRY_DSN: https://public@sentry.invalid/1
+    # Every step may fail, so that this job never turns red. The comment then says that the LCP
+    # was not measured. On the job itself, `continue-on-error` would still show a failed check.
+    steps:
+      - name: Checkout
+        continue-on-error: true
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        continue-on-error: true
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        continue-on-error: true
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install dependencies
+        continue-on-error: true
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Chromium
+        continue-on-error: true
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Build
+        continue-on-error: true
+        run: pnpm build
+
+      - name: Run Lighthouse
+        continue-on-error: true
+        run: pnpm quality:lcp
+
+      - name: Upload Lighthouse reports
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: quality-lighthouse
+          path: quality-results
+          if-no-files-found: ignore
+
+  quality-comment:
+    name: Quality comment
+    needs: [e2e, lcp]
+    # `!cancelled()` reports the remaining results when one of the jobs failed.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write # create and update the comment
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -65,15 +219,45 @@ jobs:
         with:
           node-version-file: .nvmrc
 
-      - name: Install dependencies
-        run: yarn install --frozen-lockfile
+      - name: Download results
+        uses: actions/download-artifact@v8
+        with:
+          pattern: quality-*
+          path: quality-results
+          merge-multiple: true
 
-      # `vite build` does not fail on type errors. Library declarations are
-      # skipped because the installed @types/react versions conflict.
-      - name: Check types
-        run: yarn tsc --noEmit --skipLibCheck
+      # No dependencies are installed in this job, because its token can write.
+      - name: Write report
+        env:
+          COMMIT_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_REF: ${{ github.base_ref }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          node quality/report.mjs > report.md
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
 
-      # The VITE_* variables are left unset on purpose: pull requests from forks
-      # and Dependabot cannot read secrets, and the build does not need them.
-      - name: Build
-        run: yarn build
+      # The token is read-only for pull requests from forks, so their report stays in the
+      # job summary. `continue-on-error` covers other read-only tokens, such as Dependabot's.
+      - name: Update comment
+        if: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PULL_REQUEST: ${{ github.event.pull_request.number }}
+          COMMIT_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          api="repos/$GITHUB_REPOSITORY"
+          if [ "$(gh api "$api/pulls/$PULL_REQUEST" --jq .head.sha)" != "$COMMIT_SHA" ]; then
+            echo 'A newer commit was pushed, and its run updates the comment.'
+            exit 0
+          fi
+
+          marker='<!-- quality-report -->'
+          { echo "$marker"; cat report.md; } > comment.md
+          ids=$(gh api --paginate "$api/issues/$PULL_REQUEST/comments" --jq \
+            ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id")
+          if [ -n "$ids" ]; then
+            gh api --method PATCH "$api/issues/comments/${ids%%$'\n'*}" --field body=@comment.md --jq .html_url
+          else
+            gh api --method POST "$api/issues/$PULL_REQUEST/comments" --field body=@comment.md --jq .html_url
+          fi
