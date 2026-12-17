@@ -1,28 +1,39 @@
-import { APIRequestContext, Page } from '@playwright/test';
+import { Page } from '@playwright/test';
 import type { MockApi } from './support/mockApi';
 import { expect, expectHomePage, keywordInput, searchFor, test } from './support/test';
 
 const homeUrl = 'https://taiwan-ebook-lover.github.io/';
 
 /** The tags of a page as a crawler that does not run JavaScript reads them. */
-const staticTags = async (request: APIRequestContext, path: string) => {
-  const response = await request.get(path);
-  const html = (await response.text()).replace(/<!--.*?-->/gs, '');
-  const meta = Object.fromEntries(
-    [...html.matchAll(/<meta\s+(?:name|property)="([^"]+)"\s+content="([^"]*)"/g)].map(
-      ([, name, content]) => [name, content],
-    ),
+const staticTags = async (page: Page, path: string) => {
+  const response = await page.request.get(path);
+  return page.evaluate(
+    (html) => {
+      const parsed = new DOMParser().parseFromString(html, 'text/html');
+      const tags = [...parsed.querySelectorAll('meta[name], meta[property]')];
+      return {
+        title: parsed.title,
+        meta: Object.fromEntries(
+          tags.map((tag) => [
+            tag.getAttribute('name') ?? tag.getAttribute('property'),
+            tag.getAttribute('content') ?? '',
+          ]),
+        ) as Record<string, string>,
+        hasCanonical: !!parsed.querySelector('link[rel="canonical"]'),
+        scripts: [...parsed.scripts].map((script) => ({
+          type: script.type,
+          src: script.getAttribute('src') ?? '',
+          text: script.text,
+        })),
+      };
+    },
+    await response.text(),
   );
-  return {
-    html,
-    meta,
-    title: html.match(/<title>(.*?)<\/title>/)?.[1],
-  };
 };
 
 test.describe('不執行 JS 的爬蟲', () => {
-  test('首頁有標題、說明、網址與分享預覽', async ({ request }) => {
-    const { html, title, meta } = await staticTags(request, '/');
+  test('首頁有標題、說明、網址與分享預覽', async ({ page }) => {
+    const { title, meta, hasCanonical } = await staticTags(page, '/');
 
     expect(title).toBe('台灣電子書搜尋');
     expect(meta.description).toBe('台灣電子書搜尋服務，一次搜齊各大台灣線上書店，輕鬆比價。');
@@ -38,11 +49,11 @@ test.describe('不執行 JS 的爬蟲', () => {
     });
     expect(meta).not.toHaveProperty('robots');
     // The results pages share this HTML, so a canonical link would contradict their noindex.
-    expect(html).not.toContain('rel="canonical"');
+    expect(hasCanonical).toBe(false);
   });
 
-  test('分享預覽圖由網站提供，尺寸與宣告相符', async ({ request }) => {
-    const { meta } = await staticTags(request, '/');
+  test('分享預覽圖由網站提供，尺寸與宣告相符', async ({ page, request }) => {
+    const { meta } = await staticTags(page, '/');
     const imageUrl = new URL(meta['og:image']);
     expect(imageUrl.origin).toBe(new URL(homeUrl).origin);
 
@@ -54,11 +65,11 @@ test.describe('不執行 JS 的爬蟲', () => {
     expect([meta['og:image:width'], meta['og:image:height']]).toEqual(['1200', '630']);
   });
 
-  test('JSON-LD 只有網站名稱與網址', async ({ request }) => {
-    const { html } = await staticTags(request, '/');
-    const blocks = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)];
+  test('JSON-LD 只有網站名稱與網址', async ({ page }) => {
+    const { scripts } = await staticTags(page, '/');
+    const blocks = scripts.filter(({ type }) => type === 'application/ld+json');
 
-    expect(blocks.map(([, json]) => JSON.parse(json))).toEqual([
+    expect(blocks.map(({ text }) => JSON.parse(text))).toEqual([
       {
         '@context': 'https://schema.org',
         '@type': 'WebSite',
@@ -68,13 +79,13 @@ test.describe('不執行 JS 的爬蟲', () => {
     ]);
   });
 
-  test('深層連結的 404 頁與首頁有相同的分享預覽', async ({ request }) => {
+  test('深層連結的 404 頁與首頁有相同的分享預覽', async ({ page }) => {
     const sharePreview = async (path: string) => {
-      const { html, title, meta } = await staticTags(request, path);
+      const { title, meta, hasCanonical } = await staticTags(page, path);
       const tags = Object.entries(meta).filter(([name]) =>
         /^(description$|og:|twitter:)/.test(name),
       );
-      return { title, tags, hasCanonical: html.includes('rel="canonical"') };
+      return { title, tags, hasCanonical };
     };
 
     expect(await sharePreview('/404.html')).toEqual(await sharePreview('/'));
@@ -95,14 +106,14 @@ test.describe('不執行 JS 的爬蟲', () => {
   });
 });
 
-test('GA 只用有效的評估 ID 載入', async ({ request }) => {
-  const { html } = await staticTags(request, '/');
+test('GA 只用有效的評估 ID 載入', async ({ page }) => {
+  const { scripts } = await staticTags(page, '/');
 
   // A build without an ID, such as the one in CI, must not contain the tag at all.
-  for (const [, id] of html.matchAll(/googletagmanager\.com\/gtag\/js\?id=([^"]*)/g)) {
-    expect(id).toMatch(/^G-[A-Z0-9]+$/);
+  for (const { src, text } of scripts) {
+    if (src.includes('/gtag/js')) expect(src).toMatch(/\?id=G-[A-Z0-9]+$/);
+    expect(text).not.toMatch(/gtag\('config', '(undefined)?'\)/);
   }
-  expect(html).not.toMatch(/gtag\('config', '(undefined)?'\)/);
 });
 
 test.describe('搜尋結果頁不給搜尋引擎索引', () => {
