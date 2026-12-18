@@ -8,6 +8,7 @@ import {
 } from '@tanstack/react-router';
 import { bookstoresQuery } from '@/api/bookstores';
 import { newSearchQuery, SearchRecordNotFoundError, searchRecordQuery } from '@/api/searches';
+import { filterParameters, orderName, track } from '@/lib/analytics';
 import { isOrderChange } from '@/lib/orderChange';
 import { queryClient } from '@/lib/queryClient';
 import {
@@ -67,7 +68,29 @@ const searchRoute = createRoute({
     // The router runs the loader of a failed search again, but a new order is no reason to.
     const failure = queryClient.getQueryState(query.queryKey)?.error;
     if (failure && isOrderChange(location.state)) throw failure;
-    const searchId = await queryClient.fetchQuery(query);
+    // A new order runs this loader again for the same search, which is counted only once.
+    const isNewSearch = !isOrderChange(location.state);
+    if (isNewSearch) {
+      track('search', {
+        search_term: q,
+        search_origin: location.state.searchOrigin ?? 'link',
+        ...filterParameters(bookstores),
+        order: orderName(order),
+      });
+    }
+    const searchId = await queryClient.fetchQuery(query).catch((error: unknown) => {
+      if (isNewSearch) track('search_error', { search_term: q });
+      throw error;
+    });
+    const results = queryClient.getQueryData(searchRecordQuery(searchId).queryKey)?.results;
+    if (isNewSearch && results) {
+      track('view_search_results', {
+        search_term: q,
+        result_count: results.reduce((count, { books }) => count + books.length, 0),
+        bookstore_count: results.length,
+        failed_bookstore_count: results.filter(({ isOkay }) => !isOkay).length,
+      });
+    }
     throw redirect({
       to: '/searches/$searchId',
       params: { searchId },

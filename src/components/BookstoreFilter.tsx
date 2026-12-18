@@ -5,10 +5,12 @@ import Popover, { PopoverClose } from '@/components/Popover';
 
 interface BookstoreFilterProps extends BookstoreOptionsProps {
   onConfirm?: () => void;
+  onOpenChange?: (isOpen: boolean) => void;
 }
 
-const BookstoreFilter = ({ value, onChange, onConfirm }: BookstoreFilterProps) => (
+const BookstoreFilter = ({ value, onChange, onConfirm, onOpenChange }: BookstoreFilterProps) => (
   <Popover
+    onOpenChange={onOpenChange}
     label="篩選書店"
     trigger={
       <button

@@ -2,6 +2,7 @@ import { faSearch } from '@fortawesome/free-solid-svg-icons/faSearch';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { Dialog } from 'radix-ui';
 import { type ReactNode, useState } from 'react';
+import { track } from '@/lib/analytics';
 import { scrollToFocus } from '@/lib/scroll';
 
 interface SearchPanelProps {
@@ -32,7 +33,8 @@ const SearchPanel = ({ onConfirm, onDismiss, children }: SearchPanelProps) => {
 
   const changeOpen = (open: boolean) => {
     setIsOpen(open);
-    if (!open) onDismiss();
+    if (open) track('open_search_panel', {});
+    else onDismiss();
   };
 
   return (

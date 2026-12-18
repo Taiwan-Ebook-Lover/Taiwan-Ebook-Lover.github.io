@@ -1,0 +1,341 @@
+import type { Page } from '@playwright/test';
+import { booksByStore, failing, kobo, readmoo } from './support/mockApi';
+import {
+  bookTitles,
+  changeOrder,
+  confirmFilter,
+  expect,
+  expectHomePage,
+  expectResultsPage,
+  keywordInput,
+  openedAddress,
+  searchFor,
+  test,
+} from './support/test';
+
+type Parameters = Record<string, unknown>;
+
+/** What the site handed to Google Analytics, as the commands of gtag.js. Nothing is sent. */
+const commands = (page: Page) =>
+  page.evaluate(() =>
+    ((window as { dataLayer?: ArrayLike<unknown>[] }).dataLayer ?? []).map((command) =>
+      Array.from(command),
+    ),
+  );
+
+const events = async (page: Page, name: string) =>
+  (await commands(page))
+    .filter(([command, event]) => command === 'event' && event === name)
+    .map(([, , parameters]) => parameters as Parameters);
+
+const expectEvents = (page: Page, name: string, expected: Parameters[]) =>
+  expect
+    .poll(() => events(page, name))
+    .toEqual(expected.map((parameters) => expect.objectContaining(parameters)));
+
+const pagePaths = async (page: Page) =>
+  (await events(page, 'page_view')).map(
+    ({ page_location }) => new URL(page_location as string).pathname,
+  );
+
+const openHome = async (page: Page) => {
+  await page.goto('/');
+  await expectHomePage(page);
+};
+
+const search = async (page: Page) => {
+  await openHome(page);
+  await searchFor(page, '小王子');
+  await expectResultsPage(page);
+  return new URL(page.url()).pathname;
+};
+
+test.describe('頁面瀏覽', () => {
+  test('一次搜尋只算一次瀏覽，改排序不算', async ({ page }) => {
+    const record = await search(page);
+    await expect.poll(() => pagePaths(page)).toEqual(['/', record]);
+
+    await changeOrder(page, '綜合排序', '價格由低至高');
+    await expect(page).toHaveURL(/order=priceAsc/);
+    await page.getByRole('tab', { name: kobo.displayName }).click();
+    expect(await pagePaths(page)).toEqual(['/', record]);
+  });
+
+  test('在結果頁再搜尋、回首頁、上一頁，各算一次', async ({ page }) => {
+    const first = await search(page);
+    await searchFor(page, '國王');
+    await expect(page).toHaveURL((url) => url.pathname !== first && url.pathname !== '/searches');
+    const second = new URL(page.url()).pathname;
+    await page.getByRole('link', { name: '回首頁' }).click();
+    await expectHomePage(page);
+    await page.goBack();
+    await expectResultsPage(page);
+
+    await expect.poll(() => pagePaths(page)).toEqual(['/', first, second, '/', second]);
+    const [home, results] = await events(page, 'page_view');
+    expect(home).toMatchObject({ content_group: 'home', page_title: '台灣電子書搜尋' });
+    expect(results).toMatchObject({
+      content_group: 'results',
+      page_referrer: new URL('/', page.url()).href,
+    });
+  });
+
+  test('直接開啟帶關鍵字的連結，算一次瀏覽與一次搜尋', async ({ page }) => {
+    await page.goto('/searches?q=小王子');
+    await expectResultsPage(page);
+
+    await expect.poll(() => pagePaths(page)).toEqual([new URL(page.url()).pathname]);
+    await expectEvents(page, 'search', [{ search_term: '小王子', search_origin: 'link' }]);
+  });
+
+  test('搜尋失敗時，瀏覽算在搜尋的網址', async ({ page, api }) => {
+    api.isSearchDown = true;
+    await openHome(page);
+    await searchFor(page, '小王子');
+    await expect(page.getByText('oops！搜尋出了點問題，請稍後再試。')).toBeVisible();
+
+    await expect.poll(() => pagePaths(page)).toEqual(['/', '/searches']);
+    await expectEvents(page, 'search_error', [{ search_term: '小王子' }]);
+    expect(await events(page, 'view_search_results')).toEqual([]);
+  });
+});
+
+test.describe('搜尋', () => {
+  test('記下關鍵字、來源、篩選、排序與結果數', async ({ page }) => {
+    await openHome(page);
+    await page.getByRole('button', { name: '篩選書店' }).click();
+    await page.getByRole('checkbox', { name: failing.displayName }).uncheck();
+    await confirmFilter(page);
+    await changeOrder(page, '綜合排序', '價格由高至低');
+    await searchFor(page, '小王子');
+    await expectResultsPage(page);
+
+    await expectEvents(page, 'filter_bookstores', [
+      { bookstore_filter: 'some', bookstore_count: 3, content_group: 'home' },
+    ]);
+    await expectEvents(page, 'change_order', [{ order: 'priceDesc', content_group: 'home' }]);
+    await expectEvents(page, 'search', [
+      {
+        search_term: '小王子',
+        search_origin: 'home',
+        bookstore_filter: 'some',
+        bookstore_count: 3,
+        order: 'priceDesc',
+      },
+    ]);
+    await expectEvents(page, 'view_search_results', [
+      { search_term: '小王子', result_count: 5, bookstore_count: 3, failed_bookstore_count: 0 },
+    ]);
+  });
+
+  test('打開篩選但沒有改，不算一次篩選', async ({ page }) => {
+    await openHome(page);
+    await page.getByRole('button', { name: '篩選書店' }).click();
+    await confirmFilter(page);
+    await searchFor(page, '小王子');
+    await expectResultsPage(page);
+
+    await expectEvents(page, 'search', [{ bookstore_filter: 'all', order: 'default' }]);
+    await expectEvents(page, 'view_search_results', [
+      { result_count: 5, bookstore_count: 4, failed_bookstore_count: 1 },
+    ]);
+    expect(await events(page, 'filter_bookstores')).toEqual([]);
+  });
+
+  test('在結果頁上方再搜尋與改排序', async ({ page }) => {
+    await search(page);
+    await changeOrder(page, '綜合排序', '價格由低至高');
+    await page.getByRole('button', { name: '篩選書店' }).click();
+    await page.getByRole('checkbox', { name: '全選' }).uncheck();
+    await page.getByRole('checkbox', { name: kobo.displayName }).check();
+    await confirmFilter(page);
+    await expect(page.getByRole('tab')).toHaveText(['全部', kobo.displayName]);
+
+    await expectEvents(page, 'change_order', [{ order: 'priceAsc', content_group: 'results' }]);
+    await expectEvents(page, 'filter_bookstores', [
+      { bookstore_filter: 'some', bookstore_count: 1, content_group: 'results' },
+    ]);
+    await expectEvents(page, 'search', [
+      { search_origin: 'home' },
+      { search_origin: 'results_bar', bookstore_count: 1, order: 'priceAsc' },
+    ]);
+  });
+
+  test.describe('手機', () => {
+    test.use({ viewport: { width: 390, height: 844 } });
+
+    test('打開搜尋面板再搜尋', async ({ page }) => {
+      await search(page);
+      await page.getByRole('button', { name: '打開搜尋面板' }).click();
+      await keywordInput(page).fill('國王');
+      await keywordInput(page).press('Enter');
+      await expect(page.getByRole('dialog')).toBeHidden();
+      await expectResultsPage(page);
+
+      await expectEvents(page, 'open_search_panel', [{ content_group: 'results' }]);
+      await expectEvents(page, 'search', [
+        { search_origin: 'home' },
+        { search_term: '國王', search_origin: 'results_panel' },
+      ]);
+    });
+
+    test('打開 Get App 再點商店', async ({ page }) => {
+      await openHome(page);
+      await page.getByRole('button', { name: 'Get App' }).click();
+      await openedAddress(page, page.getByRole('link', { name: 'Google Play Store' }));
+
+      await expectEvents(page, 'open_get_app', [{}]);
+      await expectEvents(page, 'click_google_play', [{ link_domain: 'play.google.com' }]);
+    });
+  });
+});
+
+test.describe('結果頁', () => {
+  test.beforeEach(async ({ page }) => {
+    await search(page);
+  });
+
+  test('點書算一次導流，帶書店與位置', async ({ page }) => {
+    const [, book] = booksByStore[kobo.id];
+    await page.getByRole('tab', { name: kobo.displayName }).click();
+    await openedAddress(page, bookTitles(page).nth(1));
+
+    await expectEvents(page, 'select_bookstore_tab', [{ tab: kobo.id }]);
+    await expectEvents(page, 'click_book', [
+      {
+        bookstore_id: kobo.id,
+        bookstore_name: kobo.displayName,
+        position: 2,
+        tab: kobo.id,
+        has_price: true,
+        link_url: book.link,
+        link_domain: 'books.example.com',
+        outbound: true,
+      },
+    ]);
+  });
+
+  test('用鍵盤點書上的書店名稱，只算一次切換', async ({ page }) => {
+    await page.getByRole('tabpanel').getByRole('button', { name: kobo.displayName }).first().focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('tab', { name: kobo.displayName })).toBeFocused();
+    await page.getByRole('tab', { name: '全部' }).click();
+
+    await expectEvents(page, 'select_bookstore_tab', [{ tab: kobo.id }, { tab: 'all' }]);
+  });
+
+  test('點 logo 回首頁', async ({ page }) => {
+    await page.getByRole('link', { name: '回首頁' }).click();
+    await expectHomePage(page);
+
+    await expectEvents(page, 'click_logo', [{ content_group: 'results' }]);
+  });
+
+  test('複製連結算一次分享', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-write']);
+    await page.getByRole('button', { name: '分享' }).click();
+    await page.getByRole('button', { name: '複製連結' }).click();
+    await expect(page.getByRole('status')).toHaveText('連結已複製！');
+    await openedAddress(page, page.getByRole('button', { name: 'Line' }));
+
+    await expectEvents(page, 'share', [
+      { method: 'copy_link', content_type: 'search_results' },
+      { method: 'line' },
+    ]);
+  });
+});
+
+test.describe('首頁', () => {
+  test.beforeEach(async ({ page }) => {
+    await openHome(page);
+  });
+
+  test('看支援的書店，點書店網站', async ({ page }) => {
+    await page.getByRole('button', { name: /間台灣線上電子書店/ }).click();
+    await openedAddress(page, page.getByRole('link', { name: readmoo.displayName }));
+
+    await expectEvents(page, 'view_supported_bookstores', [{ content_group: 'home' }]);
+    await expectEvents(page, 'click_bookstore_website', [
+      { bookstore_id: readmoo.id, link_url: readmoo.website },
+    ]);
+  });
+
+  test('點 GitHub、Twitter 與 App 商店', async ({ page }) => {
+    await openedAddress(page, page.getByRole('link', { name: /GitHub/ }));
+    await openedAddress(page, page.getByText('在推特上追蹤我們').filter({ visible: true }));
+    await openedAddress(page, page.getByRole('link', { name: 'App Store' }));
+
+    await expectEvents(page, 'click_github', [{ link_domain: 'github.com' }]);
+    await expectEvents(page, 'click_x', [{ link_domain: 'twitter.com' }]);
+    await expectEvents(page, 'click_app_store', [{ link_domain: 'denkeni.medium.com' }]);
+    expect(await events(page, 'click_google_play')).toEqual([]);
+  });
+
+  test('換外觀，並更新訪客的屬性', async ({ page }) => {
+    await page.getByRole('combobox', { name: '外觀' }).click();
+    await page.getByRole('option', { name: '深色' }).click();
+
+    await expectEvents(page, 'change_theme', [{ theme_preference: 'dark' }]);
+    const properties = (await commands(page))
+      .filter(([command, target]) => command === 'set' && target === 'user_properties')
+      .map(([, , value]) => value);
+    expect(properties).toEqual([
+      { app_surface: 'browser', theme_preference: 'system', theme: 'light' },
+      { app_surface: 'browser', theme_preference: 'dark', theme: 'dark' },
+    ]);
+  });
+});
+
+const surfaces = [
+  {
+    name: 'Facebook 的 app 內瀏覽器',
+    userAgent:
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/22A3354 [FBAN/FBIOS;FBAV/480.0.0;FBDV/iPhone15,2]',
+    expected: { app_surface: 'in_app', in_app_browser: 'facebook' },
+  },
+  {
+    name: 'Line 的 app 內瀏覽器',
+    userAgent:
+      'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36 Line/14.20.0',
+    expected: { app_surface: 'in_app', in_app_browser: 'line' },
+  },
+  {
+    name: '其他 app 的 Android WebView',
+    userAgent:
+      'Mozilla/5.0 (Linux; Android 14; Pixel 8; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/143.0.0.0 Mobile Safari/537.36',
+    expected: { app_surface: 'in_app', in_app_browser: 'other' },
+  },
+  {
+    name: 'iPhone 的 Safari',
+    userAgent:
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
+    expected: { app_surface: 'browser' },
+  },
+];
+
+for (const { name, userAgent, expected } of surfaces) {
+  test.describe(name, () => {
+    test.use({ userAgent });
+
+    test('記下訪客用什麼開啟網站', async ({ page }) => {
+      await openHome(page);
+
+      const [, , properties] = (await commands(page)).find(([command]) => command === 'set') ?? [];
+      expect(properties).toEqual({ ...expected, theme_preference: 'system', theme: 'light' });
+    });
+  });
+}
+
+test('安裝成 app 開啟時，記為 PWA', async ({ page }) => {
+  await page.addInitScript(() => {
+    const matchMedia = window.matchMedia.bind(window);
+    window.matchMedia = (query) =>
+      query === '(display-mode: standalone)'
+        ? ({ ...matchMedia(query), matches: true } as MediaQueryList)
+        : matchMedia(query);
+  });
+  await openHome(page);
+
+  const [, , properties] = (await commands(page)).find(([command]) => command === 'set') ?? [];
+  expect(properties).toMatchObject({ app_surface: 'pwa' });
+});

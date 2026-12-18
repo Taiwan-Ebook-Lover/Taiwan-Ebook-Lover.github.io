@@ -8,11 +8,12 @@ interface PopoverProps {
   children: ReactNode;
   /** Stays in sight when the children are too long for the window and scroll. */
   footer?: ReactNode;
+  onOpenChange?: (isOpen: boolean) => void;
 }
 
 /** Wrap a button inside `children` or `footer` in `PopoverClose` to close the popover with it. */
-const Popover = ({ trigger, label, children, footer }: PopoverProps) => (
-  <RadixPopover.Root>
+const Popover = ({ trigger, label, children, footer, onOpenChange }: PopoverProps) => (
+  <RadixPopover.Root onOpenChange={onOpenChange}>
     <RadixPopover.Trigger asChild>{trigger}</RadixPopover.Trigger>
     <RadixPopover.Portal>
       <RadixPopover.Content

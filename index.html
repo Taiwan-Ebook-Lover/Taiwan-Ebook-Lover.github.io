@@ -73,6 +73,9 @@
           '<p style="margin:0 0 16px">這個瀏覽器的版本太舊，無法使用台灣電子書搜尋。</p>' +
           '<p style="margin:0 0 16px">需要 Chrome 111、Edge 111、Firefox 128、Safari 16.4，或更新的版本。</p>' +
           '<p style="margin:0">iPhone 與 iPad 請更新到 iOS 16.4 以上。</p>';
+        // The app counts page views, and it does not run here.
+        window.gtag('event', 'page_view');
+        window.gtag('event', 'view_old_browser_notice');
       }
 
       // Both must be true: the app did not load, and the browser does not know class static blocks,
@@ -119,17 +122,22 @@
     </script>
     <!-- End Single Page Apps for GitHub Pages -->
 
+    <!-- The app calls gtag for every event (src/lib/analytics.ts). Without the block below, nothing reads the list and nothing is sent. -->
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      // gtag.js reads only `arguments` objects from the list, and ignores arrays.
+      function gtag() {
+        dataLayer.push(arguments);
+      }
+    </script>
     <!-- vite.config.mts finds the Start and End comments below by their text, to remove this block when VITE_GTAG_ID is not set. -->
     <!-- Start Global site tag (gtag.js) - Google Analytics -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=<%=VITE_GTAG_ID%>"></script>
     <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag() {
-        dataLayer.push(arguments);
-      }
       gtag('js', new Date());
 
-      gtag('config', '<%=VITE_GTAG_ID%>');
+      // The app sends every page view itself (docs/analytics.md).
+      gtag('config', '<%=VITE_GTAG_ID%>', { send_page_view: false });
     </script>
     <!-- End Global site tag (gtag.js) - Google Analytics -->
   </head>

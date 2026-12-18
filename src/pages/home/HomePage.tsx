@@ -1,6 +1,6 @@
 import { faTwitter } from '@fortawesome/free-brands-svg-icons/faTwitter';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useBookstores } from '@/api/bookstores';
 import logo from '@/assets/images/logo/ebook-logo-bg.svg';
 import BookstoreFilter from '@/components/BookstoreFilter';
@@ -9,15 +9,19 @@ import KeywordForm from '@/components/KeywordForm';
 import OrderBySelect from '@/components/OrderBySelect';
 import ThemeSelect from '@/components/ThemeSelect';
 import { useToastOnError } from '@/hooks/useToastOnError';
-import type { BookstoreSelection } from '@/lib/bookstoreSelection';
+import { filterParameters, orderName, outbound, track } from '@/lib/analytics';
+import { type BookstoreSelection, isSameSelection } from '@/lib/bookstoreSelection';
 import type { Order } from '@/lib/searchParams';
 import { useStartSearch } from '@/lib/useStartSearch';
 import BookstoreSupport from './BookstoreSupport';
 import GitHubCorner from './GitHubCorner';
 
+const twitterAddress = 'https://twitter.com/TaiwanEBook';
+
 const TwitterLink = () => (
   <a
-    href="https://twitter.com/TaiwanEBook"
+    href={twitterAddress}
+    onClick={() => track('click_x', outbound(twitterAddress))}
     target="_blank"
     rel="noreferrer"
     className="flex items-center font-light text-text-muted transition-colors hover:text-primary-hover"
@@ -34,7 +38,22 @@ const HomePage = () => {
   const [bookstores, setBookstores] = useState<BookstoreSelection>();
   const [order, setOrder] = useState<Order>();
 
+  const bookstoresAtOpen = useRef(bookstores);
+
   useToastOnError(isError, '暫時無法取得書店列表。');
+
+  // Counts a filter once it is closed with another selection, and not each checkbox.
+  const trackFilter = (isOpen: boolean) => {
+    if (isOpen) bookstoresAtOpen.current = bookstores;
+    else if (!isSameSelection(bookstores, bookstoresAtOpen.current)) {
+      track('filter_bookstores', filterParameters(bookstores));
+    }
+  };
+
+  const changeOrder = (next: Order | undefined) => {
+    setOrder(next);
+    track('change_order', { order: orderName(next) });
+  };
 
   return (
     <div className="flex min-h-dvh flex-col bg-page">
@@ -48,11 +67,15 @@ const HomePage = () => {
         <KeywordForm
           value={keyword}
           onChange={setKeyword}
-          onSearch={() => startSearch({ q: keyword, bookstores, order })}
+          onSearch={() => startSearch({ q: keyword, bookstores, order }, 'home')}
         />
         <div className="mt-[1.5rem] flex gap-[1rem]">
-          <BookstoreFilter value={bookstores} onChange={setBookstores} />
-          <OrderBySelect value={order} onChange={setOrder} />
+          <BookstoreFilter
+            value={bookstores}
+            onChange={setBookstores}
+            onOpenChange={trackFilter}
+          />
+          <OrderBySelect value={order} onChange={changeOrder} />
         </div>
         <div className="mt-[3rem] flex items-center">
           <div className="mr-[1rem] hidden border-r border-border pr-[1rem] sm:block">

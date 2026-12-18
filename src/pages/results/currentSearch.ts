@@ -3,6 +3,7 @@ import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useBookstores } from '@/api/bookstores';
 import { searchRecordQuery } from '@/api/searches';
+import { filterParameters, orderName, type SearchOrigin, track } from '@/lib/analytics';
 import { createSelection, isSameSelection } from '@/lib/bookstoreSelection';
 import { orderChange } from '@/lib/orderChange';
 import type { Order, SearchSettings } from '@/lib/searchParams';
@@ -51,7 +52,12 @@ export const useCurrentSearch = () => {
   const [bookstores, setBookstores] = useDraft(current.bookstores, isSameSelection);
 
   const isEdited = keyword !== searchedKeyword || !isSameSelection(bookstores, current.bookstores);
-  const start = () => startSearch({ q: keyword, bookstores, order });
+  const start = (origin: SearchOrigin) => {
+    if (!isSameSelection(bookstores, current.bookstores)) {
+      track('filter_bookstores', filterParameters(bookstores));
+    }
+    startSearch({ q: keyword, bookstores, order }, origin);
+  };
 
   return {
     searchedKeyword,
@@ -60,21 +66,23 @@ export const useCurrentSearch = () => {
     bookstores,
     setBookstores,
     order,
-    changeOrder: (next: Order | undefined) =>
-      navigate({
+    changeOrder: (next: Order | undefined) => {
+      track('change_order', { order: orderName(next) });
+      return navigate({
         to: '.',
         search: (previous) => ({ ...previous, order: next }),
         state: orderChange,
         // The address of a running search is temporary, so it gets only one history entry.
         replace: !searchId,
-      }),
+      });
+    },
     // The results of an unchanged search are already here. Without a record, the search is
     // still running or has failed, and then this tries it again.
-    search: () => {
-      if (!searchId || isEdited) start();
+    search: (origin: SearchOrigin) => {
+      if (!searchId || isEdited) start(origin);
     },
-    searchIfEdited: () => {
-      if (isEdited) start();
+    searchIfEdited: (origin: SearchOrigin) => {
+      if (isEdited) start(origin);
     },
   };
 };

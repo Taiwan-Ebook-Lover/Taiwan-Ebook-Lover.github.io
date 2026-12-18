@@ -3,13 +3,18 @@ import { RouterProvider } from '@tanstack/react-router';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ToastProvider } from '@/components/Toast';
+import { createPageViewTracker, describeVisitor } from '@/lib/analytics';
 import { reportError } from '@/lib/monitoring';
 import { queryClient } from '@/lib/queryClient';
+import { getThemePreference } from '@/lib/theme';
 import { router } from '@/router';
 import '@/index.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('The page has no element with the id "root".');
+
+describeVisitor(getThemePreference());
+router.subscribe('onResolved', createPageViewTracker());
 
 createRoot(root, {
   // React passes every other error to `window`, where Sentry finds it.

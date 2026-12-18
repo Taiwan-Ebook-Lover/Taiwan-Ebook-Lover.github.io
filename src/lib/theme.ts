@@ -32,6 +32,8 @@ window.addEventListener('storage', ({ key }) => {
   if (key === storageKey || key === null) changePreference(readSavedPreference());
 });
 
+export const getThemePreference = () => preference;
+
 export const setThemePreference = (next: ThemePreference) => {
   changePreference(next);
   try {

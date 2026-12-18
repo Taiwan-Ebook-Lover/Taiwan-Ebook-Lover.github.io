@@ -6,6 +6,7 @@ import { useParams } from '@tanstack/react-router';
 import { Tabs } from 'radix-ui';
 import { useRef, useState } from 'react';
 import { type Book, hasPrice, type SearchRecord, searchRecordQuery } from '@/api/searches';
+import { outbound, track } from '@/lib/analytics';
 import { scrollToTop } from '@/lib/scroll';
 import type { Order } from '@/lib/searchParams';
 import BookCard from './BookCard';
@@ -42,7 +43,12 @@ const Results = ({ results, order }: ResultsProps) => {
     books.sort((a, b) => compare(a.book, b.book));
   }
 
+  const trackedTab = useRef(allTab);
+
   const changeTab = (tab: string) => {
+    // The keyboard chooses a tab twice: once with the focus and once here.
+    if (tab !== trackedTab.current) track('select_bookstore_tab', { tab });
+    trackedTab.current = tab;
     setCurrentTab(tab);
     scrollToTop();
   };
@@ -82,6 +88,16 @@ const Results = ({ results, order }: ResultsProps) => {
                 bookstore={bookstore}
                 coverLoading={index < firstScreenBooks ? 'eager' : 'lazy'}
                 onSelectBookstore={selectBookstore}
+                onOpen={() =>
+                  track('click_book', {
+                    bookstore_id: bookstore.id,
+                    bookstore_name: bookstore.displayName,
+                    position: index + 1,
+                    tab: currentTab,
+                    has_price: hasPrice(book),
+                    ...outbound(book.link),
+                  })
+                }
               />
             ))}
           </>
