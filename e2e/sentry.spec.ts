@@ -92,6 +92,25 @@ test('SDK 載入前的錯誤與搜尋也會送出', async ({ page, api, sentry }
     .toMatchObject({ method: 'GET', statusCode: 200, response: { body: { id } } });
 });
 
+// A Deploy removes the files of the Release before it, and the router then loads the page again.
+test('Deploy 之後，先前開啟的頁面重新載入並顯示結果，不送錯誤', async ({ page, sentry }) => {
+  let isOpenedBeforeDeploy = true;
+  await page.goto('/');
+  await sentryIsConnected(sentry);
+  page.once('load', () => {
+    isOpenedBeforeDeploy = false;
+  });
+  await page.route(/\/assets\/ResultsLayout-[\w-]+\.js$/, (route) =>
+    isOpenedBeforeDeploy ? route.fulfill({ status: 404 }) : route.fallback(),
+  );
+  await searchFor(page, '小王子');
+
+  await expect(bookTitles(page)).toHaveCount(5);
+  expect(isOpenedBeforeDeploy).toBe(false);
+  await throwError(page, '重新載入之後');
+  await expect.poll(() => sentry.errorMessages).toEqual(['重新載入之後']);
+});
+
 test('搜尋完成時，失敗的書店送一次訊息，重新開啟紀錄不再送', async ({ page, sentry }) => {
   await page.goto('/');
   await searchFor(page, '小王子');
