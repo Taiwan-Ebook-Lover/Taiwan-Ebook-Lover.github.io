@@ -58,10 +58,9 @@ test.describe('搜尋成功', () => {
   });
 
   test('一家書店失敗時，說明那家暫時無法搜尋，其他書店照常', async ({ page }) => {
-    const partly = `${failing.displayName} 暫時無法搜尋，結果不包含這家書店。`;
     const whole = `${failing.displayName} 暫時無法搜尋，請稍後再試。`;
     await expect(bookTitles(page)).toHaveCount(5);
-    await expect(page.getByText(partly)).toBeVisible();
+    await expect(page.getByText('暫時無法搜尋')).toBeHidden();
 
     await page.getByRole('tab', { name: failing.displayName }).click();
     await expect(page.getByText(whole)).toBeVisible();
@@ -114,9 +113,7 @@ test('書店有回應但沒有書時，顯示查無資料', async ({ page, api }
   await page.goto(`/searches/${id}`);
 
   await expect(page.getByText('查無資料')).toBeVisible();
-  await expect(
-    page.getByText(`${failing.displayName} 暫時無法搜尋，結果不包含這家書店。`),
-  ).toBeVisible();
+  await expect(page.getByText('暫時無法搜尋')).toBeHidden();
 });
 
 test('搜尋整體失敗時提示', async ({ page, api }) => {
