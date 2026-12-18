@@ -8,7 +8,7 @@ status: accepted
 
 決定改用 Sentry 免費方案，設定如下：
 
-- **取樣率**：錯誤 100%；tracing 10%；Replay 一般 session 0%、發生錯誤的 session 100%。開 Spike protection，用 `ignoreErrors` / `denyUrls` 濾掉瀏覽器外掛造成的錯誤。tracing 同時記錄 LCP、CLS 與 INP。
+- **取樣率**：錯誤 100%；tracing 10%；Replay 一般 session 0%、發生錯誤的 session 100%。開 Spike protection，用 `ignoreErrors` / `denyUrls` 濾掉瀏覽器外掛造成的錯誤，以及 Deploy 之後先前開啟的頁面讀不到舊檔案的錯誤（路由會自動重新載入頁面）。tracing 同時記錄 LCP、CLS 與 INP。
 - **載入時機**：SDK 壓縮後約 92 KB，頁面載入 3 秒後才下載；先發生錯誤就立刻下載。下載前的錯誤與搜尋 API 的內容會先保留，載入後補送。開發模式（`pnpm start`）不載入。
 - **個人資料**：SDK 11 預設會收集 IP 與 cookie，用 `dataCollection` 關掉這兩項。
 - **Replay 遮罩**：網站是公開搜尋，沒有登入或個資，關掉文字遮罩（`maskAllText: false`），輸入框與圖片維持 Sentry 預設。

@@ -39,6 +39,12 @@ Sentry.init({
     'runtime.sendMessage',
     // Not an error of the site: someone opened the address of a record that does not exist.
     /^No search record has the id /,
+    // A part of the site did not load, in the words of Chrome, Firefox and Safari. A Deploy
+    // removes the files of the Release before it, so this happens on every page that was opened
+    // earlier, and the router then loads that page again.
+    'Failed to fetch dynamically imported module',
+    'error loading dynamically imported module',
+    'Importing a module script failed',
   ],
 });
 
