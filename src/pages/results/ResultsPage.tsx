@@ -1,4 +1,5 @@
 import { faBoxOpen } from '@fortawesome/free-solid-svg-icons/faBoxOpen';
+import { faCircleExclamation } from '@fortawesome/free-solid-svg-icons/faCircleExclamation';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useParams } from '@tanstack/react-router';
@@ -31,9 +32,11 @@ const Results = ({ results, order }: ResultsProps) => {
   const [currentTab, setCurrentTab] = useState(allTab);
   const tabsRef = useRef<HTMLDivElement>(null);
 
-  const books = results
-    .filter(({ bookstore }) => currentTab === allTab || bookstore.id === currentTab)
-    .flatMap(({ bookstore, books }) => books.map((book) => ({ book, bookstore })));
+  const shown = results.filter(
+    ({ bookstore }) => currentTab === allTab || bookstore.id === currentTab,
+  );
+  const hasOnlyFailures = shown.length > 0 && shown.every(({ isOkay }) => !isOkay);
+  const books = shown.flatMap(({ bookstore, books }) => books.map((book) => ({ book, bookstore })));
   if (order) {
     const compare = compareByPrice(order);
     books.sort((a, b) => compare(a.book, b.book));
@@ -84,13 +87,22 @@ const Results = ({ results, order }: ResultsProps) => {
           </>
         ) : (
           <div className="flex flex-col items-center gap-[8px] py-[5rem]">
-            <FontAwesomeIcon icon={faBoxOpen} className="text-[5rem] text-border" />
-            查無資料
+            <FontAwesomeIcon
+              icon={hasOnlyFailures ? faCircleExclamation : faBoxOpen}
+              className={hasOnlyFailures ? 'text-[2.5rem] text-warning' : 'text-[5rem] text-border'}
+            />
+            {hasOnlyFailures ? failureMessage(shown) : '查無資料'}
           </div>
         )}
       </Tabs.Content>
     </Tabs.Root>
   );
+};
+
+/** For a tab where every bookstore failed. A failed bookstore has no books. */
+const failureMessage = (failed: SearchRecord['results']) => {
+  const subject = failed.length > 1 ? '所有書店' : `${failed[0].bookstore.displayName} `;
+  return `${subject}暫時無法搜尋，請稍後再試。`;
 };
 
 const ResultsPage = () => {

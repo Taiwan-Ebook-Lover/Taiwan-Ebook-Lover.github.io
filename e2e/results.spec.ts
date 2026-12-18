@@ -57,16 +57,19 @@ test.describe('搜尋成功', () => {
     await expect(bookTitles(page)).toHaveText(titlesOf(pubu.id));
   });
 
-  test('一家書店失敗時，那家顯示查無資料，其他書店照常', async ({ page }) => {
+  test('一家書店失敗時，說明那家暫時無法搜尋，其他書店照常', async ({ page }) => {
+    const whole = `${failing.displayName} 暫時無法搜尋，請稍後再試。`;
     await expect(bookTitles(page)).toHaveCount(5);
+    await expect(page.getByText('暫時無法搜尋')).toBeHidden();
 
     await page.getByRole('tab', { name: failing.displayName }).click();
-    await expect(page.getByText('查無資料')).toBeVisible();
+    await expect(page.getByText(whole)).toBeVisible();
+    await expect(page.getByText('查無資料')).toBeHidden();
     await expect(bookTitles(page)).toHaveCount(0);
 
     await page.getByRole('tab', { name: pubu.displayName }).click();
     await expect(bookTitles(page)).toHaveText(titlesOf(pubu.id));
-    await expect(page.getByText('查無資料')).toBeHidden();
+    await expect(page.getByText('暫時無法搜尋')).toBeHidden();
   });
 
   test('點書名，在新分頁開啟書店的商品頁', async ({ page }) => {
@@ -91,6 +94,26 @@ test.describe('搜尋成功', () => {
 
     await expectHomePage(page);
   });
+});
+
+test('所有書店都失敗時，不顯示查無資料', async ({ page, api }) => {
+  const { id, results } = api.addRecord('小王子', [readmoo.id, kobo.id]);
+  for (const result of results) Object.assign(result, { isOkay: false, books: [] });
+  await page.goto(`/searches/${id}`);
+
+  await expect(page.getByText('所有書店暫時無法搜尋，請稍後再試。')).toBeVisible();
+  await expect(page.getByText('查無資料')).toBeHidden();
+  await page.getByRole('tab', { name: kobo.displayName }).click();
+  await expect(page.getByText(`${kobo.displayName} 暫時無法搜尋，請稍後再試。`)).toBeVisible();
+});
+
+test('書店有回應但沒有書時，顯示查無資料', async ({ page, api }) => {
+  const { id, results } = api.addRecord('小王子', [readmoo.id, failing.id]);
+  results[0].books = [];
+  await page.goto(`/searches/${id}`);
+
+  await expect(page.getByText('查無資料')).toBeVisible();
+  await expect(page.getByText('暫時無法搜尋')).toBeHidden();
 });
 
 test('搜尋整體失敗時提示', async ({ page, api }) => {

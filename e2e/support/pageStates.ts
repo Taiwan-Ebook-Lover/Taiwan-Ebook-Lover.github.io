@@ -184,7 +184,7 @@ const definitions: StateDefinition[] = [
     open: async (page) => {
       await openResults(page);
       await page.getByRole('tab', { name: failing.displayName }).click();
-      await expect(page.getByText('查無資料')).toBeVisible();
+      await expect(page.getByText('暫時無法搜尋，請稍後再試。')).toBeVisible();
     },
   },
   {
