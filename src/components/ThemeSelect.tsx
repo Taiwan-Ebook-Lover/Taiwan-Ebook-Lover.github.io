@@ -4,7 +4,8 @@ import { faSun } from '@fortawesome/free-solid-svg-icons/faSun';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { Select } from 'radix-ui';
 import { useKeyboardOutline } from '@/hooks/useKeyboardOutline';
-import { setThemePreference, useThemePreference } from '@/lib/theme';
+import { trackThemeChange } from '@/lib/analytics';
+import { setThemePreference, type ThemePreference, useThemePreference } from '@/lib/theme';
 
 const options = {
   system: { label: '跟隨系統', icon: faCircleHalfStroke },
@@ -22,8 +23,13 @@ const ThemeSelect = ({
   const preference = useThemePreference();
   const { outlineClassName, onPointerUse } = useKeyboardOutline();
 
+  const changeTheme = (next: ThemePreference) => {
+    setThemePreference(next);
+    trackThemeChange(next);
+  };
+
   return (
-    <Select.Root value={preference} onValueChange={setThemePreference}>
+    <Select.Root value={preference} onValueChange={changeTheme}>
       <Select.Trigger
         aria-label="外觀"
         onPointerDown={onPointerUse}

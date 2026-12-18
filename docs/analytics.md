@@ -1,0 +1,82 @@
+# 流量與操作分析
+
+網站用 Google Analytics 4 記錄訪客的操作（見 [ADR 0013](adr/0013-analytics-events-from-code.md)）。建置時沒有 `VITE_GTAG_ID`，就不會載入 GA，也不會送出任何資料。
+
+所有事件都從 [`src/lib/analytics.ts`](../src/lib/analytics.ts) 的 `track` 送出，事件名稱與參數的型別也定義在那裡。新增事件時先加到 `Events`，再更新下面的表。
+
+## 頁面瀏覽
+
+`page_view` 由程式自己送，一個訪客開啟的頁面算一次：
+
+- 首頁、搜尋紀錄的頁面各算一次。
+- 一次搜尋只算一次，算在搜尋紀錄的網址（`/searches/<id>`）。搜尋進行中的暫時網址（`/searches?q=`）不算；搜尋失敗時頁面停在這個網址，才算在它身上。
+- 同一頁改排序、切換書店分頁都不算。
+- 舊瀏覽器看到「請更新瀏覽器」時，由 `index.html` 送一次 `page_view` 與 `view_old_browser_notice`。
+
+每個事件都帶 `content_group`：`home` 或 `results`，表示事件發生在哪一頁。
+
+## 事件
+
+| 事件 | 什麼時候送 | 參數 |
+|---|---|---|
+| `search` | 開始一次搜尋 | `search_term`、`search_origin`、`bookstore_filter`（`all`／`some`）、`bookstore_count`（有篩選時）、`order` |
+| `view_search_results` | 搜尋完成 | `search_term`、`result_count`、`bookstore_count`、`failed_bookstore_count` |
+| `search_error` | 整個搜尋失敗 | `search_term` |
+| `click_book` | 點一本書，前往書店（導流） | `bookstore_id`、`bookstore_name`、`position`、`tab`、`has_price`、`link_url`、`link_domain` |
+| `select_bookstore_tab` | 切換書店分頁 | `tab`（書店 id 或 `all`） |
+| `change_order` | 改排序 | `order`（`default`／`priceAsc`／`priceDesc`） |
+| `filter_bookstores` | 改了書店篩選 | `bookstore_filter`、`bookstore_count` |
+| `view_supported_bookstores` | 在首頁打開支援的書店清單 | |
+| `click_bookstore_website` | 在清單裡點書店的網站 | `bookstore_id`、`bookstore_name`、`link_url`、`link_domain` |
+| `click_github` | 點 GitHub | `link_url`、`link_domain` |
+| `click_x` | 點「在推特上追蹤我們」 | `link_url`、`link_domain` |
+| `open_get_app` | 手機上打開 Get App | |
+| `click_app_store`、`click_google_play` | 點 App 的商店徽章 | `link_url`、`link_domain` |
+| `click_logo` | 在結果頁點 logo 回首頁 | |
+| `open_search_panel` | 手機上點放大鏡，打開搜尋面板 | |
+| `share` | 分享搜尋結果 | `method`（`system`、`copy_link`、`facebook`、`line`、`linkedin`、`reddit`、`telegram`、`x`） |
+| `change_theme` | 換外觀 | `theme_preference`（`system`／`light`／`dark`） |
+| `back_to_top` | 點回到頁首 | |
+| `view_old_browser_notice` | 舊瀏覽器看到更新提示 | |
+
+`search_origin` 是訪客從哪裡開始搜尋：
+
+| 值 | 意思 |
+|---|---|
+| `home` | 首頁的搜尋框 |
+| `results_bar` | 結果頁上方的搜尋列（電腦） |
+| `results_panel` | 結果頁的搜尋面板（手機，點放大鏡打開） |
+| `link` | 直接開啟帶關鍵字的網址，例如別人分享的舊連結 |
+
+要比較「回首頁重新搜尋」與「在結果頁重新搜尋」，看 `search` 事件的 `search_origin`，或比較 `click_logo` 與 `open_search_panel` 的次數。
+
+`filter_bookstores` 在首頁是關閉篩選時選擇有變才送；在結果頁是帶著新的選擇開始搜尋時送。勾選個別書店不會各送一次。
+
+## 訪客屬性
+
+每個事件都帶這些使用者屬性：
+
+| 屬性 | 值 |
+|---|---|
+| `app_surface` | `pwa`（安裝到主畫面後開啟）、`in_app`（其他 app 內的瀏覽器）、`browser` |
+| `in_app_browser` | `app_surface` 是 `in_app` 時才有：`facebook`、`instagram`、`threads`、`line`、`wechat`、`x`、`linkedin`、`tiktok`、`telegram`、`other` |
+| `theme_preference` | 訪客選的外觀：`system`、`light`、`dark` |
+| `theme` | 訪客實際看到的：`light` 或 `dark` |
+
+App 內瀏覽器是從 User-Agent 判斷的，沒有列出的 app 會歸在 `other` 或 `browser`。
+
+## GA 後台要配合的設定
+
+這些設定在 GA 後台，不在程式裡。
+
+- **資料串流 → 加強型評估 → 網頁瀏覽 → 進階設定**：關閉「網頁會根據瀏覽記錄事件而變更」。開著的話，GA 會在程式送的 `page_view` 之外再自動送一次，瀏覽數會重複。
+- **自訂定義**：事件參數要註冊成自訂維度，才能在報表裡當作分類。註冊之前收到的資料不會回補。
+  - 事件範圍：`bookstore_id`、`bookstore_name`、`search_origin`、`order`、`tab`、`bookstore_filter`、`theme_preference`、`has_price`。
+  - 使用者範圍：`app_surface`、`in_app_browser`、`theme_preference`、`theme`。
+  - 自訂指標（需要時）：`result_count`、`failed_bookstore_count`、`position`。
+- `search_term`、`method`、`content_group`、`link_url`、`link_domain` 是 GA 內建的維度，不必註冊。所以不註冊也能用 `link_domain` 看每間書店的導流次數。
+- 建議把 `click_book` 標成重要事件，並把事件資料保留期設為 14 個月。
+
+## 測試
+
+[`e2e/analytics.spec.ts`](../e2e/analytics.spec.ts) 檢查網站交給 GA 的指令（`window.dataLayer`）。測試會擋下所有對外連線，所以不會有資料送到 GA。

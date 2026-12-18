@@ -20,9 +20,12 @@ import {
   XShareButton,
 } from 'react-share';
 import Dialog from '@/components/Dialog';
+import { track } from '@/lib/analytics';
 import { useToast } from '@/lib/toast';
 
 const currentPage = () => ({ text: document.title, url: window.location.href });
+
+const trackShare = (method: string) => track('share', { method, content_type: 'search_results' });
 
 const SiteIcon = ({ icon, className }: { icon: IconDefinition; className: string }) => (
   <FontAwesomeIcon icon={icon} widthAuto className={`mr-[0.7rem] text-[2rem] ${className}`} />
@@ -35,6 +38,7 @@ const ShareOptions = () => {
   const copyLink = async () => {
     try {
       await navigator.clipboard.writeText(url);
+      trackShare('copy_link');
       showToast('連結已複製！', 'success');
     } catch {
       showToast('複製失敗。');
@@ -50,27 +54,35 @@ const ShareOptions = () => {
 
   return (
     <div className="grid grid-cols-2 gap-[2rem] p-[24px] text-[1.2rem]">
-      <FacebookShareButton {...site}>
+      <FacebookShareButton {...site} beforeOnClick={() => trackShare('facebook')}>
         <SiteIcon icon={faFacebook} className="text-facebook" />
         Facebook
       </FacebookShareButton>
-      <LineShareButton {...site} text={text}>
+      <LineShareButton {...site} text={text} beforeOnClick={() => trackShare('line')}>
         <SiteIcon icon={faLine} className="text-line" />
         Line
       </LineShareButton>
-      <LinkedinShareButton {...site}>
+      <LinkedinShareButton {...site} beforeOnClick={() => trackShare('linkedin')}>
         <SiteIcon icon={faLinkedin} className="text-linkedin" />
         Linkedin
       </LinkedinShareButton>
-      <RedditShareButton {...site} shareTitle={text}>
+      <RedditShareButton
+        {...site}
+        shareTitle={text}
+        beforeOnClick={() => trackShare('reddit')}
+      >
         <SiteIcon icon={faReddit} className="text-reddit" />
         Reddit
       </RedditShareButton>
-      <TelegramShareButton {...site} text={text}>
+      <TelegramShareButton
+        {...site}
+        text={text}
+        beforeOnClick={() => trackShare('telegram')}
+      >
         <SiteIcon icon={faTelegram} className="text-telegram" />
         Telegram
       </TelegramShareButton>
-      <XShareButton {...site} text={text}>
+      <XShareButton {...site} text={text} beforeOnClick={() => trackShare('x')}>
         <SiteIcon icon={faTwitter} className="text-twitter" />
         Twitter
       </XShareButton>
@@ -92,7 +104,10 @@ const ShareButton = () => {
     if (!navigator.share) return;
     event.preventDefault();
     // It also rejects when the visitor cancels, which needs no message.
-    navigator.share(currentPage()).catch(() => {});
+    navigator
+      .share(currentPage())
+      .then(() => trackShare('system'))
+      .catch(() => {});
   };
 
   return (

@@ -1,7 +1,12 @@
+import { outbound, track } from '@/lib/analytics';
+
+const address = 'https://github.com/Taiwan-Ebook-Lover/Taiwan-Ebook-Lover.github.io';
+
 // After "GitHub Corners" by Tim Holman, https://github.com/tholman/github-corners
 const GitHubCorner = () => (
   <a
-    href="https://github.com/Taiwan-Ebook-Lover/Taiwan-Ebook-Lover.github.io"
+    href={address}
+    onClick={() => track('click_github', outbound(address))}
     target="_blank"
     rel="noreferrer"
     aria-label="View source on GitHub"

@@ -1,8 +1,11 @@
 import type { HistoryState } from '@tanstack/react-router';
+import type { SearchOrigin } from '@/lib/analytics';
 
 declare module '@tanstack/react-router' {
   interface HistoryState {
     changesOnlyOrder?: boolean;
+    /** Where the visitor started the search that this navigation runs. */
+    searchOrigin?: SearchOrigin;
   }
 }
 

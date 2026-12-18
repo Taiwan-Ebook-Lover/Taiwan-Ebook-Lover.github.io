@@ -7,6 +7,8 @@ interface BookCardProps {
   bookstore: Bookstore;
   coverLoading: 'eager' | 'lazy';
   onSelectBookstore: (id: string, options: { byKeyboard: boolean }) => void;
+  /** Called when the visitor opens the page of the book at the bookstore. */
+  onOpen: () => void;
 }
 
 const formatPrice = (book: Book) =>
@@ -18,7 +20,7 @@ const formatPrice = (book: Book) =>
       }).format(book.price)
     : '價格未提供';
 
-const BookCard = ({ book, bookstore, coverLoading, onSelectBookstore }: BookCardProps) => (
+const BookCard = ({ book, bookstore, coverLoading, onSelectBookstore, onOpen }: BookCardProps) => (
   <article className="relative mb-[2rem] grid h-[15rem] grid-cols-[8rem_minmax(0,1fr)] grid-rows-[1.5rem_2.55rem_1fr_3rem] gap-x-[2rem] gap-y-[0.5rem] leading-[1.5] xs:grid-cols-[10rem_minmax(0,1fr)] sm:grid-cols-[11rem_minmax(0,1fr)] md:grid-cols-[12rem_minmax(0,1fr)]">
     <div className="row-span-4 flex min-h-0 items-center justify-center">
       {/* An outline, because a border would show as a dot that shifts when the cover loads. */}
@@ -48,6 +50,9 @@ const BookCard = ({ book, bookstore, coverLoading, onSelectBookstore }: BookCard
         href={book.link}
         target="_blank"
         rel="noopener"
+        onClick={onOpen}
+        // A click of the middle button, which opens the link in a new tab too.
+        onAuxClick={({ button }) => button === 1 && onOpen()}
         className="transition-opacity after:absolute after:inset-0 hover:opacity-80"
       >
         {book.title}

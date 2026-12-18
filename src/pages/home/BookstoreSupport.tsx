@@ -3,6 +3,7 @@ import { faCircleXmark } from '@fortawesome/free-solid-svg-icons/faCircleXmark';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useBookstores } from '@/api/bookstores';
 import Popover from '@/components/Popover';
+import { outbound, track } from '@/lib/analytics';
 import { bookstoreLogo } from '@/lib/bookstoreLogo';
 
 const StatusIcon = ({ isOnline }: { isOnline: boolean }) => (
@@ -21,6 +22,9 @@ const BookstoreSupport = () => {
       看看支援
       <Popover
         label="支援的書店"
+        onOpenChange={(isOpen) => {
+          if (isOpen) track('view_supported_bookstores', {});
+        }}
         trigger={
           <button type="button" className="ml-[0.2rem] cursor-pointer text-primary-hover">
             {`哪${bookstores ? ` ${bookstores.length} ` : '幾'}間台灣線上電子書店`}
@@ -37,6 +41,13 @@ const BookstoreSupport = () => {
               />
               <a
                 href={website}
+                onClick={() =>
+                  track('click_bookstore_website', {
+                    bookstore_id: id,
+                    bookstore_name: displayName,
+                    ...outbound(website),
+                  })
+                }
                 target="_blank"
                 rel="noreferrer"
                 className="mx-[0.5rem] wrap-anywhere hover:text-primary-hover"

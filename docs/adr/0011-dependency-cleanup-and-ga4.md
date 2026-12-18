@@ -26,6 +26,6 @@ status: accepted
 
 ## Consequences
 
-- 換頁追蹤靠 GA4 加強型評估的「頁面根據瀏覽器記錄事件而變更」，程式不另外送 page view。已於 2026-12-15 在 GA 後台確認這個選項已開啟。
+- 換頁追蹤靠 GA4 加強型評估的「頁面根據瀏覽器記錄事件而變更」，程式不另外送 page view。已於 2026-12-15 在 GA 後台確認這個選項已開啟。（[ADR 0013](0013-analytics-events-from-code.md) 取代這一點：page view 改由程式送，這個選項要關閉。）
 - web-vitals 升級後的數據送進 Sentry（見 ADR 0010）。
 - 相依套件變少，Dependabot 要追的更新也跟著變少。
