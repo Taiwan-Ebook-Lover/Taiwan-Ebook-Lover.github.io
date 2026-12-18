@@ -1,4 +1,5 @@
 import { faBoxOpen } from '@fortawesome/free-solid-svg-icons/faBoxOpen';
+import { faCircleExclamation } from '@fortawesome/free-solid-svg-icons/faCircleExclamation';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useParams } from '@tanstack/react-router';
@@ -31,9 +32,13 @@ const Results = ({ results, order }: ResultsProps) => {
   const [currentTab, setCurrentTab] = useState(allTab);
   const tabsRef = useRef<HTMLDivElement>(null);
 
-  const books = results
-    .filter(({ bookstore }) => currentTab === allTab || bookstore.id === currentTab)
-    .flatMap(({ bookstore, books }) => books.map((book) => ({ book, bookstore })));
+  const shown = results.filter(
+    ({ bookstore }) => currentTab === allTab || bookstore.id === currentTab,
+  );
+  const failure = failureMessage(shown);
+  // A failed bookstore has no books, so then there is nothing else to show.
+  const hasOnlyFailures = shown.every(({ isOkay }) => !isOkay);
+  const books = shown.flatMap(({ bookstore, books }) => books.map((book) => ({ book, bookstore })));
   if (order) {
     const compare = compareByPrice(order);
     books.sort((a, b) => compare(a.book, b.book));
@@ -65,6 +70,12 @@ const Results = ({ results, order }: ResultsProps) => {
         value={currentTab}
         className="mx-auto max-w-[1200px] scroll-mt-[4rem] px-[1rem] **:scroll-mt-[4rem] xl:px-0"
       >
+        {failure && !hasOnlyFailures && (
+          <p className="mt-[1rem] text-text-muted">
+            <FontAwesomeIcon icon={faCircleExclamation} className="mr-[0.5rem] text-warning" />
+            {failure}
+          </p>
+        )}
         {books.length ? (
           <>
             <div className="mt-[1rem] mb-[1.5rem] flex items-center justify-between">
@@ -84,13 +95,28 @@ const Results = ({ results, order }: ResultsProps) => {
           </>
         ) : (
           <div className="flex flex-col items-center gap-[8px] py-[5rem]">
-            <FontAwesomeIcon icon={faBoxOpen} className="text-[5rem] text-border" />
-            查無資料
+            <FontAwesomeIcon
+              icon={hasOnlyFailures ? faCircleExclamation : faBoxOpen}
+              className={`text-[5rem] ${hasOnlyFailures ? 'text-warning' : 'text-border'}`}
+            />
+            {hasOnlyFailures ? failure : '查無資料'}
           </div>
         )}
       </Tabs.Content>
     </Tabs.Root>
   );
+};
+
+/** Says which bookstores of the tab failed, or nothing when none did. */
+const failureMessage = (results: SearchRecord['results']) => {
+  const failed = results.filter(({ isOkay }) => !isOkay).map(({ bookstore }) => bookstore);
+  if (!failed.length) return undefined;
+  if (failed.length < results.length) {
+    const names = failed.map(({ displayName }) => displayName).join('、');
+    return `${names} 暫時無法搜尋，結果不包含${failed.length > 1 ? '這些' : '這家'}書店。`;
+  }
+  const subject = failed.length > 1 ? '所有書店' : `${failed[0].displayName} `;
+  return `${subject}暫時無法搜尋，請稍後再試。`;
 };
 
 const ResultsPage = () => {
