@@ -46,7 +46,9 @@ export const captureException = Sentry.captureException;
 
 export const captureBookstoreFailure = ({ searchId, bookstore, status, error }: BookstoreFailure) =>
   Sentry.captureMessage(`Bookstore search failed: ${bookstore.displayName}`, {
-    level: 'error',
+    // The crawler or the bookstore failed, not the site. A new issue of warnings starts at medium
+    // priority, so it stays out of the high priority alert unless its events surge.
+    level: 'warning',
     fingerprint: ['bookstore-failure', bookstore.id],
     tags: { bookstore: bookstore.displayName, 'bookstore.status': status },
     contexts: { 'Bookstore search': { searchId, bookstoreId: bookstore.id, status, error } },

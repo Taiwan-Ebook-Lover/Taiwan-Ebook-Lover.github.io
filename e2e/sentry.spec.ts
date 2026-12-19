@@ -101,7 +101,7 @@ test('搜尋完成時，失敗的書店送一次訊息，重新開啟紀錄不�
   await expect.poll(() => sentry.events).toHaveLength(1);
   expect(sentry.events[0]).toMatchObject({
     message: `Bookstore search failed: ${failing.displayName}`,
-    level: 'error',
+    level: 'warning',
     fingerprint: ['bookstore-failure', failing.id],
     tags: { bookstore: failing.displayName, 'bookstore.status': 'Crawler failed.' },
     contexts: { 'Bookstore search': { searchId, bookstoreId: failing.id } },

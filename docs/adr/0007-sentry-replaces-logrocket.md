@@ -13,7 +13,7 @@ status: accepted
 - **個人資料**：SDK 11 預設會收集 IP 與 cookie，用 `dataCollection` 關掉這兩項。
 - **Replay 遮罩**：網站是公開搜尋，沒有登入或個資，關掉文字遮罩（`maskAllText: false`），輸入框與圖片維持 Sentry 預設。
 - **網路記錄**：只對搜尋 API 開 Replay 的 `networkDetailAllowUrls`，Replay 看得到 request 與 response body。搜尋條件在網址的參數裡，所以 request 沒有 body。body 超過 15 萬字元的部分會被 Sentry 截掉。
-- **書店失敗回報**：單一書店回傳 `isOkay: false` 時不會拋 JS error，因此主動送一筆 Sentry 訊息，帶書店名稱與 status。只在搜尋完成時送，重新開啟搜尋紀錄不會再送。同一頁連續兩筆相同的訊息，SDK 只送第一筆。這種訊息不會觸發 Replay，不佔 Replay 的額度。
+- **書店失敗回報**：單一書店回傳 `isOkay: false` 時不會拋 JS error，因此主動送一筆 Sentry 訊息，帶書店名稱與 status。只在搜尋完成時送，重新開啟搜尋紀錄不會再送。同一頁連續兩筆相同的訊息，SDK 只送第一筆。這種訊息不會觸發 Replay，不佔 Replay 的額度。等級是 warning：失敗的是後端的爬蟲或書店，不是網站本身。warning 開的新 issue 是中優先，不會觸發高優先 issue 的通知；事件突然暴增時 Sentry 會自動調高優先。warning 跟 error 一樣佔錯誤額度。
 - **Source map**：用 `@sentry/bundler-plugins` 的 Vite plugin，在 Release 與 Redeploy 的 workflow 建置時上傳；`SENTRY_AUTH_TOKEN` 放在 GitHub secret。有上傳權限時，plugin 自己產生 hidden source map，上傳後不留在輸出目錄，所以不會放上 GitHub Pages；workflow 在部署前再檢查一次。上傳失敗只會在建置紀錄留下錯誤，不擋 Deploy。
 - **Release 名稱**：`ebook@X.Y.Z`，`X.Y.Z` 是 semantic-release 的版號。Sentry 要有套件名稱才會當成語意化版本排序。建置早於 Release，所以 workflow 先用 `semantic-release --dry-run` 取得版號。
 
