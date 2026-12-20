@@ -1023,3 +1023,21 @@
   -webkit-backdrop-filter: var(--toolbar-blur);
   backdrop-filter: var(--toolbar-blur);
 }
+
+/*
+ * Phase two: 查看支援書店 of the home page (#191), src/pages/home/BookstoreSupport.tsx. It is a
+ * `GlassDialog` whose rows are the `popup-row` above, as links. The value here is the one of the
+ * prototype's CSS.
+ */
+@theme {
+  /* The arrow at the end of a bookstore, which says that it opens the bookstore's website. */
+  --color-popup-link-icon: #574334;
+}
+
+@layer theme {
+  :root {
+    @variant dark {
+      --color-popup-link-icon: #fff;
+    }
+  }
+}

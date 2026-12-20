@@ -26,8 +26,8 @@
 | `select_bookstore_tab` | 切換正在看的書店：寬版的側欄或「切換書店」浮層、窄版的書店分頁或書上的書店名稱。只改畫面，不重新搜尋；選目前這家不送 | `tab`（書店 id 或 `all`） |
 | `change_order` | 改排序 | `order`（`default`／`priceAsc`／`priceDesc`） |
 | `filter_bookstores` | 改了書店篩選 | `bookstore_filter`、`bookstore_count` |
-| `view_supported_bookstores` | 在首頁按「查看支援書店」，打開支援的書店清單 | |
-| `click_bookstore_website` | 在清單裡點書店的網站 | `bookstore_id`、`bookstore_name`、`link_url`、`link_domain` |
+| `view_supported_bookstores` | 在首頁按「查看支援書店」，打開「支援書店」彈窗 | |
+| `click_bookstore_website` | 在「支援書店」彈窗裡點書店，在新分頁開它的網站 | `bookstore_id`、`bookstore_name`、`link_url`、`link_domain` |
 | `click_github` | 點首頁底部的「GitHub 專案」 | `link_url`、`link_domain` |
 | `click_x` | 點首頁底部的「在 X 追蹤我們」 | `link_url`、`link_domain` |
 | `open_get_app` | 在結果頁打開 Get App：手機的 Get App 鈕，寬版工具列的「下載 App」（首頁與窄版電腦直接顯示兩枚徽章） | |

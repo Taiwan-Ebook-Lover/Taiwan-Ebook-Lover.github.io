@@ -175,6 +175,16 @@ export const expectResultsPage = async (page: Page) => {
   await expect(page).toHaveURL((url) => /^\/searches(\/|$)/.test(url.pathname));
 };
 
+/**
+ * Clicks outside of the open dialog until it closes. Radix starts to listen for a press outside a
+ * moment after a dialog opens, so a press in that first moment does nothing.
+ */
+export const clickOutsideDialog = (page: Page) =>
+  expect(async () => {
+    await page.mouse.click(5, 5);
+    await expect(page.getByRole('dialog')).toBeHidden({ timeout: 500 });
+  }).toPass();
+
 /** Clicks something that opens another site, and returns the address it opened. */
 export const openedAddress = async (page: Page, target: Locator) => {
   const [opened] = await Promise.all([page.context().waitForEvent('page'), target.click()]);
