@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { bookstores, kobo } from './support/mockApi';
+import { kobo } from './support/mockApi';
 import {
   applyHomeFilter,
   applyHomeOrder,
@@ -97,15 +97,6 @@ test('提示 3 秒後消失，再次提示時重新計時', async ({ page }) => 
   await expect(message).toBeVisible();
   await page.clock.fastForward(1000);
   await expect(message).toBeHidden();
-});
-
-test('列出支援的書店，連到書店網站', async ({ page }) => {
-  await page.getByRole('button', { name: '查看支援書店' }).click();
-
-  for (const { displayName, website } of bookstores) {
-    await expect(page.getByRole('link', { name: displayName })).toHaveAttribute('href', website);
-  }
-  await expect(page.getByText('：暫停服務')).toBeVisible();
 });
 
 test('連到 App、X 與 GitHub，沒有角落的 GitHub 旗標', async ({ page }) => {

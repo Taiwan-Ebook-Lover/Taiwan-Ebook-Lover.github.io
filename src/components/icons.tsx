@@ -99,7 +99,7 @@ export const SidebarIcon = (props: IconProps) => (
   </LineIcon>
 );
 
-/** A link that opens the page of a book at its bookstore. */
+/** A link that opens another site: a book at its bookstore, or the bookstore itself. */
 export const ExternalIcon = (props: IconProps) => (
   <LineIcon {...props}>
     <path d="M6 18 18 6M7 6h11v11" />

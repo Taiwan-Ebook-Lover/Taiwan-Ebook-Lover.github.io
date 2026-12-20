@@ -1,31 +1,26 @@
-import { faCircleCheck } from '@fortawesome/free-solid-svg-icons/faCircleCheck';
-import { faCircleXmark } from '@fortawesome/free-solid-svg-icons/faCircleXmark';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { useState } from 'react';
 import { useBookstores } from '@/api/bookstores';
-import { glassButtonClassName } from '@/components/glass';
-import { ChevronRightIcon, StoreIcon } from '@/components/icons';
-import Popover from '@/components/Popover';
+import { glassButtonClassName, popupPrimaryActionClassName } from '@/components/glass';
+import GlassDialog, { GlassDialogClose } from '@/components/GlassDialog';
+import { ChevronRightIcon, ExternalIcon, StoreIcon } from '@/components/icons';
 import { outbound, track } from '@/lib/analytics';
 import { bookstoreLogo } from '@/lib/bookstoreLogo';
 
-const StatusIcon = ({ isOnline }: { isOnline: boolean }) => (
-  <FontAwesomeIcon
-    icon={isOnline ? faCircleCheck : faCircleXmark}
-    widthAuto
-    className={isOnline ? 'text-success' : 'text-error'}
-  />
-);
-
+/**
+ * 查看支援書店: a dialog that lists the bookstores of the site, each a link to its website. It is
+ * only a directory, so it leaves the search settings as they are.
+ */
 const BookstoreSupport = () => {
-  const { data: bookstores } = useBookstores();
+  const { data: bookstores = [] } = useBookstores();
+  const [isOpen, setIsOpen] = useState(false);
 
-  // The list gets the dialog of the prototype in #191.
+  const changeOpen = (next: boolean) => {
+    if (next) track('view_supported_bookstores', {});
+    setIsOpen(next);
+  };
+
   return (
-    <Popover
-      label="支援的書店"
-      onOpenChange={(isOpen) => {
-        if (isOpen) track('view_supported_bookstores', {});
-      }}
+    <GlassDialog
       trigger={
         <button
           type="button"
@@ -36,17 +31,23 @@ const BookstoreSupport = () => {
           <ChevronRightIcon className="-ml-[5px] size-[16px] shrink-0" />
         </button>
       }
+      isOpen={isOpen}
+      onOpenChange={changeOpen}
+      Icon={StoreIcon}
+      title="支援書店"
+      description={`共 ${bookstores.length} 間書店，點選即可前往`}
+      width="wide"
+      primaryAction={
+        <GlassDialogClose className={popupPrimaryActionClassName}>完成</GlassDialogClose>
+      }
     >
-      <div className="grid grid-cols-2 gap-[2rem] py-[0.3rem] font-light text-text-muted">
-        {bookstores?.map(({ id, displayName, website, isOnline }) => (
-          <div key={id} className="flex items-center">
-            <img
-              src={bookstoreLogo(id)}
-              alt=""
-              className="size-[2.5rem] shrink-0 rounded-full border border-border-subtle bg-logo-backdrop"
-            />
+      <ul className="grid gap-[5px] md:grid-cols-2 md:gap-[9px]">
+        {bookstores.map(({ id, displayName, website }) => (
+          <li key={id} className="grid">
             <a
               href={website}
+              target="_blank"
+              rel="noreferrer"
               onClick={() =>
                 track('click_bookstore_website', {
                   bookstore_id: id,
@@ -54,23 +55,20 @@ const BookstoreSupport = () => {
                   ...outbound(website),
                 })
               }
-              target="_blank"
-              rel="noreferrer"
-              className="mx-[0.5rem] wrap-anywhere hover:text-primary-hover"
+              className="popup-row text-[15px] md:text-[16px]"
             >
-              {displayName}
+              <img
+                src={bookstoreLogo(id)}
+                alt=""
+                className="size-[26px] shrink-0 rounded-[7px] bg-logo-backdrop md:size-[30px]"
+              />
+              <span className="min-w-0 wrap-anywhere">{displayName}</span>
+              <ExternalIcon className="ml-auto size-[1.22em] shrink-0 text-popup-link-icon" />
             </a>
-            <StatusIcon isOnline={isOnline} />
-          </div>
+          </li>
         ))}
-        <div className="col-span-2 flex items-center border-t border-border-subtle pt-[1rem]">
-          <StatusIcon isOnline />
-          <span className="mr-[1rem]">：服務中</span>
-          <StatusIcon isOnline={false} />
-          <span>：暫停服務</span>
-        </div>
-      </div>
-    </Popover>
+      </ul>
+    </GlassDialog>
   );
 };
 

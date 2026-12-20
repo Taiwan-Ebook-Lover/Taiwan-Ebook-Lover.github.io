@@ -27,7 +27,7 @@ interface GlassDialogProps {
    */
   message?: ReactNode;
   /** Buttons on the start of the bottom bar, before the main action. */
-  secondaryActions: ReactNode;
+  secondaryActions?: ReactNode;
   /** The button on the end of the bottom bar, such as 套用篩選. */
   primaryAction: ReactNode;
 }
