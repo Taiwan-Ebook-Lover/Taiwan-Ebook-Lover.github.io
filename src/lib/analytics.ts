@@ -1,3 +1,4 @@
+import type { Contrast } from '@/lib/contrast';
 import type { ThemePreference } from '@/lib/theme';
 
 /** Where a visitor started a search. `link` is an address that already holds the search. */
@@ -51,6 +52,7 @@ interface Events {
   open_search_panel: object;
   share: { method: string; content_type: 'search_results' };
   change_theme: { theme_preference: ThemePreference };
+  change_contrast: { contrast: Contrast };
   back_to_top: object;
   toggle_sidebar: { sidebar: 'collapsed' | 'expanded' };
   open_bookstore_switcher: object;
@@ -119,12 +121,19 @@ export const describeVisitor = (themePreference: ThemePreference) => {
     theme_preference: themePreference,
     // What the visitor sees, also when the preference follows the system.
     theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
+    // Also when the system turned it on.
+    contrast: document.documentElement.dataset.contrast === 'more' ? 'more' : 'normal',
   });
 };
 
 export const trackThemeChange = (themePreference: ThemePreference) => {
   describeVisitor(themePreference);
   track('change_theme', { theme_preference: themePreference });
+};
+
+export const trackContrastChange = (contrast: Contrast, themePreference: ThemePreference) => {
+  describeVisitor(themePreference);
+  track('change_contrast', { contrast });
 };
 
 interface Navigation {

@@ -314,8 +314,24 @@ test.describe('首頁', () => {
       .filter(([command, target]) => command === 'set' && target === 'user_properties')
       .map(([, , value]) => value);
     expect(properties).toEqual([
-      { app_surface: 'browser', theme_preference: 'system', theme: 'light' },
-      { app_surface: 'browser', theme_preference: 'dark', theme: 'dark' },
+      { app_surface: 'browser', theme_preference: 'system', theme: 'light', contrast: 'normal' },
+      { app_surface: 'browser', theme_preference: 'dark', theme: 'dark', contrast: 'normal' },
+    ]);
+  });
+
+  test('切換提高對比，並更新訪客的屬性', async ({ page }) => {
+    await page.getByRole('button', { name: '外觀' }).click();
+    const contrast = page.getByRole('switch', { name: '提高對比' });
+    await contrast.click();
+    await contrast.click();
+
+    await expectEvents(page, 'change_contrast', [{ contrast: 'more' }, { contrast: 'normal' }]);
+    const properties = (await commands(page))
+      .filter(([command, target]) => command === 'set' && target === 'user_properties')
+      .map(([, , value]) => value);
+    expect(properties.slice(1)).toEqual([
+      { app_surface: 'browser', theme_preference: 'system', theme: 'light', contrast: 'more' },
+      { app_surface: 'browser', theme_preference: 'system', theme: 'light', contrast: 'normal' },
     ]);
   });
 });
@@ -355,7 +371,12 @@ for (const { name, userAgent, expected } of surfaces) {
       await openHome(page);
 
       const [, , properties] = (await commands(page)).find(([command]) => command === 'set') ?? [];
-      expect(properties).toEqual({ ...expected, theme_preference: 'system', theme: 'light' });
+      expect(properties).toEqual({
+        ...expected,
+        theme_preference: 'system',
+        theme: 'light',
+        contrast: 'normal',
+      });
     });
   });
 }

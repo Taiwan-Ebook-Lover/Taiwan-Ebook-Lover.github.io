@@ -212,8 +212,8 @@ test.describe('平滑捲動', () => {
 
 test('點 Logo 回首頁，外觀偏好不變', async ({ page, api }) => {
   await openRecord(page, api, [readmoo.id]);
-  await page.getByRole('combobox', { name: '外觀' }).click();
-  await page.getByRole('option', { name: '深色' }).click();
+  await page.getByRole('button', { name: '外觀' }).click();
+  await page.getByRole('radio', { name: '深色' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 
   await page.getByRole('link', { name: '回首頁' }).click();

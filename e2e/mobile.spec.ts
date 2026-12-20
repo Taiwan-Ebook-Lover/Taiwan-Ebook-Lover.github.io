@@ -20,8 +20,7 @@ test('在結果頁用搜尋面板改關鍵字、書店與排序', async ({ page,
   await expectResultsPage(page);
   await expect(keywordInput(page)).not.toBeInViewport();
 
-  // The button that opens the panel has no accessible name on the current site.
-  await page.getByRole('banner').getByRole('button').filter({ hasNotText: 'Get App' }).click();
+  await page.getByRole('banner').getByRole('button', { name: '打開搜尋面板' }).click();
   await keywordInput(page).fill('哈利波特');
   await page.getByRole('checkbox', { name: '全選' }).uncheck();
   await page.getByRole('checkbox', { name: kobo.displayName }).check();

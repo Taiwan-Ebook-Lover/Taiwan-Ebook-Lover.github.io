@@ -4,12 +4,12 @@ import { Tabs } from 'radix-ui';
 import { lazy, type ReactNode, Suspense, useRef, useState } from 'react';
 import { searchRecordQuery } from '@/api/searches';
 import logo from '@/assets/images/logo/ebook-logo.svg';
+import AppearanceMenu from '@/components/AppearanceMenu';
 import BookstoreFilter from '@/components/BookstoreFilter';
 import BookstoreOptions from '@/components/BookstoreOptions';
 import GetApp from '@/components/GetApp';
 import KeywordForm from '@/components/KeywordForm';
 import OrderBySelect from '@/components/OrderBySelect';
-import ThemeSelect, { boxLook } from '@/components/ThemeSelect';
 import { track } from '@/lib/analytics';
 import { useIsWideLayout } from '@/lib/layout';
 import { scrollToTop } from '@/lib/scroll';
@@ -21,6 +21,10 @@ import SearchPanel, { PanelSection } from './SearchPanel';
 
 // Phones never load the code of the wide layout, which keeps the results quick to show there.
 const WideLayout = lazy(() => import('./WideLayout'));
+
+/** The 外觀 button in the look of phase one, until #193 and #197. */
+const narrowAppearanceClassName =
+  'size-[2.5rem] rounded-sm border border-border-on-primary bg-surface text-lg text-text transition-colors -outline-offset-2 outline-text hover:border-primary-hover focus-visible:outline-2 data-[state=open]:border-primary-hover';
 
 /** The layout of phase one, below `lg`, until #193. */
 const NarrowLayout = ({
@@ -59,7 +63,7 @@ const NarrowLayout = ({
           </span>
         </Link>
         <div className="flex items-center gap-[0.5rem] justify-self-end whitespace-nowrap">
-          <ThemeSelect triggerClassName={`${boxLook} border-border-on-primary`} />
+          <AppearanceMenu triggerClassName={narrowAppearanceClassName} />
           <GetApp triggerClassName="text-on-primary" />
         </div>
       </header>

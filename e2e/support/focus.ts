@@ -1,5 +1,5 @@
 import type { JSHandle, Page, PageScreenshotOptions } from '@playwright/test';
-import { type ColorScheme, findOpenLayer, setColorScheme } from './pageStates';
+import { findOpenLayer, type Look, looks, setLook } from './pageStates';
 
 export type FocusedElement = JSHandle<HTMLElement>;
 
@@ -22,6 +22,8 @@ export const describeElement = (element: FocusedElement) =>
       node.getAttribute('aria-label'),
       node.textContent,
       node.closest('label')?.textContent,
+      // A control with a label of its own elsewhere, such as the switch of 提高對比.
+      node instanceof HTMLButtonElement ? node.labels[0]?.textContent : undefined,
       image?.getAttribute('alt'),
     ].find((text) => text?.trim());
     const role = node.getAttribute('role') ?? node.tagName.toLowerCase();
@@ -124,7 +126,7 @@ export const walkFocus = async (
  * looks the same in most states, and then its elements need no second measurement. An element
  * that lost its focus style has another screenshot, so it is always measured.
  */
-const contrastsByScreenshot = new Map<string, Record<ColorScheme, number>>();
+const contrastsByScreenshot = new Map<string, Record<Look, number>>();
 
 const screenshot = async (page: Page, clip: PageScreenshotOptions['clip']) =>
   (await page.screenshot({ clip })).toString('base64');
@@ -133,13 +135,13 @@ const screenshot = async (page: Page, clip: PageScreenshotOptions['clip']) =>
  * Measures how well the focus on an element can be seen, as the contrast between the same pixels
  * with and without the focus. Returns the contrast that pixels for a line of 1 pixel around half
  * of the element reach, or 1 when nothing changes. It looks at what is on the screen, so a focus
- * style that is cut off or covered does not count. Measures both color schemes at once, because
- * moving through a page takes longer than changing its colors.
+ * style that is cut off or covered does not count. Measures every look at once, because moving
+ * through a page takes longer than changing its colors.
  */
 export const measureFocusContrast = async (
   page: Page,
   element: FocusedElement,
-): Promise<Record<ColorScheme, number>> => {
+): Promise<Record<Look, number>> => {
   const viewport = page.viewportSize();
   if (!viewport) throw new Error('The page has no fixed viewport.');
   const { clip, length } = await element.evaluate((node, viewport) => {
@@ -162,23 +164,30 @@ export const measureFocusContrast = async (
   }, viewport);
 
   // Outside of the window, so there is nothing to see.
-  if (clip.width <= 0 || clip.height <= 0) return { light: 1, dark: 1 };
+  if (clip.width <= 0 || clip.height <= 0) {
+    return Object.fromEntries(looks.map((look) => [look, 1])) as Record<Look, number>;
+  }
 
-  await setColorScheme(page, 'light');
+  await setLook(page, 'light');
   const focusedInLight = await screenshot(page, clip);
   const known = contrastsByScreenshot.get(focusedInLight);
   if (known) return known;
 
-  await setColorScheme(page, 'dark');
-  const focusedInDark = await screenshot(page, clip);
+  const focused = new Map<Look, string>([['light', focusedInLight]]);
+  for (const look of looks.slice(1)) {
+    await setLook(page, look);
+    focused.set(look, await screenshot(page, clip));
+  }
   await element.evaluate((node) => node.blur());
-  const dark = await compare(page, [focusedInDark, await screenshot(page, clip)], length);
-  await setColorScheme(page, 'light');
-  const light = await compare(page, [focusedInLight, await screenshot(page, clip)], length);
+  const contrasts = {} as Record<Look, number>;
+  for (const look of looks.toReversed()) {
+    await setLook(page, look);
+    contrasts[look] = await compare(page, [focused.get(look) ?? '', await screenshot(page, clip)], length);
+  }
   await element.evaluate((node) => node.focus({ preventScroll: true }));
 
-  contrastsByScreenshot.set(focusedInLight, { light, dark });
-  return { light, dark };
+  contrastsByScreenshot.set(focusedInLight, contrasts);
+  return contrasts;
 };
 
 /** The contrast that `length` pixels reach between the two screenshots. */

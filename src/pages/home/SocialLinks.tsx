@@ -22,7 +22,7 @@ const links = [
 const SocialLinks = () => (
   <nav
     aria-label="社群連結"
-    className="glass-button flex items-center rounded-full px-[18px] py-[10px] text-[14px] leading-[22px] font-semibold md:px-[21px] md:py-[12px] md:text-[16px]"
+    className="glass-button social-capsule flex items-center rounded-full px-[18px] py-[10px] text-[14px] leading-[22px] font-semibold md:px-[21px] md:py-[12px] md:text-[16px]"
   >
     {links.map(({ label, icon, href, event }, index) => (
       <a
@@ -31,7 +31,7 @@ const SocialLinks = () => (
         onClick={() => track(event, outbound(href))}
         target="_blank"
         rel="noreferrer"
-        className={`flex items-center gap-[8px] rounded-sm py-[2px] whitespace-nowrap outline-offset-2 outline-focus hover:underline focus-visible:outline-2 md:gap-[10px] ${index > 0 ? 'ml-[14px] border-l border-current/50 pl-[14px] md:ml-[17px] md:pl-[17px]' : ''}`}
+        className={`flex items-center gap-[8px] rounded-sm py-[2px] whitespace-nowrap outline-offset-2 outline-focus hover:underline focus-visible:outline-2 md:gap-[10px] ${index > 0 ? 'ml-[14px] border-l border-social-rule pl-[14px] md:ml-[17px] md:pl-[17px]' : ''}`}
       >
         {icon}
         {label}

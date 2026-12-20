@@ -70,7 +70,10 @@
     0 6px 16px 0 rgb(0 0 0 / 0.08), 0 9px 28px 8px rgb(0 0 0 / 0.05);
 }
 
-/* Every text pair reaches 4.5:1 and every control border 3:1 (WCAG AA). */
+/*
+ * Every text pair reaches 4.5:1 and every control border 3:1 (WCAG AA). The light pairs of #162
+ * reach it with 提高對比.
+ */
 @layer theme {
   :root {
     @variant dark {
@@ -115,7 +118,8 @@
 /*
  * Phase two: the liquid glass look (ADR 0014, docs/redesign-spec.md).
  *
- * The colors come from the table in ADR 0014, which also lists the contrast of each pair. They
+ * The colors come from the table in ADR 0014: the values here are the ones of the prototype, and
+ * the section 提高對比 at the end of this file replaces those that do not reach WCAG AA (#203). They
  * live next to the colors of phase one until the tickets of phase two replace every use of those.
  * A color that is a gradient is a `--fill-*` variable, for `background` and `bg-(image:--fill-*)`:
  * Tailwind has no theme key for gradients. Use the glass classes below rather than the fills.
@@ -127,9 +131,9 @@
   --color-popup-text-muted: #574334;
   /* The search field of the home page: what is typed, its hint and its border. */
   --color-field-text: #574c41;
-  --color-field-border: #85705e;
+  --color-field-border: #fffc;
   /* The search field of the results page. */
-  --color-search-border: #85705e;
+  --color-search-border: #fffe;
   /* The main action of a dialog, such as 套用. Its fill is --fill-popup-action. */
   --color-on-popup-action: #fff;
   /* The options of a dialog: a row, a chosen row, its text, and a checkbox. */
@@ -143,14 +147,14 @@
   /* Behind an open dialog. */
   --color-scrim-home: #73533226;
   --color-scrim-results: #09050344;
-  --color-focus: #006857;
+  --color-focus: #83e9d5;
   /* Over a glass button that the pointer is on. */
   --color-glass-hover: #ffffff66;
 }
 
 /*
- * The fills, edges, shadows and blur of the glass follow the CSS of the prototype. ADR 0014 changed
- * only the colors that text sits on, for WCAG AA; those values are the ones of the ADR.
+ * The fills, edges, shadows and blur of the glass follow the CSS of the prototype, also the colors
+ * that text sits on. The values for WCAG AA are in the section 提高對比 at the end of this file.
  */
 @layer theme {
   :root {
@@ -159,8 +163,8 @@
     --fill-glass-button: linear-gradient(155deg, #ffffffdc, #fff9ef94 60%, #fffdf9c4);
     --fill-glass-field: linear-gradient(155deg, #fffffff7, #fffdf4c7 62%, #ffffffe8);
     --fill-toolbar: linear-gradient(#ffffffed, #fffaf2a8);
-    --fill-primary: linear-gradient(#16806f, #005d51);
-    --fill-search-button: linear-gradient(145deg, #2a9a88, #007363 78%);
+    --fill-primary: linear-gradient(140deg, #188679, #005d51);
+    --fill-search-button: linear-gradient(145deg, #48b7a5, #007363 78%);
     --fill-popup-action: linear-gradient(145deg, #137f70, #006254);
     --fill-popup-home: linear-gradient(130deg, #fffdf6e3, #fff6e8ae 55%, #fffdf6d4);
     --fill-popup-results: linear-gradient(#fffdf6f7, #f9eddbed);
@@ -178,6 +182,7 @@
       0 1px 3px #30190521;
     --glass-text-shadow: none;
     --glass-blur: blur(19px) saturate(130%);
+    --field-edge-top: #fff;
     --field-shadow:
       inset 2px 2px 3px #fff, inset -2px -2px 5px #fff, 0 6px 22px #4e2d1938, 0 1px 3px #30190521;
     --popup-edge: #fff;
@@ -188,12 +193,13 @@
 
     @variant dark {
       --color-accent: #9debd8;
-      --color-popup-text-muted: #ffffffee;
+      --color-popup-text-muted: #fff;
       --color-field-text: #38312c;
+      --color-field-border: #ffffff8c;
       --color-search-border: #ffffff80;
       --color-on-popup-action: #291b13;
       --color-popup-row: #321c101e;
-      --color-popup-row-selected: #0b6259cc;
+      --color-popup-row-selected: #ffffff30;
       --color-on-popup-row-selected: #fff;
       --color-checkbox-border: #ffffffcc;
       --color-notice: #5a341acd;
@@ -204,14 +210,14 @@
 
       --fill-scrim: linear-gradient(#211a15db, #130f0cee);
       --fill-sidebar: linear-gradient(#24160aa8, #190f0780);
-      --fill-glass-button: linear-gradient(150deg, #ffffff38, #ffffff10 42%, #ffffff28), #2014098a;
-      --fill-glass-field: linear-gradient(160deg, #ffffffeb, #fffaf0e0 55%, #ffffffd6);
+      --fill-glass-button: linear-gradient(150deg, #ffffff54, #ffffff10 42%, #ffffff28), #20140983;
+      --fill-glass-field: linear-gradient(160deg, #ffffffeb, #fffaf0ac 55%, #ffffffd6);
       --fill-toolbar: linear-gradient(#ffffff21, #ffffff11, #ffffff22);
-      --fill-primary: linear-gradient(#1c8b7edb, #0b6259b8);
+      --fill-primary: linear-gradient(110deg, #1c8b7edb, #0b6259b8);
       --fill-popup-action: linear-gradient(#fff, #fff);
       --fill-popup-home:
-        linear-gradient(120deg, #ffdea41a, transparent 45%, #ffc1a314),
-        radial-gradient(ellipse at 70% 30%, #e4785020, transparent 65%), #6a391c66;
+        linear-gradient(120deg, #ffdea436, transparent 45%, #ffc1a32b),
+        radial-gradient(ellipse at 70% 30%, #e4785047, transparent 65%), #6a391c66;
       --fill-popup-results: linear-gradient(#825b3dbd, #3d281eda), #372314bf;
       --solid-glass-button: #3b2c21;
       --solid-glass-field: #fffaf0;
@@ -225,6 +231,7 @@
         0 5px 16px #14090045;
       --glass-text-shadow: 0 1px 4px #170a0399;
       --glass-blur: blur(18px) saturate(128%);
+      --field-edge-top: #ffffffde;
       --field-shadow: inset 2px 2px 3px #fff, inset -2px -2px 4px #fff, 0 6px 26px #1e130a59;
       --popup-edge: #ffffff8c;
       --popup-shadow: 0 15px 60px #1a080739, inset 0 0 12px #fff1;
@@ -284,11 +291,12 @@
 }
 
 /*
- * The search field of the home page. The border is the one of ADR 0014, so that the field shows its
- * size on the light glass; the prototype has a white edge, which the inner highlights still draw.
+ * The search field of the home page. Its edge is white, as in the prototype; with higher contrast
+ * it is the border of ADR 0014, so that the field shows its size on the light glass.
  */
 @utility glass-field {
   border: 1px solid var(--color-field-border);
+  border-top-color: var(--field-edge-top);
   background: var(--fill-glass-field);
   box-shadow: var(--field-shadow);
   color: var(--color-field-text);
@@ -517,6 +525,8 @@
     --fill-appearance-chosen: linear-gradient(145deg, #1b8b7c, #00695b);
     --appearance-chosen-shadow: inset 0 1px 1px #fff6, 0 2px 5px #061a1633;
     --solid-menu: #fff8ec;
+    /* The line above 提高對比, the one of the prototype's panel of more actions. */
+    --menu-divider: #613a182b;
 
     @variant dark {
       --menu-edge: #ffffff70;
@@ -527,6 +537,7 @@
       --fill-appearance-set: #170c0638;
       --appearance-set-shadow: none;
       --solid-menu: #2b2118;
+      --menu-divider: #fff3;
     }
   }
 
@@ -556,18 +567,25 @@
 }
 
 /*
- * The 外觀 button. While its menu is open, it takes the glass of the menu, as in the prototype;
- * closed, it is a glass-button like the others. The extra attribute outranks glass-button.
+ * The 外觀 button, on top of glass-button: it has the glass of the menu, open or closed, as in the
+ * prototype. The extra attribute outranks glass-button.
  */
 @utility appearance-button {
-  &[data-state='open'][aria-expanded] {
+  &[aria-haspopup] {
     border-color: var(--menu-edge);
     border-top-color: var(--menu-edge-top);
-    background: var(--fill-menu);
+    background:
+      linear-gradient(var(--glass-tint), var(--glass-tint)),
+      var(--fill-menu);
     box-shadow: var(--menu-shadow);
     color: var(--color-menu-text);
+    text-shadow: none;
     -webkit-backdrop-filter: var(--menu-blur);
     backdrop-filter: var(--menu-blur);
+  }
+
+  &[data-state='open'] {
+    --glass-tint: transparent;
   }
 }
 
@@ -589,6 +607,35 @@
   }
 }
 
+/* The line between the options and 提高對比. Add the border width. */
+@utility menu-divider {
+  border-color: var(--menu-divider);
+}
+
+/*
+ * The switch of 提高對比, made of the parts of the options: off, the track of the options with a
+ * knob in the color of the text; on, the green of the chosen option with a white knob. The knob
+ * tells the state and has 3:1 to what is around it in both looks (WCAG 1.4.11).
+ */
+@utility contrast-switch {
+  background: var(--fill-appearance-set);
+  box-shadow: var(--appearance-set-shadow);
+
+  &[data-state='checked'] {
+    background: var(--fill-appearance-chosen);
+    box-shadow: var(--appearance-chosen-shadow);
+  }
+}
+
+@utility contrast-switch-knob {
+  background: var(--color-menu-text);
+  box-shadow: 0 1px 2px #1a0c0333;
+
+  [data-state='checked'] > & {
+    background: #fff;
+  }
+}
+
 /*
  * Phase two: the dialogs (#190), such as 篩選書店 and 排序方式 of the home page. The panel is
  * `glass-popup-home` above; these are the scrim, the dividers, the option rows, the checkbox and
@@ -601,6 +648,8 @@
   --color-popup-note: #574334;
   /* What is typed in the search field of the home page, in both themes. */
   --color-field-value: #201b18;
+  /* The line between X and GitHub at the bottom of the home page. */
+  --color-social-rule: #432b1b66;
 }
 
 @layer theme {
@@ -1038,6 +1087,98 @@
   :root {
     @variant dark {
       --color-popup-link-icon: #fff;
+    }
+  }
+}
+
+/*
+ * The capsule of X and GitHub on the home page. In the dark look the prototype gives it a darker
+ * glass than the other buttons; in the light look it is a glass-button.
+ */
+@layer theme {
+  :root {
+    @variant dark {
+      --color-social-rule: #ffffff80;
+      --fill-social: linear-gradient(120deg, #4b332282, #100e0bd1);
+      --social-edge: #ffffff80;
+      --social-shadow: inset 0 1px 2px #ffffff4a, 0 5px 16px #13090038;
+      --social-blur: blur(15px);
+    }
+  }
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    :root {
+      --fill-social: var(--solid-glass-button);
+    }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    :root {
+      --fill-social: var(--solid-glass-button);
+    }
+  }
+}
+
+@utility social-capsule {
+  @variant dark {
+    --fill-glass-button: var(--fill-social);
+    --glass-edge: var(--social-edge);
+    --glass-edge-top: var(--social-edge);
+    --glass-shadow: var(--social-shadow);
+    --glass-blur: var(--social-blur);
+  }
+}
+
+/*
+ * 提高對比, higher contrast (#203, ADR 0014). The default look keeps the colors of the prototype.
+ * When the visitor turns on 提高對比, or the system asks for more contrast and the visitor has not chosen,
+ * src/lib/applyContrast.mts sets data-contrast="more" on the root element, and these values replace
+ * the ones of the prototype that do not reach WCAG AA, or come close to it. Only semantic variables
+ * change, never a filter over the page: a filter cannot promise a ratio for each pair, and it would
+ * also change the photo, the logo and the covers. The selectors name the theme, so that a value of
+ * one theme never leaks into the other, whatever the order of the rules above.
+ */
+@layer theme {
+  :root[data-contrast='more'][data-theme='light'] {
+    /* The colors of phase one that the results page still uses (#162), until #192 replaces them. */
+    --color-primary: #00796b;
+    --color-primary-hover: #00695c;
+    --color-placeholder: #6e6e6e;
+
+    --color-field-border: #85705e;
+    --field-edge-top: #85705e;
+    --color-search-border: #85705e;
+    --color-focus: #006857;
+    --fill-primary: linear-gradient(140deg, #16806f, #005d51);
+    --fill-search-button: linear-gradient(145deg, #2a9a88, #007363 78%);
+    --fill-appearance-chosen: linear-gradient(145deg, #16806f, #00695b);
+  }
+
+  :root[data-contrast='more'][data-theme='dark'] {
+    --color-field-border: #85705e;
+    --field-edge-top: #85705e;
+    --color-popup-row-selected: #0b6259cc;
+    --fill-glass-button: linear-gradient(150deg, #ffffff38, #ffffff10 42%, #ffffff28), #2014098a;
+    --fill-glass-field: linear-gradient(160deg, #ffffffeb, #fffaf0e0 55%, #ffffffd6);
+    --fill-search-button: linear-gradient(145deg, #2a9a88, #007363 78%);
+    --fill-popup-home:
+      linear-gradient(120deg, #ffdea41a, transparent 45%, #ffc1a314),
+      radial-gradient(ellipse at 70% 30%, #e4785020, transparent 65%), #6a391c66;
+    --fill-appearance-chosen: linear-gradient(145deg, #16806f, #00695b);
+  }
+
+  /* As above: glass with no blur behind it turns solid, also with higher contrast. */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    :root[data-contrast='more'][data-theme] {
+      --fill-glass-button: var(--solid-glass-button);
+      --fill-glass-field: var(--solid-glass-field);
+      --fill-popup-home: var(--solid-popup);
+    }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    :root[data-contrast='more'][data-theme] {
+      --fill-glass-button: var(--solid-glass-button);
+      --fill-glass-field: var(--solid-glass-field);
+      --fill-popup-home: var(--solid-popup);
     }
   }
 }

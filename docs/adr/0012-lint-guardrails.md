@@ -15,7 +15,7 @@ ADR 0003 到 0011 的決定只寫在文件裡，`eslint.config.mjs` 只有各套
 | `no-effect`              | `useEffect`、`useLayoutEffect`、`useInsertionEffect`           | 本 ADR                           | `src/hooks/`                                             |
 | `no-generic-effect-hook` | 在 `src/hooks/` 寫 `useMount` 這類 effect 只執行傳入函式的包裝 | 本 ADR                           | 無                                                       |
 | `no-double-assertion`    | `as unknown as`                                                | 本 ADR                           | 無                                                       |
-| `no-web-storage`         | `localStorage`、`sessionStorage`                               | ADR 0005                         | `src/lib/theme.ts`、`src/lib/applyTheme.mts`             |
+| `no-web-storage`         | `localStorage`、`sessionStorage`                               | ADR 0005                         | `src/lib/theme.ts`、`src/lib/applyTheme.mts`、`src/lib/contrast.ts`、`src/lib/applyContrast.mts` |
 | `no-context`             | `createContext`                                                | ADR 0005、本 ADR                 | `src/lib/toast.ts`、`src/pages/results/resultsView.ts`   |
 | `no-backend-request`     | 在 `src/api/` 以外呼叫 `fetch` 或讀取後端網址                  | 本 ADR                           | `src/api/`、`src/lib/monitoring.ts`、`src/lib/sentry.ts` |
 | `no-bracket-parameter`   | 在 `src/api/` 寫 `bookstores[]` 參數                           | 本 ADR                           | 無                                                       |

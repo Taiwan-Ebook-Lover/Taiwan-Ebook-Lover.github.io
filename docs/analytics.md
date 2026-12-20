@@ -38,6 +38,7 @@
 | `open_search_panel` | 手機上點放大鏡，打開搜尋面板 | |
 | `share` | 分享搜尋結果 | `method`（`system`、`copy_link`、`facebook`、`line`、`linkedin`、`reddit`、`telegram`、`x`） |
 | `change_theme` | 換外觀。首頁的外觀選單點目前的外觀只收起選單，不送 | `theme_preference`（`system`／`light`／`dark`） |
+| `change_contrast` | 在外觀選單切換「提高對比」（首頁與結果頁）。系統的 `prefers-contrast` 改變時不送 | `contrast`（`more`／`normal`） |
 | `back_to_top` | 點回到頁首（窄版右下角的圓鈕、寬版工具列的鈕） | |
 | `view_old_browser_notice` | 舊瀏覽器看到更新提示 | |
 
@@ -64,6 +65,7 @@
 | `in_app_browser` | `app_surface` 是 `in_app` 時才有：`facebook`、`instagram`、`threads`、`line`、`wechat`、`x`、`linkedin`、`tiktok`、`telegram`、`other` |
 | `theme_preference` | 訪客選的外觀：`system`、`light`、`dark` |
 | `theme` | 訪客實際看到的：`light` 或 `dark` |
+| `contrast` | 訪客實際看到的對比：`more`（提高對比，手動打開或跟著系統）或 `normal` |
 
 App 內瀏覽器是從 User-Agent 判斷的，沒有列出的 app 會歸在 `other` 或 `browser`。
 
@@ -73,8 +75,8 @@ App 內瀏覽器是從 User-Agent 判斷的，沒有列出的 app 會歸在 `oth
 
 - **資料串流 → 加強型評估 → 網頁瀏覽 → 進階設定**：關閉「網頁會根據瀏覽記錄事件而變更」。開著的話，GA 會在程式送的 `page_view` 之外再自動送一次，瀏覽數會重複。
 - **自訂定義**：事件參數要註冊成自訂維度，才能在報表裡當作分類。註冊之前收到的資料不會回補。
-  - 事件範圍：`bookstore_id`、`bookstore_name`、`search_origin`、`order`、`tab`、`bookstore_filter`、`theme_preference`、`has_price`。
-  - 使用者範圍：`app_surface`、`in_app_browser`、`theme_preference`、`theme`。
+  - 事件範圍：`bookstore_id`、`bookstore_name`、`search_origin`、`order`、`tab`、`bookstore_filter`、`theme_preference`、`contrast`、`has_price`。
+  - 使用者範圍：`app_surface`、`in_app_browser`、`theme_preference`、`theme`、`contrast`。
   - 自訂指標（需要時）：`result_count`、`failed_bookstore_count`、`position`。
 - `search_term`、`method`、`content_group`、`link_url`、`link_domain` 是 GA 內建的維度，不必註冊。所以不註冊也能用 `link_domain` 看每間書店的導流次數。
 - 建議把 `click_book` 標成重要事件，並把事件資料保留期設為 14 個月。

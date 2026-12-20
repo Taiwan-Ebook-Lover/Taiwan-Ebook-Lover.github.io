@@ -22,7 +22,7 @@ const Option = ({ checked, onChange, children }: OptionProps) => (
     <Checkbox.Root
       checked={checked}
       onCheckedChange={onChange}
-      className="mx-0 mr-[8px] flex size-[16px] shrink-0 cursor-pointer items-center justify-center rounded-sm border border-border bg-surface hover:border-primary data-[state=checked]:border-primary data-[state=checked]:bg-primary"
+      className="mx-0 mr-[8px] flex size-[16px] shrink-0 cursor-pointer items-center justify-center rounded-sm border border-border bg-surface outline-offset-2 outline-text hover:border-primary focus-visible:outline-2 data-[state=checked]:border-primary data-[state=checked]:bg-primary"
     >
       <Checkbox.Indicator className="flex">
         {checked === 'indeterminate' ? (

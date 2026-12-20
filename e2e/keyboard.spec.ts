@@ -296,15 +296,15 @@ for (const { label, viewport } of Object.values(layouts)) {
     const { id } = api.addRecord('小王子');
     await page.goto(`/searches/${id}`);
 
-    const theme = page.getByRole('combobox', { name: '外觀' });
+    const theme = page.getByRole('button', { name: '外觀' });
     await moveTo(page, theme);
     await page.keyboard.press('Space');
-    await expect(option(page, '跟隨系統')).toBeFocused();
+    await expect(page.getByRole('radio', { name: '跟隨系統' })).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(theme).toBeFocused();
-    await page.keyboard.press('ArrowDown');
-    await page.keyboard.press('End');
-    await expect(option(page, '深色')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('ArrowLeft');
+    await expect(page.getByRole('radio', { name: '深色' })).toBeFocused();
     await page.keyboard.press('Space');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await expect(theme).toBeFocused();
