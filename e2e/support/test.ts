@@ -90,7 +90,7 @@ export const test = base.extend<Options & Fixtures>({
 export { expect };
 
 export const keywordInput = (page: Page) =>
-  page.getByPlaceholder('搜尋您想比價的電子書名關鍵字或 ISBN').filter({ visible: true });
+  page.getByPlaceholder('輸入書名、關鍵字或 ISBN').filter({ visible: true });
 
 // The current site puts a space between the two characters of this button.
 export const confirmButton = (page: Page) => page.getByRole('button', { name: /^確\s?認$/ });

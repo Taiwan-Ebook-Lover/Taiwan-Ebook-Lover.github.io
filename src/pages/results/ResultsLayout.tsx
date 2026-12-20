@@ -5,7 +5,7 @@ import BookstoreOptions from '@/components/BookstoreOptions';
 import GetApp from '@/components/GetApp';
 import KeywordForm from '@/components/KeywordForm';
 import OrderBySelect from '@/components/OrderBySelect';
-import ThemeSelect from '@/components/ThemeSelect';
+import ThemeSelect, { boxLook } from '@/components/ThemeSelect';
 import { track } from '@/lib/analytics';
 import BackToTop from './BackToTop';
 import { useCurrentSearch } from './currentSearch';
@@ -52,7 +52,7 @@ const ResultsLayout = () => {
           </span>
         </Link>
         <div className="flex items-center gap-[0.5rem] justify-self-end whitespace-nowrap">
-          <ThemeSelect triggerClassName="border-border-on-primary" />
+          <ThemeSelect triggerClassName={`${boxLook} border-border-on-primary`} />
           <GetApp triggerClassName="text-on-primary" />
         </div>
       </header>

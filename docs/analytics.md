@@ -26,11 +26,11 @@
 | `select_bookstore_tab` | 切換書店分頁 | `tab`（書店 id 或 `all`） |
 | `change_order` | 改排序 | `order`（`default`／`priceAsc`／`priceDesc`） |
 | `filter_bookstores` | 改了書店篩選 | `bookstore_filter`、`bookstore_count` |
-| `view_supported_bookstores` | 在首頁打開支援的書店清單 | |
+| `view_supported_bookstores` | 在首頁按「查看支援書店」，打開支援的書店清單 | |
 | `click_bookstore_website` | 在清單裡點書店的網站 | `bookstore_id`、`bookstore_name`、`link_url`、`link_domain` |
-| `click_github` | 點 GitHub | `link_url`、`link_domain` |
-| `click_x` | 點「在推特上追蹤我們」 | `link_url`、`link_domain` |
-| `open_get_app` | 手機上打開 Get App | |
+| `click_github` | 點首頁底部的「GitHub 專案」 | `link_url`、`link_domain` |
+| `click_x` | 點首頁底部的「在 X 追蹤我們」 | `link_url`、`link_domain` |
+| `open_get_app` | 手機上在結果頁打開 Get App（首頁直接顯示兩枚徽章） | |
 | `click_app_store`、`click_google_play` | 點 App 的商店徽章 | `link_url`、`link_domain` |
 | `click_logo` | 在結果頁點 logo 回首頁 | |
 | `open_search_panel` | 手機上點放大鏡，打開搜尋面板 | |

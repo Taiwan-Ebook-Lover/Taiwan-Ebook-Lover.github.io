@@ -2,7 +2,8 @@ import { faSearch } from '@fortawesome/free-solid-svg-icons/faSearch';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import type { FormEvent } from 'react';
 
-const hint = '搜尋您想比價的電子書名關鍵字或 ISBN';
+/** The hint of every search field (docs/redesign-spec.md 1.1). */
+export const keywordHint = '輸入書名、關鍵字或 ISBN';
 
 interface KeywordFormProps {
   value: string;
@@ -25,8 +26,8 @@ const KeywordForm = ({ value, onChange, onSearch }: KeywordFormProps) => {
       <input
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        placeholder={hint}
-        aria-label={hint}
+        placeholder={keywordHint}
+        aria-label={keywordHint}
         className="min-w-0 flex-1 outline-none placeholder:text-placeholder"
       />
       <button

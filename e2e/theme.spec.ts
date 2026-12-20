@@ -1,24 +1,33 @@
 import type { Page } from '@playwright/test';
 import { expect, expectHomePage, test } from './support/test';
 
-/** Reads a pixel of the page background from a screenshot: what a visitor really sees. */
+/**
+ * Reads how bright the page looks in a screenshot: what a visitor really sees. The home page shows
+ * a photo of a bookshelf in both themes, darker or lighter, so this takes the mean of the whole
+ * window rather than one pixel.
+ */
 const backgroundTone = async (page: Page) => {
-  const viewport = page.viewportSize();
-  if (!viewport) throw new Error('The page has no fixed viewport.');
-  const clip = { x: 4, y: viewport.height - 4, width: 1, height: 1 };
-  const screenshot = await page.screenshot({ clip });
+  const screenshot = await page.screenshot();
   const brightness = await page.evaluate(async (png) => {
     const image = new Image();
     image.src = `data:image/png;base64,${png}`;
     await image.decode();
-    const context = document.createElement('canvas').getContext('2d');
+    const canvas = document.createElement('canvas');
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const context = canvas.getContext('2d');
     if (!context) throw new Error('The browser has no canvas.');
     context.drawImage(image, 0, 0);
-    const [red, green, blue] = context.getImageData(0, 0, 1, 1).data;
-    return (red + green + blue) / 3;
+    const { data } = context.getImageData(0, 0, image.width, image.height);
+    let sum = 0;
+    for (let index = 0; index < data.length; index += 4) {
+      sum += data[index] + data[index + 1] + data[index + 2];
+    }
+    return sum / (data.length / 4) / 3;
   }, screenshot.toString('base64'));
-  if (brightness < 64) return 'dark';
-  return brightness > 192 ? 'light' : 'unclear';
+  // The dark bookshelf is about 85 and the light one about 140; the other pages are near 0 or 255.
+  if (brightness < 110) return 'dark';
+  return brightness > 120 ? 'light' : 'unclear';
 };
 
 const expectTone = (page: Page, tone: 'dark' | 'light') =>

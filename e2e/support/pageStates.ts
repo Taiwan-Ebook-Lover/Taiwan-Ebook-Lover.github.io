@@ -84,7 +84,7 @@ const openFilter = async (page: Page) => {
 
 const openSupportedBookstores = async (page: Page) => {
   await openHome(page);
-  await page.getByText(/哪 \d+ 間台灣線上電子書店/).click();
+  await page.getByRole('button', { name: '查看支援書店' }).click();
   await expect(page.getByRole('link', { name: readmoo.displayName })).toBeVisible();
 };
 
@@ -147,15 +147,7 @@ const definitions: StateDefinition[] = [
       await openSupportedBookstores(page);
     },
   },
-  {
-    page: '首頁',
-    detail: 'Get App 對話框打開',
-    layouts: ['phone'],
-    open: async (page) => {
-      await openHome(page);
-      await openDialog(page, 'Get App');
-    },
-  },
+
   { page: '結果頁', open: openResults },
   {
     page: '結果頁',
@@ -287,6 +279,15 @@ const definitions: StateDefinition[] = [
       await openResults(page);
       await openDialog(page, '打開搜尋面板', '搜尋');
       await openMenu(page, '結果排序');
+    },
+  },
+  {
+    page: '結果頁',
+    detail: 'Get App 對話框打開',
+    layouts: ['phone'],
+    open: async (page) => {
+      await openResults(page);
+      await openDialog(page, 'Get App');
     },
   },
   {
