@@ -20,3 +20,4 @@
 | 執行或新增 E2E 測試 | [`docs/e2e.md`](docs/e2e.md) |
 | 動到 Sentry、source map 或 Release 的設定 | [`docs/error-monitoring.md`](docs/error-monitoring.md) |
 | 看懂 PR 的品質留言，新增對話框、選單或頁面 | [`docs/quality.md`](docs/quality.md) |
+| 第二階段改版（liquid glass 的首頁與結果頁）：版面、操作、狀態機與驗收路徑 | [`docs/redesign-spec.md`](docs/redesign-spec.md)，決定見 [ADR 0014](docs/adr/0014-liquid-glass-phase-two.md) |
