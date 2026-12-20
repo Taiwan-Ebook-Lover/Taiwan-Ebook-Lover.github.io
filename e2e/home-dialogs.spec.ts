@@ -5,6 +5,7 @@ import {
   applyHomeOrder,
   bookTitles,
   expect,
+  expectBookstoreTabs,
   expectHomePage,
   expectResultsPage,
   homeFilterButton,
@@ -46,13 +47,19 @@ test('驗收路徑 A：選三家、價格由低至高，送出後兩項都帶進
 
   await expectResultsPage(page);
   await expect(page).toHaveURL((url) => url.searchParams.get('order') === 'priceAsc');
-  await expect(page.getByRole('tab')).toHaveText([
+  await expectBookstoreTabs(page, [
     '全部',
     readmoo.displayName,
     kobo.displayName,
     pubu.displayName,
   ]);
-  await expect(bookTitles(page)).toHaveText(['測試書丙', '測試書戊', '測試書甲', '測試書丁', '測試書乙']);
+  await expect(bookTitles(page)).toHaveText([
+    '測試書丙',
+    '測試書戊',
+    '測試書甲',
+    '測試書丁',
+    '測試書乙',
+  ]);
   expect(api.receivedSearches).toEqual([
     { keyword: '小王子', bookstoreIds: [readmoo.id, kobo.id, pubu.id] },
   ]);
