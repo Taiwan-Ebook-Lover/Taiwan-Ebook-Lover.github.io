@@ -276,8 +276,8 @@ test.describe('首頁', () => {
   });
 
   test('換外觀，並更新訪客的屬性', async ({ page }) => {
-    await page.getByRole('combobox', { name: '外觀' }).click();
-    await page.getByRole('option', { name: '深色' }).click();
+    await page.getByRole('button', { name: '外觀' }).click();
+    await page.getByRole('radio', { name: '深色' }).click();
 
     await expectEvents(page, 'change_theme', [{ theme_preference: 'dark' }]);
     const properties = (await commands(page))

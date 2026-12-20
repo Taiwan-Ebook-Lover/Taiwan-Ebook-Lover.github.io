@@ -497,3 +497,94 @@
   background-position: 0 -2.5px;
   background-size: 10px 10px;
 }
+
+/*
+ * The appearance menu of the home page (#189), and its three options, which the panel of more
+ * actions on the results page also shows. Every value is the one of the prototype, also the
+ * colors: the default look keeps the prototype, and the choices for WCAG AA go to a separate
+ * setting of higher contrast (#203).
+ */
+@layer theme {
+  :root {
+    --menu-edge: #fff;
+    --menu-edge-top: #fff;
+    --fill-menu: linear-gradient(140deg, #ffffffeb, #fff6e6db);
+    --menu-shadow: inset 0 1px 2px #fff, 0 3px 12px #39240e33;
+    --menu-blur: blur(24px) saturate(130%);
+    --color-menu-text: #33271e;
+    --fill-appearance-set: #4f352010;
+    --appearance-set-shadow: inset 0 0 0 1px #58351b12;
+    --fill-appearance-chosen: linear-gradient(145deg, #1b8b7c, #00695b);
+    --appearance-chosen-shadow: inset 0 1px 1px #fff6, 0 2px 5px #061a1633;
+    --solid-menu: #fff8ec;
+
+    @variant dark {
+      --menu-edge: #ffffff70;
+      --menu-edge-top: #fffb;
+      --fill-menu: linear-gradient(140deg, #fff2, transparent), #211910bc;
+      --menu-shadow: inset 0 1px 3px #fff3, 0 4px 16px #24150534;
+      --color-menu-text: #fff;
+      --fill-appearance-set: #170c0638;
+      --appearance-set-shadow: none;
+      --solid-menu: #2b2118;
+    }
+  }
+
+  /* Without a blur behind it, the menu turns solid, like the other glass (ADR 0014). */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    :root {
+      --fill-menu: var(--solid-menu);
+    }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    :root {
+      --fill-menu: var(--solid-menu);
+    }
+  }
+}
+
+/* A menu that opens from a button on the home page. */
+@utility glass-menu-home {
+  border: 1px solid var(--menu-edge);
+  border-top-color: var(--menu-edge-top);
+  background: var(--fill-menu);
+  box-shadow: var(--menu-shadow);
+  color: var(--color-menu-text);
+  text-shadow: none;
+  -webkit-backdrop-filter: var(--menu-blur);
+  backdrop-filter: var(--menu-blur);
+}
+
+/*
+ * The 外觀 button. While its menu is open, it takes the glass of the menu, as in the prototype;
+ * closed, it is a glass-button like the others. The extra attribute outranks glass-button.
+ */
+@utility appearance-button {
+  &[data-state='open'][aria-expanded] {
+    border-color: var(--menu-edge);
+    border-top-color: var(--menu-edge-top);
+    background: var(--fill-menu);
+    box-shadow: var(--menu-shadow);
+    color: var(--color-menu-text);
+    -webkit-backdrop-filter: var(--menu-blur);
+    backdrop-filter: var(--menu-blur);
+  }
+}
+
+/* The track that holds the three options. */
+@utility appearance-set {
+  background: var(--fill-appearance-set);
+  box-shadow: var(--appearance-set-shadow);
+}
+
+@utility appearance-option {
+  &[data-state='off']:hover {
+    background: var(--color-glass-hover);
+  }
+
+  &[data-state='on'] {
+    background: var(--fill-appearance-chosen);
+    box-shadow: var(--appearance-chosen-shadow);
+    color: #fff;
+  }
+}

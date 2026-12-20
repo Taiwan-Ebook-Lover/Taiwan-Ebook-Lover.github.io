@@ -37,11 +37,11 @@ const findInteractive = async (page: Page) =>
   (await findOpenLayer(page)).evaluateHandle((layer) => {
     const selector = [
       'a[href], button, input, select, textarea, summary, [contenteditable], [tabindex="0"]',
-      ...['button', 'link', 'checkbox', 'combobox', 'option', 'tab'].map((r) => `[role=${r}]`),
+      ...['button', 'link', 'checkbox', 'combobox', 'option', 'tab', 'radio'].map((r) => `[role=${r}]`),
     ].join();
     return [...layer.querySelectorAll<HTMLElement>(selector)].filter(
       (element) =>
-        !element.matches(':disabled, [aria-hidden=true], [role=tablist]') &&
+        !element.matches(':disabled, [aria-hidden=true], [role=tablist], [role=radiogroup]') &&
         element.checkVisibility({ visibilityProperty: true }) &&
         element.getClientRects().length > 0,
     );
@@ -76,10 +76,11 @@ export const walkFocus = async (
       key = 'Tab';
     } else if (isNew) {
       await onStop(element);
-      // The arrow keys move inside of a menu and a list of tabs.
-      key = role === 'tab' ? 'ArrowRight' : role === 'option' ? 'ArrowDown' : 'Tab';
+      // The arrow keys move inside of a menu, a list of tabs and a group of options side by side.
+      key =
+        role === 'tab' || role === 'radio' ? 'ArrowRight' : role === 'option' ? 'ArrowDown' : 'Tab';
     } else if (key === 'ArrowRight') {
-      // Back at the first tab, after all of the others.
+      // Back at the first tab or option, after all of the others.
       key = 'Tab';
     } else {
       break;

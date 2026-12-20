@@ -35,7 +35,7 @@
 | `click_logo` | 在結果頁點 logo 回首頁 | |
 | `open_search_panel` | 手機上點放大鏡，打開搜尋面板 | |
 | `share` | 分享搜尋結果 | `method`（`system`、`copy_link`、`facebook`、`line`、`linkedin`、`reddit`、`telegram`、`x`） |
-| `change_theme` | 換外觀 | `theme_preference`（`system`／`light`／`dark`） |
+| `change_theme` | 換外觀。首頁的外觀選單點目前的外觀只收起選單，不送 | `theme_preference`（`system`／`light`／`dark`） |
 | `back_to_top` | 點回到頁首 | |
 | `view_old_browser_notice` | 舊瀏覽器看到更新提示 | |
 

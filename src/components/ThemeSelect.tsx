@@ -13,10 +13,6 @@ const options = {
 /** The look of phase one, which the results page keeps until #192. Add a border color. */
 export const boxLook = 'size-[2.5rem] rounded-sm border bg-surface text-lg text-text';
 
-/** The round glass button of the home page. */
-export const glassLook =
-  'glass-button size-[36px] rounded-full text-[20px] outline-offset-2 outline-focus focus-visible:outline-2 md:size-[42px] md:text-[21px]';
-
 interface ThemeSelectProps {
   /** The size, shape and colors of the button. */
   triggerClassName?: string;

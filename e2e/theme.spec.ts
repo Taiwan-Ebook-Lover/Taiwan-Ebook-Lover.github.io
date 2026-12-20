@@ -1,5 +1,13 @@
 import type { Page } from '@playwright/test';
-import { expect, expectHomePage, test } from './support/test';
+import { readmoo } from './support/mockApi';
+import {
+  confirmFilter,
+  expect,
+  expectHomePage,
+  keywordInput,
+  searchFor,
+  test,
+} from './support/test';
 
 /**
  * Reads how bright the page looks in a screenshot: what a visitor really sees. The home page shows
@@ -33,11 +41,26 @@ const backgroundTone = async (page: Page) => {
 const expectTone = (page: Page, tone: 'dark' | 'light') =>
   expect.poll(() => backgroundTone(page)).toBe(tone);
 
+/** The menu of the home page. */
+const appearanceButton = (page: Page) => page.getByRole('button', { name: '外觀' });
+
+/** The select of the results page, which keeps the look of phase one until #192. */
 const themeSelect = (page: Page) => page.getByRole('combobox', { name: '外觀' });
 
+const appearanceOption = (page: Page, name: string) => page.getByRole('radio', { name });
+
 const chooseTheme = async (page: Page, name: string) => {
-  await themeSelect(page).click();
-  await page.getByRole('option', { name }).click();
+  await appearanceButton(page).click();
+  await appearanceOption(page, name).click();
+  await expect(page.getByRole('radio')).toHaveCount(0);
+};
+
+/** Opens the menu of the home page to read the chosen option, and closes it again. */
+const expectPreference = async (page: Page, name: string) => {
+  await appearanceButton(page).click();
+  await expect(page.getByRole('radio', { checked: true })).toHaveAccessibleName(name);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('radio')).toHaveCount(0);
 };
 
 for (const system of ['light', 'dark'] as const) {
@@ -62,7 +85,7 @@ for (const system of ['light', 'dark'] as const) {
       await expectTone(page, other);
 
       await page.reload();
-      await expect(themeSelect(page)).toHaveText(otherName);
+      await expectPreference(page, otherName);
       await expectTone(page, other);
 
       await page.close();
@@ -79,7 +102,7 @@ for (const system of ['light', 'dark'] as const) {
       // Without the app's code, the page stays at what a visitor sees before React renders.
       await page.route('**/*.js', (route) => route.abort());
       await page.reload();
-      await expect(themeSelect(page)).toHaveCount(0);
+      await expect(appearanceButton(page)).toHaveCount(0);
       expect(await backgroundTone(page)).toBe(other);
     });
   });
@@ -92,7 +115,7 @@ test.describe('系統設定是深色時，首次載入', () => {
     await page.route('**/*.js', (route) => route.abort());
     await page.goto('/');
 
-    await expect(themeSelect(page)).toHaveCount(0);
+    await expect(appearanceButton(page)).toHaveCount(0);
     expect(await backgroundTone(page)).toBe('dark');
   });
 
@@ -120,7 +143,7 @@ test('在另一個分頁改選，這個分頁跟著變', async ({ page, context 
   await chooseTheme(otherTab, '深色');
 
   await expectTone(page, 'dark');
-  await expect(themeSelect(page)).toHaveText('深色');
+  await expectPreference(page, '深色');
 });
 
 test.describe('讀不到有效的選擇時，跟隨系統且不報錯', () => {
@@ -143,7 +166,7 @@ test.describe('讀不到有效的選擇時，跟隨系統且不報錯', () => {
       await page.addInitScript(prepare);
       await page.goto('/');
 
-      await expect(themeSelect(page)).toHaveText('跟隨系統');
+      await expectPreference(page, '跟隨系統');
       await expectTone(page, 'dark');
 
       await chooseTheme(page, '淺色');
@@ -162,20 +185,110 @@ test('改回跟隨系統', async ({ page }) => {
   await expectTone(page, 'light');
 });
 
-test('只用鍵盤切換', async ({ page }) => {
+test('只用鍵盤打開外觀選單、選取，關閉後焦點回到按鈕', async ({ page }) => {
   await page.goto('/');
   await expectHomePage(page);
   await page.keyboard.press('Tab');
-  await expect(themeSelect(page)).toBeFocused();
+  await expect(appearanceButton(page)).toBeFocused();
+  await expect(appearanceButton(page)).toHaveAttribute('aria-expanded', 'false');
+
+  // The focus starts on the chosen option, and Escape closes without a choice.
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('option', { name: '跟隨系統' })).toBeFocused();
-  await page.keyboard.press('End');
-  await expect(page.getByRole('option', { name: '深色' })).toBeFocused();
+  await expect(appearanceOption(page, '跟隨系統')).toBeFocused();
+  await expect(appearanceOption(page, '跟隨系統')).toBeChecked();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('radio')).toHaveCount(0);
+  await expect(appearanceButton(page)).toBeFocused();
+
+  // The arrow keys only move the focus; Enter or Space chooses.
+  await page.keyboard.press('Space');
+  await page.keyboard.press('ArrowLeft');
+  await expect(appearanceOption(page, '深色')).toBeFocused();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await page.keyboard.press('Enter');
 
-  await expect(themeSelect(page)).toHaveText('深色');
-  await expect(themeSelect(page)).toBeFocused();
+  await expect(page.getByRole('radio')).toHaveCount(0);
+  await expect(appearanceButton(page)).toBeFocused();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expectTone(page, 'dark');
+
+  await page.keyboard.press('Enter');
+  await expect(appearanceOption(page, '深色')).toBeFocused();
+  await expect(appearanceOption(page, '深色')).toBeChecked();
+  await page.keyboard.press('ArrowRight');
+  await expect(appearanceOption(page, '跟隨系統')).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(appearanceOption(page, '淺色')).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(appearanceButton(page)).toBeFocused();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+});
+
+test('選跟隨系統後，系統改色時畫面即時跟著變，按鈕仍是跟隨系統', async ({ page }) => {
+  await page.goto('/');
+  await chooseTheme(page, '深色');
+  await chooseTheme(page, '跟隨系統');
+  await expectTone(page, 'light');
+
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expectTone(page, 'dark');
+  await expectPreference(page, '跟隨系統');
+
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expectTone(page, 'light');
+});
+
+for (const [name, tone] of [
+  ['深色', 'dark'],
+  ['淺色', 'light'],
+] as const) {
+  test(`手動選${name}後，系統改色時不跟著變`, async ({ page }) => {
+    await page.goto('/');
+    await chooseTheme(page, name);
+    await expectTone(page, tone);
+
+    for (const colorScheme of ['dark', 'light'] as const) {
+      await page.emulateMedia({ colorScheme });
+      await expect(page.locator('html')).toHaveAttribute('data-theme', tone);
+    }
+    await expectTone(page, tone);
+    await expectPreference(page, name);
+  });
+}
+
+test('改外觀不搜尋，不清掉輸入中的字，也不改書店選取', async ({ page, api }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: '篩選書店' }).click();
+  await page.getByRole('checkbox', { name: readmoo.displayName }).uncheck();
+  await confirmFilter(page);
+  await keywordInput(page).fill('小王子');
+
+  await chooseTheme(page, '深色');
+  await chooseTheme(page, '跟隨系統');
+  await chooseTheme(page, '淺色');
+
+  await expect(keywordInput(page)).toHaveValue('小王子');
+  await expectHomePage(page);
+  expect(api.receivedSearches).toEqual([]);
+
+  await searchFor(page, '小王子');
+  await expect.poll(() => api.receivedSearches).toHaveLength(1);
+  expect(api.receivedSearches[0].bookstoreIds).not.toContain(readmoo.id);
+  expect(api.receivedSearches[0].bookstoreIds.length).toBeGreaterThan(0);
+});
+
+test('手機上選單在按鈕下方，往左收進視窗內', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  // The open menu hides the rest of the page from the accessibility tree.
+  const button = await appearanceButton(page).boundingBox();
+  await appearanceButton(page).click();
+
+  const menu = page.getByRole('dialog', { name: '外觀' });
+  await expect(menu).toBeInViewport({ ratio: 1 });
+  const box = await menu.boundingBox();
+  expect(button && box && box.y >= button.y + button.height).toBe(true);
+  expect(box && box.x + box.width).toBeLessThanOrEqual(390 - 16);
 });
 
 interface Box {
