@@ -7,9 +7,17 @@ import { scrollToTop } from '@/lib/scroll';
 
 const visibleFrom = 400;
 
-/** Only scrolls: the bookstore, the order and the search stay as they are. */
+/** The heading at the start of the results, which gets the focus from 回到頁首. */
+export const resultsHeadingId = 'results-heading';
+
+/**
+ * Only scrolls: the bookstore, the order and the search stay as they are. The button hides on the
+ * way up, and Chrome stops a smooth scroll when it takes the focus from a hidden button. So the
+ * focus goes first to the heading of the results, where the next Tab key continues from the top.
+ */
 const backToTop = () => {
   track('back_to_top', {});
+  document.getElementById(resultsHeadingId)?.focus({ preventScroll: true });
   scrollToTop();
 };
 
@@ -34,7 +42,6 @@ const BackToTop = () => {
 export const ToolbarBackToTop = () => {
   const isVisible = useIsScrolledPast(visibleFrom);
 
-  // Hidden rather than gone, so that a focus on it is not lost while the page scrolls.
   return (
     <button
       type="button"

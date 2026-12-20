@@ -165,6 +165,51 @@ test('捲動後出現回到頁首，按下只改捲動位置', async ({ page, ap
   expect(api.receivedSearches).toEqual([]);
 });
 
+// With smooth scrolling, as most visitors have it: the button hides on the way up.
+test.describe('平滑捲動', () => {
+  test.use({ contextOptions: { reducedMotion: 'no-preference' } });
+
+  for (const [label, viewport, firstStop] of [
+    ['桌面', { width: 1440, height: 900 }, 'tabpanel'],
+    ['平板橫向', { width: 1194, height: 834 }, 'tabpanel'],
+    ['手機', { width: 390, height: 844 }, 'tab'],
+  ] as const) {
+    for (const way of ['滑鼠', '鍵盤']) {
+      test(`${label}用${way}按回到頁首，捲到最上面，焦點在結果的開頭`, async ({ page, api }) => {
+        await page.setViewportSize(viewport);
+        const { id, results } = api.addRecord('小王子', [readmoo.id]);
+        const [book] = booksByStore[readmoo.id];
+        results[0].books = Array.from({ length: 30 }, (_, index) => ({
+          ...book,
+          title: `測試書 ${index}`,
+        }));
+        await page.goto(`/searches/${id}`);
+        await expect(bookTitles(page)).toHaveCount(30);
+        await page.evaluate(() => window.scrollTo({ top: 2000, behavior: 'instant' }));
+        const backToTop = page.getByRole('button', { name: '回到頁首' });
+
+        if (way === '滑鼠') {
+          await backToTop.click();
+        } else {
+          await backToTop.focus();
+          await page.keyboard.press('Enter');
+        }
+
+        await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+        await expect(backToTop).toBeHidden();
+        await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+        await page.keyboard.press('Tab');
+        // Then the results, from their start: the list of books, or the tabs of the bookstores.
+        await expect(
+          firstStop === 'tab'
+            ? page.getByRole('tab', { name: '全部' })
+            : page.getByRole('tabpanel'),
+        ).toBeFocused();
+      });
+    }
+  }
+});
+
 test('點 Logo 回首頁，外觀偏好不變', async ({ page, api }) => {
   await openRecord(page, api, [readmoo.id]);
   await page.getByRole('combobox', { name: '外觀' }).click();

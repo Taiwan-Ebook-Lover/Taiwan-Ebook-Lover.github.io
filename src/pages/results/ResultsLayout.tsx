@@ -13,7 +13,7 @@ import ThemeSelect, { boxLook } from '@/components/ThemeSelect';
 import { track } from '@/lib/analytics';
 import { useIsWideLayout } from '@/lib/layout';
 import { scrollToTop } from '@/lib/scroll';
-import BackToTop from './BackToTop';
+import BackToTop, { resultsHeadingId } from './BackToTop';
 import { toBookstoreEntries } from './bookstoreEntries';
 import { useCurrentSearch } from './currentSearch';
 import { allBookstores, ResultsViewContext } from './resultsView';
@@ -120,7 +120,8 @@ const ResultsLayout = () => {
 
   const entries = results && toBookstoreEntries(results);
   const heading = (
-    <h1 className="sr-only">
+    // 回到頁首 moves the focus here, at the start of the results.
+    <h1 id={resultsHeadingId} tabIndex={-1} className="sr-only">
       {search.searchedKeyword ? `「${search.searchedKeyword}」的搜尋結果` : '搜尋結果'}
     </h1>
   );
