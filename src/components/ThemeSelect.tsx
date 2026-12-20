@@ -1,13 +1,13 @@
-import { Monitor, Moon, Sun } from 'lucide-react';
 import { Select } from 'radix-ui';
+import { MoonIcon, SunIcon, SystemIcon } from '@/components/icons';
 import { useKeyboardOutline } from '@/hooks/useKeyboardOutline';
 import { trackThemeChange } from '@/lib/analytics';
 import { setThemePreference, type ThemePreference, useThemePreference } from '@/lib/theme';
 
 const options = {
-  system: { label: '跟隨系統', Icon: Monitor },
-  light: { label: '淺色', Icon: Sun },
-  dark: { label: '深色', Icon: Moon },
+  system: { label: '跟隨系統', Icon: SystemIcon },
+  light: { label: '淺色', Icon: SunIcon },
+  dark: { label: '深色', Icon: MoonIcon },
 };
 
 /** The look of phase one, which the results page keeps until #192. Add a border color. */
@@ -15,7 +15,7 @@ export const boxLook = 'size-[2.5rem] rounded-sm border bg-surface text-lg text-
 
 /** The round glass button of the home page. */
 export const glassLook =
-  'glass-button size-[36px] rounded-full text-[20px] outline-offset-2 outline-focus focus-visible:outline-2 md:size-[42px] md:text-[23px]';
+  'glass-button size-[36px] rounded-full text-[20px] outline-offset-2 outline-focus focus-visible:outline-2 md:size-[42px] md:text-[21px]';
 
 interface ThemeSelectProps {
   /** The size, shape and colors of the button. */
@@ -41,7 +41,7 @@ const ThemeSelect = ({
         onPointerDown={onPointerUse}
         className={`flex shrink-0 cursor-pointer items-center justify-center transition-colors ${triggerClassName}`}
       >
-        <Icon aria-hidden className="size-[1em]" />
+        <Icon className="size-[1em]" />
         <span className="sr-only">
           <Select.Value />
         </span>
@@ -61,7 +61,7 @@ const ThemeSelect = ({
                 value={value}
                 className={`flex cursor-pointer items-center gap-[8px] px-[12px] py-[5px] data-highlighted:bg-page data-[state=checked]:bg-primary-soft data-[state=checked]:font-semibold ${outlineClassName}`}
               >
-                <ItemIcon aria-hidden className="size-[1.15em]" />
+                <ItemIcon className="size-[1.15em]" />
                 <Select.ItemText>{label}</Select.ItemText>
               </Select.Item>
             ))}

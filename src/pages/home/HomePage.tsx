@@ -41,24 +41,26 @@ const HomePage = () => {
   // The rows above and below the main content are as tall as each other, so that the content is in
   // the middle of the window, as in the prototype.
   return (
-    <div className="shelf-backdrop home-vignette grid min-h-dvh grid-rows-[1fr_auto_1fr] text-text">
-      <header className="flex items-start justify-end gap-[10px] px-[16px] pt-[20px] pb-[24px] md:px-[24px] md:pt-[31px] lg:px-[36px] lg:pt-[32px]">
-        <ThemeSelect triggerClassName={glassLook} />
+    <div className="shelf-backdrop home-shade grid min-h-dvh grid-rows-[1fr_auto_1fr] text-[17px] font-medium text-text">
+      <header className="flex items-start justify-end gap-[7px] px-[16px] pt-[20px] pb-[24px] md:gap-[10px] md:px-[24px] md:pt-[30px] lg:px-[36px]">
+        <span className="mr-[2px] md:mr-[4px]">
+          <ThemeSelect triggerClassName={glassLook} />
+        </span>
         <GetApp alwaysBadges />
       </header>
       <main className="flex flex-col items-center px-[18px]">
-        <img src={logo} alt="" className="w-[109px] md:w-[136px]" />
-        <h1 className="mt-[13px] text-[32px] leading-[1.2] font-extrabold tracking-[0.06em] text-heading home-title md:mt-[20px] md:text-[46px]">
+        <img src={logo} alt="" className="home-logo w-[108px] md:w-[136px]" />
+        <h1 className="home-title mt-[14px] text-[31px] leading-[1.3] font-bold tracking-[0.055em] text-heading md:mt-[16px] md:text-[46px]">
           台灣電子書搜尋
         </h1>
-        <div className="mt-[30px] flex w-full justify-center md:mt-[37px]">
+        <div className="mt-[28px] flex w-full justify-center md:mt-[36px]">
           <HomeSearch
             value={keyword}
             onChange={setKeyword}
             onSearch={() => startSearch({ q: keyword, bookstores, order }, 'home')}
           />
         </div>
-        <div className="mt-[19px] grid w-full grid-cols-2 gap-[10px] md:mt-[26px] md:flex md:w-auto md:justify-center md:gap-[16px] md:*:w-[173px]">
+        <div className="mt-[18px] grid w-full grid-cols-2 gap-[10px] md:mt-[24px] md:flex md:w-auto md:justify-center md:gap-[16px]">
           <BookstoreFilter
             value={bookstores}
             onChange={setBookstores}
@@ -67,11 +69,11 @@ const HomePage = () => {
           />
           <OrderBySelect value={order} onChange={changeOrder} look="glass" />
         </div>
-        <div className="mt-[19px] md:mt-[23px]">
+        <div className="mt-[18px] md:mt-[22px]">
           <BookstoreSupport />
         </div>
       </main>
-      <footer className="flex items-end justify-center px-[16px] pt-[24px] pb-[30px] md:pb-[35px]">
+      <footer className="flex items-end justify-center px-[16px] pt-[24px] pb-[30px] md:pb-[34px]">
         <SocialLinks />
       </footer>
     </div>

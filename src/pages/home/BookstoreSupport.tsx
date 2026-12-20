@@ -1,9 +1,9 @@
 import { faCircleCheck } from '@fortawesome/free-solid-svg-icons/faCircleCheck';
 import { faCircleXmark } from '@fortawesome/free-solid-svg-icons/faCircleXmark';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { ChevronRight, Store } from 'lucide-react';
 import { useBookstores } from '@/api/bookstores';
 import { glassButtonClassName } from '@/components/glass';
+import { ChevronRightIcon, StoreIcon } from '@/components/icons';
 import Popover from '@/components/Popover';
 import { outbound, track } from '@/lib/analytics';
 import { bookstoreLogo } from '@/lib/bookstoreLogo';
@@ -27,10 +27,13 @@ const BookstoreSupport = () => {
         if (isOpen) track('view_supported_bookstores', {});
       }}
       trigger={
-        <button type="button" className={`${glassButtonClassName} h-[44px]`}>
-          <Store aria-hidden className="size-[18px] shrink-0 md:size-[20px]" />
+        <button
+          type="button"
+          className={`${glassButtonClassName} h-[44px] gap-[10px] px-[20px] text-[15px] md:text-[16px]`}
+        >
+          <StoreIcon className="size-[1.22em] shrink-0" />
           查看支援書店
-          <ChevronRight aria-hidden className="-ml-[2px] size-[16px] shrink-0 opacity-80" />
+          <ChevronRightIcon className="-ml-[5px] size-[16px] shrink-0" />
         </button>
       }
     >

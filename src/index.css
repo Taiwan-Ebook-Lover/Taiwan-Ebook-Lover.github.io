@@ -148,26 +148,43 @@
   --color-glass-hover: #ffffff66;
 }
 
+/*
+ * The fills, edges, shadows and blur of the glass follow the CSS of the prototype. ADR 0014 changed
+ * only the colors that text sits on, for WCAG AA; those values are the ones of the ADR.
+ */
 @layer theme {
   :root {
     --fill-scrim: linear-gradient(#fff9eeea, #f8f1e6f2);
     --fill-sidebar: linear-gradient(#fffaeecd, #fffaeecd);
-    --fill-glass-button: linear-gradient(#ffffffdc, #fff9ef94, #fffdf9c4);
-    --fill-glass-field: linear-gradient(#fffffff7, #fffdf4c7, #ffffffe8);
+    --fill-glass-button: linear-gradient(155deg, #ffffffdc, #fff9ef94 60%, #fffdf9c4);
+    --fill-glass-field: linear-gradient(155deg, #fffffff7, #fffdf4c7 62%, #ffffffe8);
     --fill-toolbar: linear-gradient(#ffffffed, #fffaf2a8);
     --fill-primary: linear-gradient(#16806f, #005d51);
-    --fill-search-button: linear-gradient(#2a9a88, #007363);
-    --fill-popup-action: linear-gradient(#137f70, #006254);
-    --fill-popup-home: linear-gradient(#fffdf6e3, #fff6e8ae, #fffdf6d4);
+    --fill-search-button: linear-gradient(145deg, #2a9a88, #007363 78%);
+    --fill-popup-action: linear-gradient(145deg, #137f70, #006254);
+    --fill-popup-home: linear-gradient(130deg, #fffdf6e3, #fff6e8ae 55%, #fffdf6d4);
     --fill-popup-results: linear-gradient(#fffdf6f7, #f9eddbed);
     /* Without blur behind them, which happens in the cases listed at the glass classes. */
     --solid-glass-button: #fffaf2;
     --solid-glass-field: #fffdf6;
     --solid-toolbar: #fffaf2;
     --solid-popup: #fffaf0;
-    /* The edge of glass: light catches it on the top. */
-    --glass-edge: #ffffffb3;
-    --glass-shadow: 0 6px 18px #4a2f1a2e;
+
+    /* The edge of glass, brighter on the top where the light comes from. */
+    --glass-edge: #fffc;
+    --glass-edge-top: #fff;
+    --glass-shadow:
+      inset 1px 1px 2px #fff, inset -1px -1px 3px #fff, inset 0 0 12px #fff5, 0 4px 15px #56280d30,
+      0 1px 3px #30190521;
+    --glass-text-shadow: none;
+    --glass-blur: blur(19px) saturate(130%);
+    --field-shadow:
+      inset 2px 2px 3px #fff, inset -2px -2px 5px #fff, 0 6px 22px #4e2d1938, 0 1px 3px #30190521;
+    --popup-edge: #fff;
+    --popup-shadow:
+      inset 0 1px 2px #fff, inset 0 0 14px #fff6, 0 20px 64px #4d260c3b, 0 2px 5px #411e0c26;
+    --popup-text-shadow: none;
+    --popup-blur: blur(36px) saturate(128%);
 
     @variant dark {
       --color-accent: #9debd8;
@@ -187,21 +204,32 @@
 
       --fill-scrim: linear-gradient(#211a15db, #130f0cee);
       --fill-sidebar: linear-gradient(#24160aa8, #190f0780);
-      --fill-glass-button: linear-gradient(#ffffff38, #ffffff10, #ffffff28), #2014098a;
-      --fill-glass-field: linear-gradient(#ffffffeb, #fffaf0e0, #ffffffd6);
+      --fill-glass-button: linear-gradient(150deg, #ffffff38, #ffffff10 42%, #ffffff28), #2014098a;
+      --fill-glass-field: linear-gradient(160deg, #ffffffeb, #fffaf0e0 55%, #ffffffd6);
       --fill-toolbar: linear-gradient(#ffffff21, #ffffff11, #ffffff22);
       --fill-primary: linear-gradient(#1c8b7edb, #0b6259b8);
       --fill-popup-action: linear-gradient(#fff, #fff);
       --fill-popup-home:
-        radial-gradient(circle at 50% 0, #e4785020, transparent 70%),
-        linear-gradient(#ffdea41a, #ffc1a314), #6a391c66;
+        linear-gradient(120deg, #ffdea41a, transparent 45%, #ffc1a314),
+        radial-gradient(ellipse at 70% 30%, #e4785020, transparent 65%), #6a391c66;
       --fill-popup-results: linear-gradient(#825b3dbd, #3d281eda), #372314bf;
       --solid-glass-button: #3b2c21;
       --solid-glass-field: #fffaf0;
       --solid-toolbar: #2d221b;
       --solid-popup: #3f2a1c;
-      --glass-edge: #ffffff59;
-      --glass-shadow: 0 6px 18px #0000004d;
+
+      --glass-edge: #ffffff8c;
+      --glass-edge-top: #ffffffde;
+      --glass-shadow:
+        inset 1px 1px 2px #ffffff61, inset -1px -1px 2px #fffc, inset 0 0 12px #fff2,
+        0 5px 16px #14090045;
+      --glass-text-shadow: 0 1px 4px #170a0399;
+      --glass-blur: blur(18px) saturate(128%);
+      --field-shadow: inset 2px 2px 3px #fff, inset -2px -2px 4px #fff, 0 6px 26px #1e130a59;
+      --popup-edge: #ffffff8c;
+      --popup-shadow: 0 15px 60px #1a080739, inset 0 0 12px #fff1;
+      --popup-text-shadow: 0 1px 4px #3f19086b;
+      --popup-blur: blur(36px) saturate(135%);
     }
   }
 
@@ -239,51 +267,54 @@
 @utility glass-button {
   --glass-tint: transparent;
   border: 1px solid var(--glass-edge);
+  border-top-color: var(--glass-edge-top);
   background:
     linear-gradient(var(--glass-tint), var(--glass-tint)),
     var(--fill-glass-button);
-  box-shadow:
-    inset 0 1px 0 var(--glass-edge),
-    var(--glass-shadow);
+  box-shadow: var(--glass-shadow);
   color: var(--color-text);
-  -webkit-backdrop-filter: blur(14px) saturate(1.2);
-  backdrop-filter: blur(14px) saturate(1.2);
+  text-shadow: var(--glass-text-shadow);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
 
-  /* A link inside, such as in the capsule of X and GitHub, can set the tint for itself. */
   &:is(button, a):hover,
   &[data-state='open'] {
     --glass-tint: var(--color-glass-hover);
   }
 }
 
-/* The search field of the home page. */
+/*
+ * The search field of the home page. The border is the one of ADR 0014, so that the field shows its
+ * size on the light glass; the prototype has a white edge, which the inner highlights still draw.
+ */
 @utility glass-field {
   border: 1px solid var(--color-field-border);
   background: var(--fill-glass-field);
-  box-shadow:
-    inset 0 1px 0 #fff,
-    var(--glass-shadow);
+  box-shadow: var(--field-shadow);
   color: var(--color-field-text);
-  -webkit-backdrop-filter: blur(14px) saturate(1.2);
-  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
 }
 
 /* The panel of a dialog, menu or bottom sheet on the home page. */
 @utility glass-popup-home {
-  border: 1px solid var(--glass-edge);
+  border: 1px solid var(--popup-edge);
+  border-top-color: var(--glass-edge-top);
   background: var(--fill-popup-home);
-  box-shadow: var(--glass-shadow);
+  box-shadow: var(--popup-shadow);
   color: var(--color-text);
-  -webkit-backdrop-filter: blur(24px) saturate(1.2);
-  backdrop-filter: blur(24px) saturate(1.2);
+  text-shadow: var(--popup-text-shadow);
+  -webkit-backdrop-filter: var(--popup-blur);
+  backdrop-filter: var(--popup-blur);
 }
 
 /* The round search button with only an icon. It is solid, so it needs no blur. */
 @utility search-button {
   background: var(--fill-search-button);
   box-shadow:
-    inset 0 1px 0 #ffffff59,
-    0 4px 10px #00382f4d;
+    inset 1px 2px 3px #ffffffa8,
+    inset -1px -1px 1px #fff9,
+    0 2px 7px #003b333b;
   color: #fff;
 }
 
@@ -349,27 +380,53 @@
   }
 }
 
-/* The home page: the glow behind the content, and the title on the photo. */
-@utility home-vignette {
-  background-image: radial-gradient(
-    ellipse 60% 55% at 50% 50%,
-    var(--home-glow),
-    transparent
-  );
+/*
+ * The home page, as in the prototype: the shade over the photo that keeps the title readable (dark)
+ * or the light behind it (light), and the shadows of the title and the logo. ADR 0014 measured the
+ * contrast of the title with this shade.
+ */
+@utility home-shade {
+  background-image: var(--home-shade);
 }
 
 @utility home-title {
   text-shadow: var(--home-title-shadow);
 }
 
+@utility home-logo {
+  filter: drop-shadow(var(--home-logo-shadow));
+}
+
 @layer theme {
   :root {
-    --home-glow: #fff8ecb3;
-    --home-title-shadow: 0 1px 12px #fffaf2;
+    --home-shade:
+      radial-gradient(
+        ellipse 240px 118px at 50% calc(50% - 45px),
+        #fffdf6f2,
+        #fff8eabb 50%,
+        transparent
+      ),
+      linear-gradient(120deg, #fffae977, #fff9ee38 60%, #ffedcf54);
+    --home-title-shadow: 0 1px 2px #fff, 0 0 18px #fffaf1;
+    --home-logo-shadow: 0 4px 9px #57290e28;
+
+    @media (width >= 48rem) {
+      --home-shade:
+        radial-gradient(
+          ellipse 430px 180px at 50% calc(50% - 54px),
+          #fffcf4eb 2%,
+          #fffaf0b8 41%,
+          transparent 100%
+        ),
+        linear-gradient(119deg, #fffbe891, #fff9ea3f 33%, #fffdf131 63%, #ffe4bc4c);
+    }
 
     @variant dark {
-      --home-glow: #1a110a59;
-      --home-title-shadow: 0 2px 14px #000000b3;
+      --home-shade:
+        radial-gradient(ellipse closest-side, #130d08a1, #130e0a66 74%, #100a062b 145%),
+        linear-gradient(transparent 65%, #110a0666);
+      --home-title-shadow: 0 2px 6px #180d08b3, 0 4px 24px #120801ad;
+      --home-logo-shadow: 0 6px 14px #160a0659;
     }
   }
 }

@@ -1,5 +1,5 @@
-import { Search } from 'lucide-react';
 import type { FormEvent } from 'react';
+import { SearchIcon } from '@/components/icons';
 import { keywordHint } from '@/components/KeywordForm';
 
 interface HomeSearchProps {
@@ -19,7 +19,7 @@ const HomeSearch = ({ value, onChange, onSearch }: HomeSearchProps) => {
     <form
       role="search"
       onSubmit={handleSubmit}
-      className="glass-field flex h-[55px] w-full items-center rounded-full p-[5px] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus md:h-[68px] md:max-w-[659px] md:p-[7px]"
+      className="glass-field flex h-[56px] w-full items-center rounded-full p-[5px] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus md:h-[70px] md:max-w-[min(660px,86vw)] md:p-[7px]"
     >
       <input
         value={value}
@@ -27,7 +27,7 @@ const HomeSearch = ({ value, onChange, onSearch }: HomeSearchProps) => {
         placeholder={keywordHint}
         aria-label={keywordHint}
         enterKeyHint="search"
-        className="h-full min-w-0 flex-1 bg-transparent pl-[12px] text-[16px] font-medium outline-none placeholder:text-field-text md:pl-[22px] md:text-[20px]"
+        className="h-full min-w-0 flex-1 bg-transparent pl-[11px] text-[16px] font-medium outline-none placeholder:text-field-text md:pl-[21px] md:text-[20px]"
       />
       {/* The field is light in both themes, so the focus outline takes the color of its text. */}
       <button
@@ -35,7 +35,7 @@ const HomeSearch = ({ value, onChange, onSearch }: HomeSearchProps) => {
         aria-label="搜尋"
         className="search-button flex aspect-square h-full shrink-0 cursor-pointer items-center justify-center rounded-full outline-offset-2 outline-field-text focus-visible:outline-2"
       >
-        <Search aria-hidden className="size-[20px] md:size-[24px]" strokeWidth={2.25} />
+        <SearchIcon className="size-[22px] md:size-[27px]" />
       </button>
     </form>
   );

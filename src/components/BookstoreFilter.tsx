@@ -1,8 +1,8 @@
 import { faFilter } from '@fortawesome/free-solid-svg-icons/faFilter';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { ChevronDown, Settings2 } from 'lucide-react';
 import BookstoreOptions, { type BookstoreOptionsProps } from '@/components/BookstoreOptions';
-import { glassButtonClassName } from '@/components/glass';
+import { homeOptionClassName } from '@/components/glass';
+import { ChevronDownIcon, FilterIcon } from '@/components/icons';
 import Popover, { PopoverClose } from '@/components/Popover';
 
 interface BookstoreFilterProps extends BookstoreOptionsProps {
@@ -24,10 +24,10 @@ const BookstoreFilter = ({
     label="篩選書店"
     trigger={
       look === 'glass' ? (
-        <button type="button" className={`${glassButtonClassName} h-[45px] md:h-[48px]`}>
-          <Settings2 aria-hidden className="size-[18px] shrink-0 -scale-x-100 md:size-[20px]" />
+        <button type="button" className={homeOptionClassName}>
+          <FilterIcon className="size-[1.22em] shrink-0" />
           篩選書店
-          <ChevronDown aria-hidden className="size-[16px] shrink-0 opacity-80" />
+          <ChevronDownIcon className="size-[14px] shrink-0 md:ml-[4px] md:size-[16px]" />
         </button>
       ) : (
         <button

@@ -1,8 +1,8 @@
 import { faChevronDown } from '@fortawesome/free-solid-svg-icons/faChevronDown';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { ArrowDownWideNarrow, ChevronDown } from 'lucide-react';
 import { Select } from 'radix-ui';
-import { glassButtonClassName } from '@/components/glass';
+import { homeOptionClassName } from '@/components/glass';
+import { ChevronDownIcon, SortIcon } from '@/components/icons';
 import { useKeyboardOutline } from '@/hooks/useKeyboardOutline';
 import { type Order, validateOrder } from '@/lib/searchParams';
 
@@ -31,12 +31,12 @@ const OrderBySelect = ({ value, onChange, look = 'box' }: OrderBySelectProps) =>
         <Select.Trigger
           aria-label="結果排序"
           onPointerDown={onPointerUse}
-          className={`${glassButtonClassName} h-[45px] md:h-[48px]`}
+          className={homeOptionClassName}
         >
-          <ArrowDownWideNarrow aria-hidden className="size-[18px] shrink-0 md:size-[20px]" />
+          <SortIcon className="size-[1.22em] shrink-0" />
           <Select.Value />
           <Select.Icon>
-            <ChevronDown aria-hidden className="size-[16px] shrink-0 opacity-80" />
+            <ChevronDownIcon className="size-[14px] shrink-0 md:ml-[4px] md:size-[16px]" />
           </Select.Icon>
         </Select.Trigger>
       ) : (
