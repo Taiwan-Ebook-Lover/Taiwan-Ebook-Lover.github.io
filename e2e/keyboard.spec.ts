@@ -7,6 +7,8 @@ import {
   expect,
   expectHomePage,
   expectResultsPage,
+  homeFilterButton,
+  homeOrderButton,
   keywordInput,
   test,
 } from './support/test';
@@ -66,7 +68,9 @@ const openDialog = async (
  * and stays in sight.
  */
 const expectFocusStaysIn = async (page: Page, dialog: Locator) => {
-  const count = await dialog.locator('a, button, input').count();
+  const count = await dialog
+    .locator('a, button:not(:disabled, [tabindex="-1"]), input:not(:disabled)')
+    .count();
   for (const key of ['Tab', 'Shift+Tab']) {
     const visited = await page.evaluateHandle(() => new Set<Element | null>());
     for (let presses = 0; presses <= count; presses++) {
@@ -111,19 +115,31 @@ const searchFromHome = async (page: Page) => {
   await moveTo(page, keywordInput(page));
   await page.keyboard.type('小王子');
 
-  await moveTo(page, page.getByRole('button', { name: '篩選書店' }));
-  const filter = await openDialog(page, '篩選書店', selectAll);
-  await moveTo(page, checkbox(page, readmoo.displayName));
+  await moveTo(page, homeFilterButton(page));
+  const filter = await openDialog(page, '篩選書店', (dialog) =>
+    dialog.getByRole('checkbox', { name: readmoo.displayName }),
+  );
   await page.keyboard.press('Space');
   await expect(checkbox(page, readmoo.displayName)).not.toBeChecked();
   await expectFocusStaysIn(page, filter);
-  await moveTo(page, confirmButton(page));
+  await moveTo(page, filter.getByRole('button', { name: '套用篩選' }));
   await page.keyboard.press('Enter');
   await expect(filter).toBeHidden();
-  await expect(page.getByRole('button', { name: '篩選書店' })).toBeFocused();
+  await expect(homeFilterButton(page)).toBeFocused();
+  await expect(homeFilterButton(page)).toHaveAccessibleName('篩選書店：已選 3 間');
 
-  await moveTo(page, orderSelect(page));
-  await chooseOrder(page, '綜合排序', '價格由低至高');
+  // The selected order gets the focus, and the arrow keys choose another one.
+  await moveTo(page, homeOrderButton(page));
+  const sort = await openDialog(page, '排序方式', (dialog) =>
+    dialog.getByRole('radio', { name: '綜合排序' }),
+  );
+  await page.keyboard.press('ArrowDown');
+  await expect(sort.getByRole('radio', { name: '價格由低至高' })).toBeChecked();
+  await moveTo(page, sort.getByRole('button', { name: '套用排序' }));
+  await page.keyboard.press('Enter');
+  await expect(sort).toBeHidden();
+  await expect(homeOrderButton(page)).toBeFocused();
+  await expect(homeOrderButton(page)).toHaveAccessibleName('排序方式：價格由低至高');
 
   await moveTo(page, page.getByRole('button', { name: '搜尋', exact: true }), 'Shift+Tab');
   await page.keyboard.press('Space');
@@ -233,8 +249,11 @@ test.describe('書店很多，視窗很小', () => {
   test('焦點繞回書店篩選與搜尋面板的另一頭時，清單跟著捲動', async ({ page, api }) => {
     api.bookstores = manyBookstores;
     await page.goto('/');
-    await moveTo(page, page.getByRole('button', { name: '篩選書店' }));
-    await expectFocusStaysIn(page, await openDialog(page, '篩選書店', selectAll));
+    await moveTo(page, homeFilterButton(page));
+    await expectFocusStaysIn(
+      page,
+      await openDialog(page, '篩選書店', (dialog) => dialog.getByRole('checkbox').first()),
+    );
 
     await page.goto('/searches?q=小王子');
     await moveTo(page, page.getByRole('button', { name: '打開搜尋面板' }));
@@ -308,7 +327,7 @@ test('用滑鼠選過書店分頁後，鍵盤仍然回得到分頁', async ({ pa
 });
 
 test('選單的焦點框只給鍵盤：滑鼠移過選項時不出現', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/searches?q=小王子');
   await moveTo(page, orderSelect(page));
   await page.keyboard.press('Enter');
   await expect(option(page, '綜合排序')).toHaveCSS('outline-style', 'solid');

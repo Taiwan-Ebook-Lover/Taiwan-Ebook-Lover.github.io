@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { bookstores, failing, hidden, kobo, pubu, readmoo } from './support/mockApi';
-import { bookTitles, expect, searchFor, test } from './support/test';
+import { bookTitles, expect, homeFilterButton, searchFor, test } from './support/test';
 
 test.beforeEach(({ api }) => {
   api.bookstores = [...hidden, ...bookstores];
@@ -28,7 +28,12 @@ test('首頁的支援清單與篩選沒有隱藏的書店', async ({ page }) => 
   }
 
   await page.keyboard.press('Escape');
-  await expectAllSelected(page);
+  await homeFilterButton(page).click();
+  const rows = page.getByRole('dialog', { name: '篩選書店' }).getByRole('checkbox');
+  await expect(rows).toHaveText(bookstores.map(({ displayName }) => displayName));
+  for (const { displayName } of [readmoo, kobo, pubu, failing]) {
+    await expect(page.getByRole('checkbox', { name: displayName })).toBeChecked();
+  }
 });
 
 test('搜尋全部書店時，結果沒有隱藏的書店', async ({ page }) => {

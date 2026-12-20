@@ -588,3 +588,194 @@
     color: #fff;
   }
 }
+
+/*
+ * Phase two: the dialogs (#190), such as 篩選書店 and 排序方式 of the home page. The panel is
+ * `glass-popup-home` above; these are the scrim, the dividers, the option rows, the checkbox and
+ * radio marks, and the buttons of the bottom bar. A color that ADR 0014 lists is its variable
+ * above; every other value here is the one of the prototype's CSS. Used by
+ * src/components/GlassDialog.tsx and its contents.
+ */
+@theme {
+  /* The notice above the options, 重設, and the padlock of a bookstore out of service. */
+  --color-popup-note: #574334;
+  /* What is typed in the search field of the home page, in both themes. */
+  --color-field-value: #201b18;
+}
+
+@layer theme {
+  :root {
+    --scrim-blur: blur(14px) saturate(110%);
+    --popup-divider: #63381d35;
+    --popup-row-edge: #78492735;
+    --popup-row-selected-edge: #228b7b;
+    --popup-row-disabled: #6c56351c;
+    --popup-row-disabled-edge: #62584a73;
+    --popup-row-disabled-text: #554a40;
+    --popup-row-disabled-opacity: 0.68;
+    --popup-mark: #047365;
+    --popup-check-mark: #fff;
+    --popup-radio-ring: #e6fff9;
+    --popup-secondary-fill: #ffffff70;
+    --popup-secondary-edge: #664c346b;
+    --popup-primary-edge: #00685b;
+    --popup-primary-shadow: inset 0 1px 2px #fff4, 0 2px 6px #00685426;
+    /* 篩選書店 and the order on the home page, once they are applied. */
+    --fill-home-applied: linear-gradient(150deg, #eafff9ee, #a2ebdcd9);
+    --solid-home-applied: #c4efe5;
+    --on-home-applied: #004d43;
+    --home-applied-edge: #effffa;
+    --home-applied-edge-top: #effffa;
+
+    @variant dark {
+      --scrim-blur: blur(13px) saturate(118%);
+      --popup-divider: #fff4;
+      --popup-row-edge: #fff4;
+      --popup-row-selected-edge: #fffd;
+      --popup-row-disabled: #20151066;
+      --popup-row-disabled-edge: #fff4;
+      --popup-row-disabled-text: var(--color-text);
+      --popup-row-disabled-opacity: 0.48;
+      --color-popup-note: #fff;
+      --popup-mark: #fff;
+      --popup-check-mark: #6b4932;
+      --popup-radio-ring: #976341;
+      --popup-secondary-fill: transparent;
+      --popup-secondary-edge: #fffd;
+      --popup-primary-edge: #fffd;
+      --popup-primary-shadow: none;
+      --fill-home-applied: linear-gradient(150deg, #ffffff54, #ffffff10 42%, #ffffff28), #004d46bd;
+      --solid-home-applied: #13463f;
+      --on-home-applied: #fff;
+      --home-applied-edge: #ffffff8c;
+      --home-applied-edge-top: #ffffffde;
+    }
+  }
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    :root {
+      --fill-home-applied: var(--solid-home-applied);
+    }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    :root {
+      --fill-home-applied: var(--solid-home-applied);
+    }
+  }
+}
+
+/* Behind a dialog of the home page. */
+@utility glass-scrim-home {
+  background: var(--color-scrim-home);
+  -webkit-backdrop-filter: var(--scrim-blur);
+  backdrop-filter: var(--scrim-blur);
+}
+
+/* The lines below the title bar and above the bottom bar of a dialog. Add the border width. */
+@utility popup-divider {
+  border-color: var(--popup-divider);
+}
+
+/* An option of a dialog: a checkbox or radio button that is a whole row. Add the font size. */
+@utility popup-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 45px;
+  padding: 6px 12px;
+  border: 1px solid var(--popup-row-edge);
+  border-radius: 10px;
+  background: var(--color-popup-row);
+  color: var(--color-text);
+  font-weight: 500;
+  line-height: 1.3;
+  text-align: start;
+  cursor: pointer;
+
+  @media (width >= 48rem) {
+    min-height: 55px;
+    padding: 10px 14px;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  &[data-state='checked'] {
+    border-color: var(--popup-row-selected-edge);
+    background: var(--color-popup-row-selected);
+    color: var(--color-on-popup-row-selected);
+    font-weight: 600;
+  }
+
+  &:disabled {
+    border-style: dashed;
+    border-color: var(--popup-row-disabled-edge);
+    background: var(--popup-row-disabled);
+    color: var(--popup-row-disabled-text);
+    cursor: not-allowed;
+    opacity: var(--popup-row-disabled-opacity);
+    filter: grayscale(1);
+  }
+}
+
+/* The box of a checkbox in a `popup-row`. The row's state checks it. */
+@utility popup-check {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 21px;
+  height: 21px;
+  border: 1.6px solid var(--color-checkbox-border);
+  border-radius: 6px;
+
+  [data-state='checked'] > & {
+    border-color: var(--popup-mark);
+    background: var(--popup-mark);
+    color: var(--popup-check-mark);
+  }
+}
+
+/* The circle of a radio button in a `popup-row`. */
+@utility popup-radio {
+  flex: none;
+  width: 21px;
+  height: 21px;
+  border: 1.6px solid var(--color-checkbox-border);
+  border-radius: 50%;
+
+  [data-state='checked'] > & {
+    border-color: var(--popup-mark);
+    background: var(--popup-mark);
+    box-shadow: inset 0 0 0 4px var(--popup-radio-ring);
+  }
+}
+
+/* The main action of a dialog, such as 套用篩選. */
+@utility popup-primary-action {
+  border: 1px solid var(--popup-primary-edge);
+  background: var(--fill-popup-action);
+  box-shadow: var(--popup-primary-shadow);
+  color: var(--color-on-popup-action);
+  text-shadow: none;
+}
+
+/* A secondary action of a dialog with a border, such as 全選 and 取消. */
+@utility popup-secondary-action {
+  border: 1px solid var(--popup-secondary-edge);
+  background: var(--popup-secondary-fill);
+
+  &:hover {
+    background: var(--color-glass-hover);
+  }
+}
+
+/* 篩選書店 and the order on the home page once they are applied: a green glass. */
+@utility home-option-applied {
+  --fill-glass-button: var(--fill-home-applied);
+  --color-text: var(--on-home-applied);
+  --glass-edge: var(--home-applied-edge);
+  --glass-edge-top: var(--home-applied-edge-top);
+}

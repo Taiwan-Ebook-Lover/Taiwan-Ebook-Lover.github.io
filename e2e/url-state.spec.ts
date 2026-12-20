@@ -8,6 +8,7 @@ import {
   expect,
   expectFocusBackOnFilter,
   expectHomePage,
+  homeOrderButton,
   keywordInput,
   searchFor,
   test,
@@ -82,7 +83,7 @@ test.describe('搜尋後的網址', () => {
     await page.goto('/');
     await expectHomePage(page);
     await expect(keywordInput(page)).toHaveValue('');
-    await expect(orderSelect(page)).toHaveText('綜合排序');
+    await expect(homeOrderButton(page)).toHaveText('綜合排序');
     await expectSelected(page, [readmoo, kobo, pubu, failing]);
   });
 });

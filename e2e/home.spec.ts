@@ -1,12 +1,14 @@
 import type { Locator, Page } from '@playwright/test';
-import { bookstores, kobo, offline, readmoo } from './support/mockApi';
+import { bookstores, kobo } from './support/mockApi';
 import {
+  applyHomeFilter,
+  applyHomeOrder,
   bookTitles,
-  changeOrder,
   confirmFilter,
   expect,
   expectHomePage,
   expectResultsPage,
+  homeOrderButton,
   keywordInput,
   openedAddress,
   searchFor,
@@ -44,11 +46,8 @@ test('用輸入框旁的搜尋按鈕，跳到結果頁', async ({ page }) => {
 
 test('搜尋欄接受自由輸入，帶著書店與排序進結果頁', async ({ page, api }) => {
   await expect(keywordInput(page)).toHaveAttribute('placeholder', '輸入書名、關鍵字或 ISBN');
-  await page.getByRole('button', { name: '篩選書店' }).click();
-  await page.getByRole('checkbox', { name: '全選' }).uncheck();
-  await page.getByRole('checkbox', { name: kobo.displayName }).check();
-  await confirmFilter(page);
-  await changeOrder(page, '綜合排序', '價格由高至低');
+  await applyHomeFilter(page, [kobo.displayName]);
+  await applyHomeOrder(page, '價格由高至低');
   await searchFor(page, 'Atomic Habits 原子習慣');
 
   await expectResultsPage(page);
@@ -67,24 +66,27 @@ test('沒有輸入關鍵字時不搜尋', async ({ page, api }) => {
   expect(api.receivedSearches.map(({ keyword }) => keyword)).toEqual(['小王子']);
 });
 
-test('沒有選任何書店時提示，不搜尋', async ({ page, api }) => {
+/** On the results page, where the filter can be left without any bookstore. */
+const searchWithoutBookstores = async (page: Page) => {
+  await searchFor(page, '小王子');
+  await expect(bookTitles(page)).toHaveCount(5);
   await page.getByRole('button', { name: '篩選書店' }).click();
   await page.getByRole('checkbox', { name: '全選' }).uncheck();
   await confirmFilter(page);
-  await searchFor(page, '小王子');
+};
+
+test('沒有選任何書店時提示，不搜尋', async ({ page, api }) => {
+  await searchWithoutBookstores(page);
 
   await expect(page.getByText('請選擇至少一家書店。')).toBeVisible();
-  await expectHomePage(page);
-  expect(api.receivedSearches).toEqual([]);
+  expect(api.receivedSearches).toHaveLength(1);
 });
 
 test('提示 3 秒後消失，再次提示時重新計時', async ({ page }) => {
   await page.clock.install();
   await page.goto('/');
-  await page.getByRole('button', { name: '篩選書店' }).click();
-  await page.getByRole('checkbox', { name: '全選' }).uncheck();
-  await confirmFilter(page);
-  await keywordInput(page).fill('小王子');
+  await searchWithoutBookstores(page);
+  await page.clock.fastForward(5000);
 
   const message = page.getByText('請選擇至少一家書店。');
   await keywordInput(page).press('Enter');
@@ -104,13 +106,6 @@ test('列出支援的書店，連到書店網站', async ({ page }) => {
     await expect(page.getByRole('link', { name: displayName })).toHaveAttribute('href', website);
   }
   await expect(page.getByText('：暫停服務')).toBeVisible();
-});
-
-test('暫停服務的書店不出現在篩選選項', async ({ page }) => {
-  await page.getByRole('button', { name: '篩選書店' }).click();
-
-  await expect(page.getByRole('checkbox', { name: readmoo.displayName })).toBeVisible();
-  await expect(page.getByRole('checkbox', { name: offline.displayName })).toHaveCount(0);
 });
 
 test('連到 App、X 與 GitHub，沒有角落的 GitHub 旗標', async ({ page }) => {
@@ -268,7 +263,7 @@ test('只用鍵盤走過首頁的每個控制項，並用搜尋鍵送出', async
     keywordInput(page),
     page.getByRole('button', { name: '搜尋', exact: true }),
     page.getByRole('button', { name: '篩選書店' }),
-    page.getByRole('combobox', { name: '結果排序' }),
+    homeOrderButton(page),
     page.getByRole('button', { name: '查看支援書店' }),
     page.getByRole('link', { name: '在 X 追蹤我們' }),
     page.getByRole('link', { name: 'GitHub 專案' }),

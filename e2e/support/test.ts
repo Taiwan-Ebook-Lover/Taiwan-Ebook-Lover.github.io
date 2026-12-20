@@ -107,6 +107,34 @@ export const confirmFilter = async (page: Page) => {
   await expectFocusBackOnFilter(page);
 };
 
+/**
+ * The buttons below the search field of the home page. Their names start with what they set, and
+ * go on with the applied setting, such as 排序方式：價格由低至高.
+ */
+export const homeFilterButton = (page: Page) => page.getByRole('button', { name: /^篩選書店/ });
+export const homeOrderButton = (page: Page) => page.getByRole('button', { name: /^排序方式/ });
+
+/** On the home page, applies a filter of only these bookstores, or of all of them. */
+export const applyHomeFilter = async (page: Page, names: string[] | 'all') => {
+  await homeFilterButton(page).click();
+  const dialog = page.getByRole('dialog', { name: '篩選書店' });
+  await dialog.getByRole('button', { name: names === 'all' ? '全選' : '重設' }).click();
+  if (names !== 'all') {
+    for (const name of names) await dialog.getByRole('checkbox', { name }).check();
+  }
+  await dialog.getByRole('button', { name: '套用篩選' }).click();
+  await expect(homeFilterButton(page)).toBeFocused();
+};
+
+/** On the home page, applies an order by its name, such as 價格由低至高. */
+export const applyHomeOrder = async (page: Page, order: string) => {
+  await homeOrderButton(page).click();
+  const dialog = page.getByRole('dialog', { name: '排序方式' });
+  await dialog.getByRole('radio', { name: order }).check();
+  await dialog.getByRole('button', { name: '套用排序' }).click();
+  await expect(homeOrderButton(page)).toBeFocused();
+};
+
 export const bookTitles = (page: Page) => page.getByRole('heading', { name: /^測試書/ });
 
 export const searchFor = async (page: Page, keyword: string) => {

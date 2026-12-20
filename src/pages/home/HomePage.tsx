@@ -1,16 +1,18 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useBookstores } from '@/api/bookstores';
 import logo from '@/assets/images/logo/ebook-logo-bg.svg';
 import AppearanceMenu from '@/components/AppearanceMenu';
-import BookstoreFilter from '@/components/BookstoreFilter';
+import FilterDialog from '@/components/FilterDialog';
 import GetApp from '@/components/GetApp';
-import OrderBySelect from '@/components/OrderBySelect';
+import { FilterIcon, SortIcon } from '@/components/icons';
+import SortDialog from '@/components/SortDialog';
 import { useToastOnError } from '@/hooks/useToastOnError';
 import { filterParameters, orderName, track } from '@/lib/analytics';
 import { type BookstoreSelection, isSameSelection } from '@/lib/bookstoreSelection';
-import type { Order } from '@/lib/searchParams';
+import { type Order, orderLabel } from '@/lib/searchParams';
 import { useStartSearch } from '@/lib/useStartSearch';
 import BookstoreSupport from './BookstoreSupport';
+import HomeOption from './HomeOption';
 import HomeSearch from './HomeSearch';
 import SocialLinks from './SocialLinks';
 
@@ -21,19 +23,17 @@ const HomePage = () => {
   const [bookstores, setBookstores] = useState<BookstoreSelection>();
   const [order, setOrder] = useState<Order>();
 
-  const bookstoresAtOpen = useRef(bookstores);
-
   useToastOnError(isError, '暫時無法取得書店列表。');
 
-  // Counts a filter once it is closed with another selection, and not each checkbox.
-  const trackFilter = (isOpen: boolean) => {
-    if (isOpen) bookstoresAtOpen.current = bookstores;
-    else if (!isSameSelection(bookstores, bookstoresAtOpen.current)) {
-      track('filter_bookstores', filterParameters(bookstores));
-    }
+  // Counts a dialog once it is applied with another setting, and not each checkbox or row.
+  const applyBookstores = (next: BookstoreSelection) => {
+    if (isSameSelection(next, bookstores)) return;
+    setBookstores(next);
+    track('filter_bookstores', filterParameters(next));
   };
 
-  const changeOrder = (next: Order | undefined) => {
+  const applyOrder = (next: Order | undefined) => {
+    if (next === order) return;
     setOrder(next);
     track('change_order', { order: orderName(next) });
   };
@@ -61,13 +61,24 @@ const HomePage = () => {
           />
         </div>
         <div className="mt-[18px] grid w-full grid-cols-2 gap-[10px] md:mt-[24px] md:flex md:w-auto md:justify-center md:gap-[16px]">
-          <BookstoreFilter
+          <FilterDialog
             value={bookstores}
-            onChange={setBookstores}
-            onOpenChange={trackFilter}
-            look="glass"
+            onApply={applyBookstores}
+            trigger={
+              <HomeOption Icon={FilterIcon} label="篩選書店" isApplied={!!bookstores}>
+                {bookstores ? `已選 ${bookstores.length} 間` : '篩選書店'}
+              </HomeOption>
+            }
           />
-          <OrderBySelect value={order} onChange={changeOrder} look="glass" />
+          <SortDialog
+            value={order}
+            onApply={applyOrder}
+            trigger={
+              <HomeOption Icon={SortIcon} label="排序方式" isApplied={!!order}>
+                {orderLabel(order)}
+              </HomeOption>
+            }
+          />
         </div>
         <div className="mt-[18px] md:mt-[22px]">
           <BookstoreSupport />

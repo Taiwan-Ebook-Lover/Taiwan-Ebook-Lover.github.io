@@ -27,7 +27,7 @@ const HomeSearch = ({ value, onChange, onSearch }: HomeSearchProps) => {
         placeholder={keywordHint}
         aria-label={keywordHint}
         enterKeyHint="search"
-        className="h-full min-w-0 flex-1 bg-transparent pl-[11px] text-[16px] font-medium outline-none placeholder:text-field-text md:pl-[21px] md:text-[20px]"
+        className="h-full min-w-0 flex-1 bg-transparent pl-[11px] text-[16px] font-semibold text-field-value outline-none placeholder:font-medium placeholder:text-field-text md:pl-[21px] md:text-[20px]"
       />
       {/* The field is light in both themes, so the focus outline takes the color of its text. */}
       <button

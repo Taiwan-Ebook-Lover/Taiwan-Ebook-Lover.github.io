@@ -1,12 +1,16 @@
 import type { Page } from '@playwright/test';
-import { booksByStore, failing, kobo, readmoo } from './support/mockApi';
+import { booksByStore, kobo, pubu, readmoo } from './support/mockApi';
 import {
+  applyHomeFilter,
+  applyHomeOrder,
   bookTitles,
   changeOrder,
   confirmFilter,
   expect,
   expectHomePage,
   expectResultsPage,
+  homeFilterButton,
+  homeOrderButton,
   keywordInput,
   openedAddress,
   searchFor,
@@ -103,10 +107,8 @@ test.describe('頁面瀏覽', () => {
 test.describe('搜尋', () => {
   test('記下關鍵字、來源、篩選、排序與結果數', async ({ page }) => {
     await openHome(page);
-    await page.getByRole('button', { name: '篩選書店' }).click();
-    await page.getByRole('checkbox', { name: failing.displayName }).uncheck();
-    await confirmFilter(page);
-    await changeOrder(page, '綜合排序', '價格由高至低');
+    await applyHomeFilter(page, [readmoo.displayName, kobo.displayName, pubu.displayName]);
+    await applyHomeOrder(page, '價格由高至低');
     await searchFor(page, '小王子');
     await expectResultsPage(page);
 
@@ -128,10 +130,16 @@ test.describe('搜尋', () => {
     ]);
   });
 
-  test('打開篩選但沒有改，不算一次篩選', async ({ page }) => {
+  test('套用沒有改的篩選與排序、或取消彈窗，不算一次篩選或排序', async ({ page }) => {
     await openHome(page);
-    await page.getByRole('button', { name: '篩選書店' }).click();
-    await confirmFilter(page);
+    await applyHomeFilter(page, 'all');
+    await applyHomeOrder(page, '綜合排序');
+    await homeFilterButton(page).click();
+    await page.getByRole('button', { name: '重設' }).click();
+    await page.keyboard.press('Escape');
+    await homeOrderButton(page).click();
+    await page.getByRole('radio', { name: '價格由低至高' }).check();
+    await page.getByRole('button', { name: '取消' }).click();
     await searchFor(page, '小王子');
     await expectResultsPage(page);
 
@@ -140,6 +148,7 @@ test.describe('搜尋', () => {
       { result_count: 5, bookstore_count: 4, failed_bookstore_count: 1 },
     ]);
     expect(await events(page, 'filter_bookstores')).toEqual([]);
+    expect(await events(page, 'change_order')).toEqual([]);
   });
 
   test('在結果頁上方再搜尋與改排序', async ({ page }) => {
