@@ -14,7 +14,7 @@ const AppearanceMenu = () => {
     <Popover.Root open={isOpen} onOpenChange={setIsOpen} modal>
       <Popover.Trigger
         aria-label="外觀"
-        className="glass-button flex size-[36px] shrink-0 cursor-pointer items-center justify-center rounded-full text-[20px] outline-offset-2 outline-focus focus-visible:outline-2 md:size-[42px] md:text-[21px]"
+        className="glass-button appearance-button flex size-[36px] shrink-0 cursor-pointer items-center justify-center rounded-full text-[20px] outline-offset-2 outline-focus focus-visible:outline-2 md:size-[42px] md:text-[21px]"
       >
         <AppearanceIcon className="size-[1em]" />
       </Popover.Trigger>
