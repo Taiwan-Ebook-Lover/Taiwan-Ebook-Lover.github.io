@@ -190,6 +190,8 @@ const samples = {
     passes: [
       ['src/lib/theme.ts', "localStorage.getItem('theme');"],
       ['src/lib/applyTheme.mts', "localStorage.getItem('theme');"],
+      ['src/lib/contrast.ts', "localStorage.getItem('contrast');"],
+      ['src/lib/applyContrast.mts', "localStorage.getItem('contrast');"],
       ['e2e/theme.spec.ts', "localStorage.setItem('theme', 'purple');"],
     ],
   },

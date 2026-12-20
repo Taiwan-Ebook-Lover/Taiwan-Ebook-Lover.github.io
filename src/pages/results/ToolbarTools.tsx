@@ -1,9 +1,9 @@
 import { Select } from 'radix-ui';
+import AppearanceMenu from '@/components/AppearanceMenu';
 import BookstoreOptions from '@/components/BookstoreOptions';
 import { GetAppDialog } from '@/components/GetApp';
 import { BookIcon, FilterIcon, ShareIcon, SortIcon } from '@/components/icons';
 import Popover, { PopoverClose } from '@/components/Popover';
-import ThemeSelect from '@/components/ThemeSelect';
 import { useKeyboardOutline } from '@/hooks/useKeyboardOutline';
 import { track } from '@/lib/analytics';
 import type { BookstoreSelection } from '@/lib/bookstoreSelection';
@@ -124,7 +124,7 @@ const ToolbarTools = ({
       </ShareButton>
     )}
     {/* The icon of the theme is as large as the text. */}
-    <ThemeSelect triggerClassName={`toolbar-divider ${toolShape} text-[20px]`} />
+    <AppearanceMenu triggerClassName={`toolbar-divider ${toolShape} text-[20px]`} />
     <GetAppDialog
       trigger={
         <button

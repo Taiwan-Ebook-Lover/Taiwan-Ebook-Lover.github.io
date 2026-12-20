@@ -51,8 +51,8 @@ const knownIssues = [
   {
     label: '已知，由 #162 追蹤',
     // The pairs of text and background in #162. Another pair is new, also in the light theme.
-    matches: ({ colorScheme, id, reason }) =>
-      colorScheme === 'light' &&
+    matches: ({ look, id, reason }) =>
+      look === 'light' &&
       id === 'color-contrast' &&
       [
         ['#8c8c8c', '#f5f5f5'],
@@ -66,6 +66,12 @@ const knownIssues = [
       ),
   },
   {
+    label: '已知，預設外觀照原型（#203）',
+    // The default look keeps the colors of the prototype. WCAG AA is measured with 提高對比, the
+    // two columns on the right, where a contrast violation is new (ADR 0014).
+    matches: ({ look, id }) => !look.endsWith('-more') && id === 'color-contrast',
+  },
+  {
     label: '已知，來自 Radix Select',
     // An open menu hides the page from screen readers, but the page stays focusable.
     // e2e/keyboard.spec.ts checks that the focus cannot leave the menu.
@@ -73,7 +79,12 @@ const knownIssues = [
   },
 ];
 
-const colorSchemes = { light: '淺色', dark: '深色' };
+const looks = {
+  light: '淺色',
+  dark: '深色',
+  'light-more': '淺色（提高對比）',
+  'dark-more': '深色（提高對比）',
+};
 
 /** Filled from the results, because the link of a rule depends on the version of axe. */
 const helpUrls = {};
@@ -119,11 +130,11 @@ const axeReport = () => {
     .map((file) => readJson(`${axeDir}/${file}`));
   // One entry for each element that breaks a rule, in one state and one color scheme.
   const all = states.flatMap(({ name: state, results }) =>
-    Object.entries(results).flatMap(([colorScheme, violations]) =>
+    Object.entries(results).flatMap(([look, violations]) =>
       violations.flatMap(({ id, helpUrl, elements }) => {
         helpUrls[id] = helpUrl;
         return elements.map(({ selector, reason }) => {
-          const violation = { state, colorScheme, id, selector, reason };
+          const violation = { state, look, id, selector, reason };
           const known = knownIssues.find(({ matches }) => matches(violation))?.label;
           return { ...violation, known };
         });
@@ -131,12 +142,11 @@ const axeReport = () => {
     ),
   );
 
-  const schemes = Object.keys(colorSchemes);
   const rows = states.map(({ name, results }) => {
-    const cells = schemes.map((scheme) =>
+    const cells = Object.keys(looks).map((key) =>
       axeCell(
-        results[scheme],
-        all.filter(({ state, colorScheme }) => state === name && colorScheme === scheme),
+        results[key],
+        all.filter(({ state, look }) => state === name && look === key),
       ),
     );
     return `| ${name} | ${cells.join(' | ')} |`;
@@ -152,8 +162,8 @@ const axeReport = () => {
   return [
     added.length ? `⚠️ 有 ${added.length} 處新增的違規。` : '✅ 沒有新增的違規。',
     '',
-    `| 頁面狀態 | ${Object.values(colorSchemes).join(' | ')} |`,
-    '|---|---|---|',
+    `| 頁面狀態 | ${Object.values(looks).join(' | ')} |`,
+    '|---|---|---|---|---|',
     ...rows,
     ...groups.flatMap(([title, violations]) => [
       '',
@@ -175,24 +185,29 @@ const focusReport = () => {
   const states = files.map((file) => readJson(`${focusDir}/${file}`));
   const missing = states.filter(({ measured }) => !measured).map(({ name }) => name);
   const note = missing.length ? [`⚠️ 沒有量到：${missing.join('、')}`, ''] : [];
+  const keys = Object.keys(looks);
   for (const { element, contrasts } of states.flatMap(({ measured }) => measured ?? [])) {
-    const { light, dark } = (lowest[element] ??= contrasts);
-    lowest[element] = {
-      light: Math.min(light, contrasts.light),
-      dark: Math.min(dark, contrasts.dark),
-    };
+    const known = (lowest[element] ??= contrasts);
+    lowest[element] = Object.fromEntries(
+      keys.map((key) => [key, Math.min(known[key] ?? Infinity, contrasts[key] ?? Infinity)]),
+    );
   }
-  const weak = Object.entries(lowest).filter(
-    ([, { light, dark }]) => Math.min(light, dark) < FOCUS_CONTRAST_TARGET,
+  const weak = Object.entries(lowest).filter(([, contrasts]) =>
+    keys.some((key) => contrasts[key] < FOCUS_CONTRAST_TARGET),
   );
   if (!weak.length) {
     return [...note, `量到的元素，焦點對比都達到 ${FOCUS_CONTRAST_TARGET}:1。`].join('\n');
   }
 
   const cell = (contrast) =>
-    `${contrast < FOCUS_CONTRAST_TARGET ? '⚠️ ' : ''}${contrast.toFixed(2)}`;
+    Number.isFinite(contrast)
+      ? `${contrast < FOCUS_CONTRAST_TARGET ? '⚠️ ' : ''}${contrast.toFixed(2)}`
+      : '沒有量';
   // Elements with the same style have the same contrasts, such as all bookstores of the filter.
-  const groups = groupBy(weak, ([, { light, dark }]) => `${cell(light)} | ${cell(dark)} |`);
+  const groups = groupBy(
+    weak,
+    ([, contrasts]) => `${keys.map((key) => cell(contrasts[key])).join(' | ')} |`,
+  );
   const rows = groups.map(([contrasts, elements]) => {
     const names = elements.slice(0, 4).map(([element]) => element);
     const rest = elements.length - names.length;
@@ -200,10 +215,10 @@ const focusReport = () => {
   });
   return [
     ...note,
-    `焦點對比低於 ${FOCUS_CONTRAST_TARGET}:1 的元素。數字是同一個位置聚焦前後的對比。看不見的焦點會讓 E2E 失敗。`,
+    `焦點對比低於 ${FOCUS_CONTRAST_TARGET}:1 的元素。數字是同一個位置聚焦前後的對比。提高對比的焦點看不見時，E2E 會失敗；預設外觀照原型的焦點色，只列出不擋。`,
     '',
-    `| 元素 | ${Object.values(colorSchemes).join(' | ')} |`,
-    '|---|---|---|',
+    `| 元素 | ${Object.values(looks).join(' | ')} |`,
+    '|---|---|---|---|---|',
     ...rows,
   ].join('\n');
 };
@@ -227,7 +242,7 @@ ${lcpTable()}
 
 ${axeReport()}
 
-axe 規則：\`wcag2a\`、\`wcag2aa\`、\`wcag21aa\`、\`wcag22aa\`。axe 只找得到部分問題，0 個違規不等於符合 WCAG AA。
+預設外觀照原型的顏色，WCAG AA 以「提高對比」的兩欄為準（ADR 0014）。axe 規則：\`wcag2a\`、\`wcag2aa\`、\`wcag21aa\`、\`wcag22aa\`。axe 只找得到部分問題，0 個違規不等於符合 WCAG AA。
 
 ### 焦點
 

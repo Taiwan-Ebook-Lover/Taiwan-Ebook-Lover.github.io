@@ -41,11 +41,8 @@ const backgroundTone = async (page: Page) => {
 const expectTone = (page: Page, tone: 'dark' | 'light') =>
   expect.poll(() => backgroundTone(page)).toBe(tone);
 
-/** The menu of the home page. */
+/** The menu of both pages. The results page keeps the button of phase one until #197. */
 const appearanceButton = (page: Page) => page.getByRole('button', { name: '外觀' });
-
-/** The select of the results page, which keeps the look of phase one until #192. */
-const themeSelect = (page: Page) => page.getByRole('combobox', { name: '外觀' });
 
 const appearanceOption = (page: Page, name: string) => page.getByRole('radio', { name });
 
@@ -55,7 +52,7 @@ const chooseTheme = async (page: Page, name: string) => {
   await expect(page.getByRole('radio')).toHaveCount(0);
 };
 
-/** Opens the menu of the home page to read the chosen option, and closes it again. */
+/** Opens the menu to read the chosen option, and closes it again. */
 const expectPreference = async (page: Page, name: string) => {
   await appearanceButton(page).click();
   await expect(page.getByRole('radio', { checked: true })).toHaveAccessibleName(name);
@@ -91,7 +88,7 @@ for (const system of ['light', 'dark'] as const) {
       await page.close();
       const reopened = await context.newPage();
       await reopened.goto('/searches?q=小王子');
-      await expect(themeSelect(reopened)).toHaveText(otherName);
+      await expectPreference(reopened, otherName);
       await expectTone(reopened, other);
     });
 
@@ -313,7 +310,7 @@ for (const tone of ['light', 'dark'] as const) {
       const header = page.getByRole('banner');
       const items = [
         page.getByRole('link', { name: '回首頁' }),
-        header.getByRole('combobox', { name: '外觀' }),
+        header.getByRole('button', { name: '外觀' }),
         ...getApp.map((name) => header.getByRole('button', { name })),
       ];
       const boxes: Box[] = [];

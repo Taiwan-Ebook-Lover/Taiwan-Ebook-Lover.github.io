@@ -1,8 +1,14 @@
-import { ToggleGroup } from 'radix-ui';
+import { Switch, ToggleGroup } from 'radix-ui';
 import { useId } from 'react';
 import { MoonIcon, SunIcon, SystemIcon } from '@/components/icons';
-import { trackThemeChange } from '@/lib/analytics';
-import { setThemePreference, type ThemePreference, useThemePreference } from '@/lib/theme';
+import { trackContrastChange, trackThemeChange } from '@/lib/analytics';
+import { setContrast, useContrast } from '@/lib/contrast';
+import {
+  getThemePreference,
+  setThemePreference,
+  type ThemePreference,
+  useThemePreference,
+} from '@/lib/theme';
 
 /** In the order of the prototype. */
 const appearances = {
@@ -25,9 +31,45 @@ interface AppearanceOptionsProps {
 }
 
 /**
- * 外觀 and its three options side by side, the chosen one green. The arrow keys move between the
- * options, and Enter or Space chooses one. The home page shows it in a menu, and the results page
- * in its panel of more actions.
+ * 提高對比, a switch of its own below the options, so that it goes with each of them. The system
+ * turns it on while the visitor has not chosen (ADR 0014). It leaves the menu open, so that the
+ * visitor sees the change.
+ */
+const ContrastSwitch = () => {
+  const contrast = useContrast();
+  const switchId = useId();
+
+  const change = (isOn: boolean) => {
+    const next = isOn ? 'more' : 'normal';
+    setContrast(next);
+    trackContrastChange(next, getThemePreference());
+  };
+
+  return (
+    <div className="menu-divider mt-[12px] flex items-center justify-between gap-[12px] border-t px-[4px] pt-[11px]">
+      <label htmlFor={switchId} className="cursor-pointer font-semibold">
+        提高對比
+      </label>
+      {/*
+       * The focus takes the color of the menu's text, not the focus color of the prototype: the
+       * switch is how a visitor gets higher contrast, so it has to be seen in the default look.
+       */}
+      <Switch.Root
+        id={switchId}
+        checked={contrast === 'more'}
+        onCheckedChange={change}
+        className="contrast-switch flex h-[26px] w-[44px] shrink-0 cursor-pointer items-center rounded-full p-[3px] outline-offset-2 outline-(--color-menu-text) focus-visible:outline-2"
+      >
+        <Switch.Thumb className="contrast-switch-knob block size-[20px] rounded-full transition-transform motion-reduce:transition-none data-[state=checked]:translate-x-[18px]" />
+      </Switch.Root>
+    </div>
+  );
+};
+
+/**
+ * 外觀 and its three options side by side, the chosen one green, and 提高對比 below them. The arrow
+ * keys move between the options, and Enter or Space chooses one. The home page shows it in a menu,
+ * and the results page in its panel of more actions.
  */
 const AppearanceOptions = ({ onChoose }: AppearanceOptionsProps) => {
   const preference = useThemePreference();
@@ -65,6 +107,7 @@ const AppearanceOptions = ({ onChoose }: AppearanceOptionsProps) => {
           </ToggleGroup.Item>
         ))}
       </ToggleGroup.Root>
+      <ContrastSwitch />
     </div>
   );
 };

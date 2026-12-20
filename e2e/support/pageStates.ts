@@ -25,6 +25,17 @@ export const colorSchemes = ['light', 'dark'] as const;
 
 export type ColorScheme = (typeof colorSchemes)[number];
 
+/**
+ * The quality checks look at each color scheme twice: with the colors of the prototype, and with
+ * 提高對比, which is the one that has to reach WCAG AA (ADR 0014).
+ */
+export const looks = ['light', 'dark', 'light-more', 'dark-more'] as const;
+
+export type Look = (typeof looks)[number];
+
+/** The looks that WCAG AA is measured on. */
+export const isHigherContrast = (look: Look) => look.endsWith('-more');
+
 interface StateDefinition {
   page: '首頁' | '結果頁';
   /** What is different from the page as it opens. */
@@ -99,7 +110,7 @@ const openSupportedBookstores = async (page: Page) => {
   await expect(page.getByRole('link', { name: readmoo.displayName })).toBeVisible();
 };
 
-const openMenu = async (page: Page, name: '結果排序' | '外觀') => {
+const openMenu = async (page: Page, name: '結果排序') => {
   await page.getByRole('combobox', { name }).click();
   await expect(page.getByRole('option')).toHaveCount(3);
 };
@@ -311,7 +322,7 @@ const definitions: StateDefinition[] = [
     detail: '外觀選單打開',
     open: async (page) => {
       await openResults(page);
-      await openMenu(page, '外觀');
+      await openAppearanceMenu(page);
     },
   },
   {
@@ -385,6 +396,19 @@ export const findOpenLayer = (page: Page) =>
 export const setColorScheme = async (page: Page, colorScheme: ColorScheme) => {
   await page.emulateMedia({ colorScheme });
   await page.locator(`html[data-theme=${colorScheme}]`).waitFor({ state: 'attached' });
+};
+
+/**
+ * Switches the color scheme and the contrast of the system, and waits until the page follows them.
+ * The visitor has not chosen a contrast, so the page follows the system.
+ */
+export const setLook = async (page: Page, look: Look) => {
+  const more = isHigherContrast(look);
+  const colorScheme = more ? look.replace('-more', '') : look;
+  await page.emulateMedia({ colorScheme: colorScheme as ColorScheme, contrast: more ? 'more' : 'no-preference' });
+  await page
+    .locator(`html[data-theme=${colorScheme}][data-contrast=${more ? 'more' : 'normal'}]`)
+    .waitFor({ state: 'attached' });
 };
 
 /** Ends running animations at once, so that two looks at the same state are the same. */
