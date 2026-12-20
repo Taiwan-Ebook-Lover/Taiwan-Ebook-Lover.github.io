@@ -1,6 +1,14 @@
 import type { Page } from '@playwright/test';
-import { booksByStore, failing, manyBookstores, type MockApi, readmoo } from './mockApi';
-import { bookTitles, expect, expectHomePage, expectResultsPage, searchFor } from './test';
+import { booksByStore, failing, kobo, manyBookstores, type MockApi, readmoo } from './mockApi';
+import {
+  applyHomeFilter,
+  applyHomeOrder,
+  bookTitles,
+  expect,
+  expectHomePage,
+  expectResultsPage,
+  searchFor,
+} from './test';
 
 /** The site has two layouts: the header and the search settings change below 768 pixels. */
 export const layouts = {
@@ -124,10 +132,21 @@ const definitions: StateDefinition[] = [
   },
   {
     page: '首頁',
-    detail: '排序選單打開',
+    detail: '排序方式打開',
     open: async (page) => {
       await openHome(page);
-      await openMenu(page, '結果排序');
+      await openDialog(page, '排序方式');
+      await expect(page.getByRole('radio', { name: '綜合排序' })).toBeChecked();
+    },
+  },
+  {
+    page: '首頁',
+    detail: '已套用篩選與排序',
+    open: async (page) => {
+      await openHome(page);
+      await applyHomeFilter(page, [readmoo.displayName, kobo.displayName]);
+      await applyHomeOrder(page, '價格由低至高');
+      await expect(page.getByRole('button', { name: /已選 2 間/ })).toBeVisible();
     },
   },
   {

@@ -91,3 +91,25 @@ export const XLogo = (props: IconProps) => (
     <path d="M18.9 2H22l-7 8 8.2 12h-6.4l-5-7.1L5.6 22H2.4l8-9.2L2.4 2H9l4.5 6.4zM7.8 3.8H5.9l12 16.4h1.9z" />
   </svg>
 );
+
+/** 關閉 of a dialog. */
+export const CloseIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <path d="M6 6l12 12M6 18 18 6" />
+  </LineIcon>
+);
+
+/** The mark of a checked checkbox. */
+export const CheckIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <path d="M5 12l5 5L20 7" />
+  </LineIcon>
+);
+
+/** A bookstore that is out of service: a padlock, drawn without round ends as in the prototype. */
+export const LockIcon = (props: IconProps) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden {...props}>
+    <rect x="5" y="10" width="14" height="11" rx="2" />
+    <path d="M8 10V7a4 4 0 1 1 8 0v3" />
+  </svg>
+);

@@ -1,5 +1,7 @@
 import { failing, kobo, pubu, readmoo } from './support/mockApi';
 import {
+  applyHomeFilter,
+  applyHomeOrder,
   bookTitles,
   changeOrder,
   confirmFilter,
@@ -19,10 +21,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('在首頁只選一家書店再搜尋', async ({ page, api }) => {
-  await page.getByRole('button', { name: '篩選書店' }).click();
-  await page.getByRole('checkbox', { name: '全選' }).uncheck();
-  await page.getByRole('checkbox', { name: kobo.displayName }).check();
-  await confirmFilter(page);
+  await applyHomeFilter(page, [kobo.displayName]);
   await searchFor(page, '小王子');
 
   await expectResultsPage(page);
@@ -52,7 +51,9 @@ test('在結果頁取消一家書店，確認後重新搜尋', async ({ page }) 
   await expect(page.getByRole('checkbox', { name: kobo.displayName })).toBeChecked();
 });
 
-test('「全選」一次選取或取消所有書店', async ({ page }) => {
+test('結果頁的「全選」一次選取或取消所有書店', async ({ page }) => {
+  await searchFor(page, '小王子');
+  await expect(bookTitles(page)).toHaveCount(5);
   await page.getByRole('button', { name: '篩選書店' }).click();
   const stores = [readmoo, kobo, pubu, failing].map(({ displayName }) =>
     page.getByRole('checkbox', { name: displayName }),
@@ -65,7 +66,9 @@ test('「全選」一次選取或取消所有書店', async ({ page }) => {
   for (const store of stores) await expect(store).toBeChecked();
 });
 
-test('只選部分書店時，「全選」是部分選取', async ({ page }) => {
+test('在結果頁只選部分書店時，「全選」是部分選取', async ({ page }) => {
+  await searchFor(page, '小王子');
+  await expect(bookTitles(page)).toHaveCount(5);
   await page.getByRole('button', { name: '篩選書店' }).click();
   const all = page.getByRole('checkbox', { name: '全選' });
 
@@ -95,7 +98,7 @@ test('在結果頁切換排序', async ({ page }) => {
 });
 
 test('在首頁選的排序，用在搜尋結果', async ({ page }) => {
-  await changeOrder(page, '綜合排序', '價格由低至高');
+  await applyHomeOrder(page, '價格由低至高');
   await searchFor(page, '小王子');
 
   await expectResultsPage(page);

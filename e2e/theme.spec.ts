@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
-import { readmoo } from './support/mockApi';
+import { kobo, pubu } from './support/mockApi';
 import {
-  confirmFilter,
+  applyHomeFilter,
   expect,
   expectHomePage,
   keywordInput,
@@ -258,9 +258,7 @@ for (const [name, tone] of [
 
 test('改外觀不搜尋，不清掉輸入中的字，也不改書店選取', async ({ page, api }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: '篩選書店' }).click();
-  await page.getByRole('checkbox', { name: readmoo.displayName }).uncheck();
-  await confirmFilter(page);
+  await applyHomeFilter(page, [kobo.displayName, pubu.displayName]);
   await keywordInput(page).fill('小王子');
 
   await chooseTheme(page, '深色');
@@ -273,8 +271,7 @@ test('改外觀不搜尋，不清掉輸入中的字，也不改書店選取', as
 
   await searchFor(page, '小王子');
   await expect.poll(() => api.receivedSearches).toHaveLength(1);
-  expect(api.receivedSearches[0].bookstoreIds).not.toContain(readmoo.id);
-  expect(api.receivedSearches[0].bookstoreIds.length).toBeGreaterThan(0);
+  expect(api.receivedSearches[0].bookstoreIds).toEqual([kobo.id, pubu.id]);
 });
 
 test('手機上選單在按鈕下方，往左收進視窗內', async ({ page }) => {

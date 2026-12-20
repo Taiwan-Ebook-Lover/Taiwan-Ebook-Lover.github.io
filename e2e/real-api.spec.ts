@@ -1,7 +1,7 @@
 import { Response } from '@playwright/test';
 import { hidden, type SearchResponse } from './support/mockApi';
 import {
-  confirmFilter,
+  applyHomeFilter,
   expect,
   expectHomePage,
   expectResultsPage,
@@ -60,10 +60,7 @@ for (const selected of [['樂天 kobo'], ['Readmoo 讀墨', '樂天 kobo']]) {
     test.setTimeout(2 * searchTimeout);
     await page.goto('/');
     await expectHomePage(page);
-    await page.getByRole('button', { name: '篩選書店' }).click();
-    await page.getByRole('checkbox', { name: '全選' }).uncheck();
-    for (const name of selected) await page.getByRole('checkbox', { name }).check();
-    await confirmFilter(page);
+    await applyHomeFilter(page, selected);
 
     const responsePromise = page.waitForResponse(isSearchRequest, { timeout: searchTimeout });
     await searchFor(page, '小王子');
