@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react';
 import { useBookstores } from '@/api/bookstores';
 import logo from '@/assets/images/logo/ebook-logo-bg.svg';
+import AppearanceMenu from '@/components/AppearanceMenu';
 import BookstoreFilter from '@/components/BookstoreFilter';
 import GetApp from '@/components/GetApp';
 import OrderBySelect from '@/components/OrderBySelect';
-import ThemeSelect, { glassLook } from '@/components/ThemeSelect';
 import { useToastOnError } from '@/hooks/useToastOnError';
 import { filterParameters, orderName, track } from '@/lib/analytics';
 import { type BookstoreSelection, isSameSelection } from '@/lib/bookstoreSelection';
@@ -44,7 +44,7 @@ const HomePage = () => {
     <div className="shelf-backdrop home-shade grid min-h-dvh grid-rows-[1fr_auto_1fr] text-[17px] font-medium text-text">
       <header className="flex items-start justify-end gap-[7px] px-[16px] pt-[20px] pb-[24px] md:gap-[10px] md:px-[24px] md:pt-[30px] lg:px-[36px]">
         <span className="mr-[2px] md:mr-[4px]">
-          <ThemeSelect triggerClassName={glassLook} />
+          <AppearanceMenu />
         </span>
         <GetApp alwaysBadges />
       </header>

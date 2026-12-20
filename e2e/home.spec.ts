@@ -159,7 +159,7 @@ for (const width of [390, 320]) {
   test(`手機寬 ${width} 時右上兩枚徽章都在，不重疊`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     const items = [
-      page.getByRole('combobox', { name: '外觀' }),
+      page.getByRole('button', { name: '外觀' }),
       page.getByRole('link', { name: 'App Store' }),
       page.getByRole('link', { name: 'Google Play Store' }),
     ];
@@ -262,7 +262,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
 test('只用鍵盤走過首頁的每個控制項，並用搜尋鍵送出', async ({ page }) => {
   const order = [
-    page.getByRole('combobox', { name: '外觀' }),
+    page.getByRole('button', { name: '外觀' }),
     page.getByRole('link', { name: 'App Store' }),
     page.getByRole('link', { name: 'Google Play Store' }),
     keywordInput(page),

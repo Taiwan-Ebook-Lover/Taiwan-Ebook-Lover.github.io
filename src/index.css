@@ -497,3 +497,58 @@
   background-position: 0 -2.5px;
   background-size: 10px 10px;
 }
+
+/*
+ * The appearance menu of the home page (#189), and its three options, which the panel of more
+ * actions on the results page also shows. The edge, the shadows, the blur and the shape follow the
+ * CSS of the prototype; the panel and the chosen option take their colors from ADR 0014.
+ */
+@layer theme {
+  :root {
+    --menu-edge: #fff;
+    --menu-edge-top: #fff;
+    --menu-shadow: inset 0 1px 2px #fff, 0 3px 12px #39240e33;
+    --menu-blur: blur(24px) saturate(130%);
+    --appearance-set-fill: #4f352010;
+    --appearance-set-shadow: inset 0 0 0 1px #58351b12;
+
+    @variant dark {
+      --menu-edge: #ffffff70;
+      --menu-edge-top: #fffb;
+      --menu-shadow: inset 0 1px 3px #fff3, 0 4px 16px #24150534;
+      --appearance-set-fill: #170c0638;
+      --appearance-set-shadow: none;
+    }
+  }
+}
+
+/* A menu that opens from a button on the home page. */
+@utility glass-menu-home {
+  border: 1px solid var(--menu-edge);
+  border-top-color: var(--menu-edge-top);
+  background: var(--fill-popup-home);
+  box-shadow: var(--menu-shadow);
+  color: var(--color-text);
+  -webkit-backdrop-filter: var(--menu-blur);
+  backdrop-filter: var(--menu-blur);
+}
+
+/* The track that holds the three options. */
+@utility appearance-set {
+  background: var(--appearance-set-fill);
+  box-shadow: var(--appearance-set-shadow);
+}
+
+@utility appearance-option {
+  &:hover {
+    background: var(--color-glass-hover);
+  }
+
+  &[data-state='on'] {
+    background: var(--fill-primary);
+    box-shadow:
+      inset 0 1px 1px #fff6,
+      0 2px 5px #061a1633;
+    color: #fff;
+  }
+}

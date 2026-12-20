@@ -93,6 +93,11 @@ const openMenu = async (page: Page, name: '結果排序' | '外觀') => {
   await expect(page.getByRole('option')).toHaveCount(3);
 };
 
+const openAppearanceMenu = async (page: Page) => {
+  await page.getByRole('button', { name: '外觀' }).click();
+  await expect(page.getByRole('radio')).toHaveCount(3);
+};
+
 /**
  * The states that the accessibility checks cover. A state that is added here is checked by axe,
  * for a visible focus and, when the phone layout has it, for reflow at 320 pixels.
@@ -130,7 +135,7 @@ const definitions: StateDefinition[] = [
     detail: '外觀選單打開',
     open: async (page) => {
       await openHome(page);
-      await openMenu(page, '外觀');
+      await openAppearanceMenu(page);
     },
   },
   {
