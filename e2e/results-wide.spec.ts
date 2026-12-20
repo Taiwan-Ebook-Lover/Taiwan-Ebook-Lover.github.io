@@ -242,17 +242,17 @@ test('視窗在四種版型之間變換時，保留搜尋設定、正在看的�
     expect(new URL(page.url()).searchParams.get('order')).toBe('priceDesc');
   };
 
-  // The tablet: the name of the bookstore opens 切換書店.
+  // The tablet: the name of the bookstore opens 切換書店, and 篩選與排序 has the settings.
   await page.setViewportSize({ width: 834, height: 1194 });
   await expectKept(kobo.displayName, ['測試書丁', '測試書丙']);
-  await page.getByRole('button', { name: '篩選書店' }).click();
+  await page.getByRole('button', { name: '篩選與排序' }).click();
   await expect(page.getByRole('checkbox', { name: pubu.displayName })).not.toBeChecked();
   await expect(page.getByRole('checkbox', { name: kobo.displayName })).toBeChecked();
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: /^切換書店：/ }).click();
   await switcher(page).getByRole('tab', { name: readmoo.displayName }).click();
 
-  // The phone: the same, with the settings behind 篩選與排序.
+  // The phone: the same.
   await page.setViewportSize({ width: 390, height: 844 });
   await expectKept(readmoo.displayName, ['測試書乙', '測試書甲']);
   await page.getByRole('button', { name: '篩選與排序' }).click();

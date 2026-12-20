@@ -7,8 +7,8 @@ import type { BookstoreEntry } from './bookstoreEntries';
 import BookstoreSwitcher from './BookstoreSwitcher';
 import type { useCurrentSearch } from './currentSearch';
 import LogoLink from './LogoLink';
+import { FilterMenu, MoreMenu } from './NarrowTools';
 import { currentBookstoreHeadingId } from './resultsView';
-import ToolbarTools from './ToolbarTools';
 
 interface TabletLayoutProps {
   search: ReturnType<typeof useCurrentSearch>;
@@ -22,8 +22,8 @@ interface TabletLayoutProps {
 
 /**
  * The results page from `md` to `lg` (#193), the `tablet` of the prototype: a header with the logo,
- * the name of the bookstore, which opens 切換書店, and the number of books, and the tools of the
- * wide toolbar on its right. The window scrolls, and the header stays at the top.
+ * the name of the bookstore, which opens 切換書店, and the number of books; on its right 回到頁首,
+ * 篩選與排序 and ⋯ in a glass capsule, and the search field. The window scrolls, and the header stays at the top.
  */
 const TabletLayout = ({ search, entries, current, heading, children }: TabletLayoutProps) => {
   const isScrolled = useIsScrolledPast(1);
@@ -64,15 +64,19 @@ const TabletLayout = ({ search, entries, current, heading, children }: TabletLay
           )}
           <div className="flex-1" />
           <ToolbarBackToTop />
-          <ToolbarTools
-            bookstores={bookstores}
-            onBookstoresChange={setBookstores}
-            onConfirmBookstores={() => search.search('results_bar')}
-            order={order}
-            onOrderChange={changeOrder}
-            canShare={Boolean(entries)}
-          />
-          <div className="w-[290px] min-w-0 shrink-[100]">
+          <div className="glass-toolbar flex h-[44px] shrink-0 items-center rounded-[30px] px-[1px]">
+            <FilterMenu
+              look="tablet"
+              bookstores={bookstores}
+              onBookstoresChange={setBookstores}
+              onConfirmBookstores={() => search.search('results_bar')}
+              order={order}
+              onOrderChange={changeOrder}
+              isApplied={Boolean(order || search.searchedBookstores)}
+            />
+            <MoreMenu look="tablet" canShare={Boolean(entries)} />
+          </div>
+          <div className="w-[290px] min-w-0 shrink">
             <KeywordForm
               look="toolbar"
               value={keyword}

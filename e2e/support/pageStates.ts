@@ -343,7 +343,7 @@ const definitions: StateDefinition[] = [
   {
     page: '結果頁',
     detail: '更多操作打開',
-    layouts: ['phone'],
+    layouts: ['tablet', 'phone'],
     open: async (page) => {
       await openResults(page);
       await openDialog(page, '更多操作');
@@ -353,7 +353,7 @@ const definitions: StateDefinition[] = [
   {
     page: '結果頁',
     detail: '篩選與排序打開',
-    layouts: ['phone'],
+    layouts: ['tablet', 'phone'],
     open: async (page) => {
       await openResults(page);
       await openDialog(page, '篩選與排序');

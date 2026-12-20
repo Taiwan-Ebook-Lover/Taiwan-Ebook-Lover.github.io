@@ -13,10 +13,10 @@ import { currentBookstoreHeadingId } from './resultsView';
 
 // The menus of the transition load after the results (#196, #197).
 const PhoneMoreMenu = lazy(() =>
-  import('./PhoneTools').then(({ PhoneMoreMenu: Menu }) => ({ default: Menu })),
+  import('./NarrowTools').then(({ MoreMenu }) => ({ default: MoreMenu })),
 );
 const PhoneFilterMenu = lazy(() =>
-  import('./PhoneTools').then(({ PhoneFilterMenu: Menu }) => ({ default: Menu })),
+  import('./NarrowTools').then(({ FilterMenu }) => ({ default: FilterMenu })),
 );
 
 interface PhoneLayoutProps {
@@ -94,6 +94,7 @@ const PhoneBar = ({ search }: Pick<PhoneLayoutProps, 'search'>) => {
         }
       >
         <PhoneFilterMenu
+          look="phone"
           bookstores={bookstores}
           onBookstoresChange={setBookstores}
           onConfirmBookstores={() => search.search('results_bar')}
@@ -157,7 +158,7 @@ const PhoneLayout = ({ search, entries, current, heading, children }: PhoneLayou
             </button>
           }
         >
-          <PhoneMoreMenu canShare={Boolean(entries)} />
+          <PhoneMoreMenu look="phone" canShare={Boolean(entries)} />
         </Suspense>
       </header>
       {/* The space at the bottom keeps the last book above the bar. */}

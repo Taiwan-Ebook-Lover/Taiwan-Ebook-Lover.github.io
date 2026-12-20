@@ -242,11 +242,14 @@ test.describe('平板直向', () => {
 
   test('只用鍵盤，從首頁搜尋到用切換書店看一家書店', async ({ page, api }) => {
     await searchFromHome(page);
-    await moveTo(page, page.getByRole('button', { name: '篩選書店' }));
-    await openDialog(page, '篩選書店', selectAll, 'Space');
+    const options = page.getByRole('button', { name: '篩選與排序' });
+    await moveTo(page, options);
+    await openDialog(page, '篩選與排序', () => orderSelect(page));
+    await moveTo(page, checkbox(page, '全選'));
     await page.keyboard.press('Space');
     await moveTo(page, confirmButton(page));
     await page.keyboard.press('Enter');
+    await expect(options).toBeFocused();
     await expect(bookTitles(page)).toHaveCount(5);
 
     await switchBookstoreInSwitcher(page, '全部', readmoo.displayName, ['測試書甲', '測試書乙']);
@@ -290,8 +293,11 @@ test.describe('手機寬度', () => {
       [],
     ]);
   });
+});
 
-  test('只用鍵盤開關更多操作、Get App、分享與切換外觀', async ({ page, api }) => {
+for (const { label, viewport } of [layouts.tablet, layouts.phone]) {
+  test(`只用鍵盤開關更多操作、Get App、分享與切換外觀${label}`, async ({ page, api }) => {
+    await page.setViewportSize(viewport);
     await disableSystemShare(page);
     const { id } = api.addRecord('小王子');
     await page.goto(`/searches/${id}`);
@@ -324,7 +330,7 @@ test.describe('手機寬度', () => {
     await expect(menu).toBeHidden();
     await expect(more).toBeFocused();
   });
-});
+}
 
 test.describe('書店很多，視窗很小', () => {
   test.use({ viewport: { width: 320, height: 568 } });
@@ -340,7 +346,7 @@ test.describe('書店很多，視窗很小', () => {
   });
 });
 
-for (const { label, viewport } of [layouts.desktop, layouts.tablet]) {
+for (const { label, viewport } of [layouts.desktop]) {
   test(`只用鍵盤開關分享視窗與切換外觀${label}`, async ({ page, api }) => {
     await page.setViewportSize(viewport);
     await disableSystemShare(page);

@@ -1194,6 +1194,8 @@
 @theme {
   /* The line under the header of a tablet. */
   --color-tablet-header-rule: #6e51362e;
+  /* 篩選與排序 in the capsule of a tablet, once a filter or an order is applied. */
+  --color-tablet-tool-applied: #006857;
   /* The line between the books of a phone. */
   --color-phone-rule: #6e51362e;
   /* The bookstore and the number of books below the keyword of a phone. */
@@ -1238,6 +1240,7 @@
 
     @variant dark {
       --color-tablet-header-rule: #fff3;
+      --color-tablet-tool-applied: #96f4df;
       --color-phone-rule: #ffffff24;
       --color-phone-subtitle: #e6ddd4;
       --color-phone-seller: #eee7df;
@@ -1365,4 +1368,12 @@
 @utility phone-sheet-row {
   border: 1px solid var(--color-phone-sheet-rule);
   background: var(--phone-sheet-row);
+}
+
+/*
+ * 提高對比 for the chosen bookstore in 切換書店 and the sidebar: its focus outline is drawn on its
+ * green fill, where the focus color has 1.9:1, so it turns white there (#193).
+ */
+:root[data-contrast='more'] .bookstore-tab[data-state='active'] {
+  outline-color: #fff;
 }

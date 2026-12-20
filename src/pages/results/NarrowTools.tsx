@@ -11,20 +11,35 @@ import type { Order } from '@/lib/searchParams';
 import ShareButton from './ShareButton';
 
 /*
- * The tools of a phone until #196 and #197 replace them with the panels of the prototype: ⋯ in the
- * header opens sharing, the apps and the appearance, and the button at the bottom right opens the
- * filter and the order of phase one. They are loaded after the results, so that a phone shows the
- * books sooner.
+ * The tools of a tablet and a phone, with the buttons of the prototype, until #196 and #197 replace
+ * what they open with the panels of the prototype: ⋯ opens sharing, the apps and the appearance,
+ * and 篩選與排序 the filter and the order of phase one. A phone has ⋯ in its header and 篩選與排序 in
+ * its bar; a tablet has both in a glass capsule. They are loaded after the results, so that a phone
+ * shows the books sooner.
  */
+
+/** The look of the buttons: round glass on a phone, or in the capsule of a tablet. */
+export type ToolLook = 'phone' | 'tablet';
+
+const tabletToolClassName =
+  'relative flex h-[42px] min-w-[46px] shrink-0 cursor-pointer items-center justify-center rounded-full px-[12px] text-[20px] outline-focus hover:bg-glass-hover focus-visible:outline-2 data-[state=open]:bg-glass-hover';
 
 const menuRowClassName =
   'flex h-[44px] w-full cursor-pointer items-center gap-[10px] rounded-sm px-[8px] text-left text-[16px] hover:bg-badge';
 
-export const PhoneMoreMenu = ({ canShare }: { canShare: boolean }) => (
+export const MoreMenu = ({ canShare, look }: { canShare: boolean; look: ToolLook }) => (
   <Popover
     label="更多操作"
     trigger={
-      <button type="button" aria-label="更多操作" className={`${phoneCircleClassName} size-[44px]`}>
+      <button
+        type="button"
+        aria-label="更多操作"
+        className={
+          look === 'phone'
+            ? `${phoneCircleClassName} size-[44px]`
+            : `toolbar-divider ${tabletToolClassName}`
+        }
+      >
         <MoreIcon className="size-[1.22em]" />
       </button>
     }
@@ -55,7 +70,8 @@ export const PhoneMoreMenu = ({ canShare }: { canShare: boolean }) => (
   </Popover>
 );
 
-interface PhoneFilterMenuProps {
+interface FilterMenuProps {
+  look: ToolLook;
   bookstores: BookstoreSelection;
   onBookstoresChange: (value: BookstoreSelection) => void;
   /** Searches again with the bookstores, when they changed. */
@@ -66,21 +82,26 @@ interface PhoneFilterMenuProps {
   isApplied: boolean;
 }
 
-export const PhoneFilterMenu = ({
+export const FilterMenu = ({
+  look,
   bookstores,
   onBookstoresChange,
   onConfirmBookstores,
   order,
   onOrderChange,
   isApplied,
-}: PhoneFilterMenuProps) => (
+}: FilterMenuProps) => (
   <Popover
     label="篩選與排序"
     trigger={
       <button
         type="button"
         aria-label="篩選與排序"
-        className={`${phoneCircleClassName} size-[52px] ${isApplied ? 'phone-chosen' : ''}`}
+        className={
+          look === 'phone'
+            ? `${phoneCircleClassName} size-[52px] ${isApplied ? 'phone-chosen' : ''}`
+            : `${tabletToolClassName} ${isApplied ? 'text-tablet-tool-applied' : ''}`
+        }
       >
         <FilterIcon className="size-[1.22em]" />
       </button>

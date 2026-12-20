@@ -4,6 +4,7 @@ import { layouts } from './support/pageStates';
 import {
   bookstoreSwitcher,
   bookTitles,
+  clickOutsideDialog,
   expect,
   expectBookstoreTabs,
   expectHomePage,
@@ -126,7 +127,7 @@ for (const layout of ['tablet', 'phone'] as const) {
 test.describe('平板直向的切換書店', () => {
   test.use({ viewport: layouts.tablet.viewport });
 
-  test('從頁首的書店名稱打開，在左上方，Esc 或點外面關閉，焦點回到名稱', async ({ page, api }) => {
+  test('從頁首的書店名稱打開，在左上方，Esc 或點外面關閉', async ({ page, api }) => {
     await openRecord(page, api, [readmoo.id, kobo.id]);
     const name = bookstoreSwitcher(page);
 
@@ -141,12 +142,7 @@ test.describe('平板直向的切換書店', () => {
 
     await name.click();
     await expect(tab(page, '全部')).toBeFocused();
-    // Radix starts to listen for a click outside a moment after the popover opens, sooner than a
-    // person can click.
-    await expect(async () => {
-      await page.mouse.click(700, 900);
-      await expect(switcher(page)).toBeHidden({ timeout: 100 });
-    }).toPass();
+    await clickOutsideDialog(page);
   });
 });
 
@@ -184,7 +180,7 @@ test.describe('手機的切換書店', () => {
 
       if (close === 'Esc') await page.keyboard.press('Escape');
       if (close === '關閉') await sheet.getByRole('button', { name: '關閉' }).click();
-      if (close === '外面') await page.mouse.click(195, 40);
+      if (close === '外面') await clickOutsideDialog(page);
       await expect(sheet).toBeHidden();
       await expect(subtitle).toBeFocused();
     }

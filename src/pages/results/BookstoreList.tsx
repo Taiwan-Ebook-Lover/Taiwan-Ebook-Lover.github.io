@@ -81,7 +81,7 @@ const BookstoreList = ({
           // The results page finds the tab with this, to move the focus to it.
           data-tab={id}
           onClick={onChoose}
-          className={`flex w-full shrink-0 cursor-pointer items-center text-left transition-colors hover:bg-glass-hover data-[state=active]:choice-selected ${classNames.item} ${look === 'glass' ? itemClassName : ''} ${outlineClassName}`}
+          className={`bookstore-tab flex w-full shrink-0 cursor-pointer items-center text-left transition-colors hover:bg-glass-hover data-[state=active]:choice-selected ${classNames.item} ${look === 'glass' ? itemClassName : ''} ${outlineClassName}`}
         >
           <BookstoreIcon id={id} className={`shrink-0 ${classNames.icon}`} />
           <span className="min-w-0 flex-1 truncate">{name}</span>
