@@ -184,10 +184,18 @@ export const switchBookstore = async (page: Page, name: string) => {
   await expect(page.getByRole('dialog', { name: '切換書店' })).toBeHidden();
 };
 
+/**
+ * The menus of a phone are usable: their code loads after the results paint, and until then the
+ * buttons are disabled, out of the order of the Tab key.
+ */
+export const expectToolsReady = (page: Page) =>
+  expect(page.getByRole('button', { name: /^(更多操作|篩選與排序)$/, disabled: true })).toHaveCount(0);
+
 /** The results are on the page: the heading of the current bookstore shows in every layout. */
 export const expectResultsPage = async (page: Page) => {
   await expect(page.getByRole('heading', { level: 2 }).first()).toBeVisible();
   await expect(page).toHaveURL((url) => /^\/searches(\/|$)/.test(url.pathname));
+  await expectToolsReady(page);
 };
 
 /**

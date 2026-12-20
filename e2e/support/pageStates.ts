@@ -8,6 +8,7 @@ import {
   expect,
   expectHomePage,
   expectResultsPage,
+  expectToolsReady,
   searchFor,
 } from './test';
 
@@ -72,6 +73,7 @@ const openResults = async (page: Page) => {
   await openHome(page);
   await searchFor(page, '小王子');
   await expect(bookTitles(page).first()).toBeVisible();
+  await expectToolsReady(page);
 };
 
 /** Opens the results of a search in one bookstore that found these books. */
@@ -244,6 +246,7 @@ const definitions: StateDefinition[] = [
       await searchFor(page, '小王子');
       await expect(page.getByText('搜尋中')).toBeVisible();
       await expect(page.getByRole('banner')).toBeVisible();
+      await expectToolsReady(page);
     },
   },
   {
@@ -276,6 +279,7 @@ const definitions: StateDefinition[] = [
       await openHome(page);
       await searchFor(page, '小王子');
       await expectFailure(page, 'oops！搜尋出了點問題，請稍後再試。');
+      await expectToolsReady(page);
     },
   },
   {
@@ -286,6 +290,7 @@ const definitions: StateDefinition[] = [
       await page.clock.install();
       await page.goto('/searches/unknown');
       await expectFailure(page, '找不到該紀錄，請重新搜尋。');
+      await expectToolsReady(page);
     },
   },
   {
