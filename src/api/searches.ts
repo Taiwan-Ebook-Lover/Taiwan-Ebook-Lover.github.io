@@ -11,6 +11,10 @@ export interface Book {
   priceCurrency?: string;
   thumbnail?: string;
   about?: string;
+  /** Some bookstores add the original name in brackets, or a role such as 朗讀者. */
+  authors?: string[];
+  /** Some bookstores add another line, such as the imprint. */
+  publisher?: string;
 }
 
 export const hasPrice = (book: Book): book is Book & { price: number } =>

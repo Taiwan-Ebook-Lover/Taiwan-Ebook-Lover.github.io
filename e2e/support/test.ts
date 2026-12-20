@@ -157,6 +157,19 @@ export const expectHomePage = async (page: Page) => {
   await expect(page).toHaveURL((url) => url.pathname === '/' && url.search === '');
 };
 
+const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * The tabs of the bookstores, in order. The narrow layout shows only the names, and 全部; the
+ * sidebar of the wide layout says 全部書店 and adds the number of books.
+ */
+export const expectBookstoreTabs = (page: Page, names: string[]) =>
+  expect(page.getByRole('tab')).toHaveText(
+    names.map((name) =>
+      name === '全部' ? /^全部(書店 \d+ 筆)?$/ : new RegExp(`^${escape(name)}( \\d+ 筆)?$`),
+    ),
+  );
+
 export const expectResultsPage = async (page: Page) => {
   await expect(page.getByRole('tab', { name: '全部' })).toBeVisible();
   await expect(page).toHaveURL((url) => /^\/searches(\/|$)/.test(url.pathname));

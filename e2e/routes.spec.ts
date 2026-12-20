@@ -6,6 +6,7 @@ import {
   expectResultsPage,
   keywordInput,
   test,
+  expectBookstoreTabs,
 } from './support/test';
 
 test.describe('直接開啟深層連結', () => {
@@ -15,7 +16,7 @@ test.describe('直接開啟深層連結', () => {
 
     await expectResultsPage(page);
     await expect(keywordInput(page)).toHaveValue('小王子');
-    await expect(page.getByRole('tab')).toHaveText(['全部', readmoo.displayName, kobo.displayName]);
+    await expectBookstoreTabs(page, ['全部', readmoo.displayName, kobo.displayName]);
     await expect(bookTitles(page)).toHaveCount(4);
     expect(api.receivedSearches).toEqual([]);
   });

@@ -1,0 +1,77 @@
+import { Tabs } from 'radix-ui';
+import { StoreIcon } from '@/components/icons';
+import { useKeyboardOutline } from '@/hooks/useKeyboardOutline';
+import { bookstoreLogo } from '@/lib/bookstoreLogo';
+import type { BookstoreEntry, BookstoreStatus } from './bookstoreEntries';
+import { allBookstores } from './resultsView';
+
+/**
+ * The number of books, with the word for a screen reader. The space before it keeps the name of
+ * the tab apart from the number; the start of a line drops it on the screen.
+ */
+const BookCount = ({ status }: { status: BookstoreStatus }) =>
+  status.type === 'found' ? (
+    <>
+      {' '}
+      {status.count}
+      <span className="sr-only"> 筆</span>
+    </>
+  ) : null;
+
+export const BookstoreIcon = ({ id, className }: { id: string; className: string }) =>
+  id === allBookstores ? (
+    <StoreIcon className={className} />
+  ) : (
+    <img src={bookstoreLogo(id)} alt="" className={`bg-logo-backdrop ${className}`} />
+  );
+
+interface BookstoreListProps {
+  entries: BookstoreEntry[];
+  /** Called after a bookstore is chosen with a click, Enter or Space, but not with an arrow key. */
+  onChoose?: () => void;
+  /** The height and the padding of each bookstore. */
+  itemClassName?: string;
+}
+
+/**
+ * The bookstores of a search, as tabs of the results: the sidebar, and the switcher that opens from
+ * the name of the bookstore. It goes inside the `Tabs.Root` of the results, which knows the chosen
+ * bookstore and whether the arrow keys choose one at once.
+ */
+const BookstoreList = ({
+  entries,
+  onChoose,
+  itemClassName = 'h-[49px] px-[12px] xl:h-[46px]',
+}: BookstoreListProps) => {
+  const { outlineClassName, onPointerUse } = useKeyboardOutline('outline-focus');
+
+  return (
+    <Tabs.List
+      aria-label="書店"
+      onPointerDown={onPointerUse}
+      // Radix focuses the clicked tab itself. Without this, it also remembers the click, and the
+      // next Tab key stops at the list, where the arrow keys do nothing.
+      onMouseDown={(event) => event.preventDefault()}
+      className="flex flex-col gap-[3px]"
+    >
+      {entries.map(({ id, name, status }) => (
+        <Tabs.Trigger
+          key={id}
+          value={id}
+          // The results page finds the tab with this, to move the focus to it.
+          data-tab={id}
+          onClick={onChoose}
+          className={`results-text-shadow flex w-full shrink-0 cursor-pointer items-center gap-[11px] rounded-[14px] text-left text-[15px] transition-colors hover:bg-glass-hover data-[state=active]:choice-selected xl:text-[16px] ${itemClassName} ${outlineClassName}`}
+        >
+          <BookstoreIcon id={id} className="size-[23px] shrink-0 rounded-[6px]" />
+          <span className="min-w-0 flex-1 truncate">{name}</span>
+          <span className="shrink-0 text-[14px] text-sidebar-count tabular-nums in-data-[state=active]:text-inherit">
+            <BookCount status={status} />
+          </span>
+        </Tabs.Trigger>
+      ))}
+    </Tabs.List>
+  );
+};
+
+export default BookstoreList;

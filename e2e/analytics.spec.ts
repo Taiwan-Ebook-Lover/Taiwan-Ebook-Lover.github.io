@@ -15,6 +15,7 @@ import {
   openedAddress,
   searchFor,
   test,
+  expectBookstoreTabs,
 } from './support/test';
 
 type Parameters = Record<string, unknown>;
@@ -158,7 +159,7 @@ test.describe('搜尋', () => {
     await page.getByRole('checkbox', { name: '全選' }).uncheck();
     await page.getByRole('checkbox', { name: kobo.displayName }).check();
     await confirmFilter(page);
-    await expect(page.getByRole('tab')).toHaveText(['全部', kobo.displayName]);
+    await expectBookstoreTabs(page, ['全部', kobo.displayName]);
 
     await expectEvents(page, 'change_order', [{ order: 'priceAsc', content_group: 'results' }]);
     await expectEvents(page, 'filter_bookstores', [
@@ -225,6 +226,8 @@ test.describe('結果頁', () => {
   });
 
   test('用鍵盤點書上的書店名稱，只算一次切換', async ({ page }) => {
+    // Only the cards of the narrow layout have the name of the bookstore as a button.
+    await page.setViewportSize({ width: 390, height: 844 });
     await page
       .getByRole('tabpanel')
       .getByRole('button', { name: kobo.displayName })
@@ -235,6 +238,24 @@ test.describe('結果頁', () => {
     await page.getByRole('tab', { name: '全部' }).click();
 
     await expectEvents(page, 'select_bookstore_tab', [{ tab: kobo.id }, { tab: 'all' }]);
+  });
+
+  test('收合側欄、打開切換書店、選書店與回到頁首', async ({ page }) => {
+    await page.getByRole('button', { name: '書店側欄' }).click();
+    await page.getByRole('button', { name: '切換書店' }).click();
+    await page
+      .getByRole('dialog', { name: '切換書店' })
+      .getByRole('tab', { name: kobo.displayName })
+      .click();
+    await expect(page.getByRole('dialog', { name: '切換書店' })).toBeHidden();
+    await page.getByRole('button', { name: '書店側欄' }).click();
+    await page.getByRole('link', { name: '回首頁' }).click();
+    await expectHomePage(page);
+
+    await expectEvents(page, 'toggle_sidebar', [{ sidebar: 'collapsed' }, { sidebar: 'expanded' }]);
+    await expectEvents(page, 'open_bookstore_switcher', [{ content_group: 'results' }]);
+    await expectEvents(page, 'select_bookstore_tab', [{ tab: kobo.id }]);
+    await expectEvents(page, 'click_logo', [{ content_group: 'results' }]);
   });
 
   test('點 logo 回首頁', async ({ page }) => {

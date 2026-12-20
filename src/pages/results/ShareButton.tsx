@@ -10,7 +10,7 @@ import { faTwitter } from '@fortawesome/free-brands-svg-icons/faTwitter';
 import { faLink } from '@fortawesome/free-solid-svg-icons/faLink';
 import { faShare } from '@fortawesome/free-solid-svg-icons/faShare';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import type { MouseEvent } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import {
   FacebookShareButton,
   LineShareButton,
@@ -66,19 +66,11 @@ const ShareOptions = () => {
         <SiteIcon icon={faLinkedin} className="text-linkedin" />
         Linkedin
       </LinkedinShareButton>
-      <RedditShareButton
-        {...site}
-        shareTitle={text}
-        beforeOnClick={() => trackShare('reddit')}
-      >
+      <RedditShareButton {...site} shareTitle={text} beforeOnClick={() => trackShare('reddit')}>
         <SiteIcon icon={faReddit} className="text-reddit" />
         Reddit
       </RedditShareButton>
-      <TelegramShareButton
-        {...site}
-        text={text}
-        beforeOnClick={() => trackShare('telegram')}
-      >
+      <TelegramShareButton {...site} text={text} beforeOnClick={() => trackShare('telegram')}>
         <SiteIcon icon={faTelegram} className="text-telegram" />
         Telegram
       </TelegramShareButton>
@@ -98,8 +90,18 @@ const ShareOptions = () => {
   );
 };
 
+const phaseOneLook =
+  'flex h-[32px] cursor-pointer items-center rounded-full bg-primary px-[17px] text-on-primary shadow-button-primary transition-colors hover:bg-primary-hover';
+
+interface ShareButtonProps {
+  /** The look of the button. Without it, the button of phase one. */
+  className?: string;
+  /** The content of the button, which must name it 分享. */
+  children?: ReactNode;
+}
+
 /** Shares the current page with the system, or with a dialog where the browser cannot do that. */
-const ShareButton = () => {
+const ShareButton = ({ className = phaseOneLook, children }: ShareButtonProps) => {
   const shareWithSystem = (event: MouseEvent) => {
     if (!navigator.share) return;
     event.preventDefault();
@@ -114,13 +116,13 @@ const ShareButton = () => {
     <Dialog
       title="分享"
       trigger={
-        <button
-          type="button"
-          onClick={shareWithSystem}
-          className="flex h-[32px] cursor-pointer items-center rounded-full bg-primary px-[17px] text-on-primary shadow-button-primary transition-colors hover:bg-primary-hover"
-        >
-          分享
-          <FontAwesomeIcon icon={faShare} widthAuto className="ml-[0.5rem]" />
+        <button type="button" onClick={shareWithSystem} className={className}>
+          {children ?? (
+            <>
+              分享
+              <FontAwesomeIcon icon={faShare} widthAuto className="ml-[0.5rem]" />
+            </>
+          )}
         </button>
       }
     >

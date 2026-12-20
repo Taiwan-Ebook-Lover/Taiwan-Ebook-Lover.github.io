@@ -115,7 +115,7 @@ export const guardrails = {
   },
   'no-context': {
     files: source,
-    ignores: ['src/lib/toast.ts'],
+    ignores: ['src/lib/toast.ts', 'src/pages/results/resultsView.ts'],
     restrictions: [
       {
         selector: exportOf('react', 'createContext'),

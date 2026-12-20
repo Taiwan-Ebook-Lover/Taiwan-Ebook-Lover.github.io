@@ -1,0 +1,159 @@
+import { Link } from '@tanstack/react-router';
+import type { ReactNode } from 'react';
+import logo from '@/assets/images/logo/ebook-logo-bg.svg';
+import { SidebarIcon } from '@/components/icons';
+import KeywordForm from '@/components/KeywordForm';
+import { track } from '@/lib/analytics';
+import { useIsScrolledPast } from '@/lib/layout';
+import { ToolbarBackToTop } from './BackToTop';
+import BookstoreList from './BookstoreList';
+import type { BookstoreEntry } from './bookstoreEntries';
+import BookstoreSwitcher from './BookstoreSwitcher';
+import type { useCurrentSearch } from './currentSearch';
+import ToolbarTools from './ToolbarTools';
+
+/*
+ * The sizes of the prototype: `landscape` from `lg`, `desktop` from `xl` (docs/redesign-spec.md 1).
+ * --rail is the sidebar, --pad the space beside the content, --mh the toolbar, --row a row of the
+ * table, and --cover, --seller, --price and --gap its columns.
+ */
+const sizes =
+  '[--cover:54px] [--gap:15px] [--mh:78px] [--pad:25px] [--price:128px] [--rail:250px] [--row:101px] [--seller:152px] [--field:260px] xl:[--gap:18px] xl:[--mh:80px] xl:[--pad:38px] xl:[--price:158px] xl:[--rail:280px] xl:[--row:98px] xl:[--seller:188px] xl:[--field:312px]';
+
+const LogoLink = ({ className }: { className: string }) => (
+  <Link
+    to="/"
+    onClick={() => track('click_logo', {})}
+    className="flex shrink-0 rounded-[12px] outline-offset-2 outline-focus focus-visible:outline-2"
+  >
+    <img src={logo} alt="回首頁" className={className} />
+  </Link>
+);
+
+interface WideLayoutProps {
+  search: ReturnType<typeof useCurrentSearch>;
+  /** The bookstores of the search, once it has results. */
+  entries: BookstoreEntry[] | undefined;
+  current: BookstoreEntry | undefined;
+  isCollapsed: boolean;
+  onCollapsedChange: (isCollapsed: boolean) => void;
+  /** The heading of the page, for screen readers. */
+  heading: ReactNode;
+  children: ReactNode;
+}
+
+/**
+ * The results page from `lg` (#192): the sidebar with the logo and the bookstores, the toolbar,
+ * and the results below it. The window scrolls, and the toolbar stays at the top. Behind the page
+ * are the bookshelf and the scrim, both fixed.
+ */
+const WideLayout = ({
+  search,
+  entries,
+  current,
+  isCollapsed,
+  onCollapsedChange,
+  heading,
+  children,
+}: WideLayoutProps) => {
+  const isScrolled = useIsScrolledPast(1);
+  const { keyword, setKeyword, bookstores, setBookstores, order, changeOrder } = search;
+  const hasSidebar = !isCollapsed;
+  const hasTable = current?.status.type === 'found' && current.status.count > 0;
+
+  return (
+    <div className={`shelf-backdrop results-shelf min-h-dvh text-text ${sizes}`}>
+      <div
+        aria-hidden="true"
+        className={`results-scrim pointer-events-none fixed inset-y-0 right-0 -z-1 ${hasSidebar ? 'left-(--rail)' : 'left-0'}`}
+      />
+      {hasSidebar && (
+        <div className="results-sidebar fixed inset-y-0 left-0 z-20 w-(--rail) overflow-y-auto px-[15px] pb-[24px]">
+          <div className="flex h-(--mh) items-center pl-[12px]">
+            <LogoLink className="w-[46px]" />
+          </div>
+          <p aria-hidden="true" className="mx-[14px] my-[10px] text-[14px] text-sidebar-caption">
+            書店
+          </p>
+          {entries && <BookstoreList entries={entries} />}
+        </div>
+      )}
+      <div className={hasSidebar ? 'pl-(--rail)' : ''}>
+        <header
+          className={`sticky top-0 z-10 ${isScrolled ? 'results-header-scrolled' : ''} ${hasSidebar ? 'px-(--pad)' : 'px-[5vw]'}`}
+        >
+          <div className="flex h-(--mh) items-center gap-[11px] whitespace-nowrap xl:gap-[14px]">
+            {!hasSidebar && <LogoLink className="w-[44px]" />}
+            <button
+              type="button"
+              aria-label="書店側欄"
+              aria-expanded={hasSidebar}
+              onClick={() => {
+                track('toggle_sidebar', { sidebar: hasSidebar ? 'collapsed' : 'expanded' });
+                onCollapsedChange(hasSidebar);
+              }}
+              className="-m-[6px] mr-[-1px] flex size-[35px] shrink-0 cursor-pointer items-center justify-center rounded-[8px] text-sidebar-toggle outline-offset-2 outline-focus hover:bg-glass-hover hover:text-text focus-visible:outline-2"
+            >
+              <SidebarIcon className="size-[23px]" />
+            </button>
+            {current && (
+              <>
+                {/* Not cut itself, so that the focus outline of the switcher stays whole. */}
+                <h2 className="flex min-w-0 text-[20px] font-[630] text-heading xl:text-[23px]">
+                  {!hasSidebar && entries ? (
+                    <BookstoreSwitcher
+                      entries={entries}
+                      triggerClassName="min-w-0 cursor-pointer truncate rounded-[8px] outline-offset-2 outline-focus hover:opacity-80 focus-visible:outline-2"
+                    >
+                      <span className="sr-only">切換書店：</span>
+                      {current.name}
+                    </BookstoreSwitcher>
+                  ) : (
+                    <span className="truncate">{current.name}</span>
+                  )}
+                </h2>
+                {current.status.type === 'found' && (
+                  <p className="shrink-0 text-[15px] text-text-muted">{current.status.count} 筆</p>
+                )}
+              </>
+            )}
+            <div className="flex-1" />
+            <ToolbarBackToTop />
+            <ToolbarTools
+              bookstores={bookstores}
+              onBookstoresChange={setBookstores}
+              onConfirmBookstores={() => search.search('results_bar')}
+              order={order}
+              onOrderChange={changeOrder}
+              canShare={Boolean(entries)}
+            />
+            <div className="w-(--field) shrink">
+              <KeywordForm
+                look="glass"
+                value={keyword}
+                onChange={setKeyword}
+                onSearch={() => search.search('results_bar')}
+              />
+            </div>
+          </div>
+          {hasTable && (
+            <div
+              aria-hidden="true"
+              className="grid h-[35px] grid-cols-[var(--cover)_minmax(0,1fr)_var(--seller)_var(--price)] items-center gap-x-(--gap) border-b border-results-rule-strong text-[14px] text-text-muted"
+            >
+              <span className="col-span-2">書名與作者</span>
+              <span>書店</span>
+              <span className="text-right">價格</span>
+            </div>
+          )}
+        </header>
+        <main className={hasSidebar ? 'px-(--pad)' : 'px-[5vw]'}>
+          {heading}
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+};
+
+export default WideLayout;

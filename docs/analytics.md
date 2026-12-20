@@ -23,20 +23,22 @@
 | `view_search_results` | 搜尋完成 | `search_term`、`result_count`、`bookstore_count`、`failed_bookstore_count` |
 | `search_error` | 整個搜尋失敗 | `search_term` |
 | `click_book` | 點一本書，前往書店（導流） | `bookstore_id`、`bookstore_name`、`position`、`tab`、`has_price`、`link_url`、`link_domain` |
-| `select_bookstore_tab` | 切換書店分頁 | `tab`（書店 id 或 `all`） |
+| `select_bookstore_tab` | 切換正在看的書店：寬版的側欄或「切換書店」浮層、窄版的書店分頁或書上的書店名稱。只改畫面，不重新搜尋；選目前這家不送 | `tab`（書店 id 或 `all`） |
 | `change_order` | 改排序 | `order`（`default`／`priceAsc`／`priceDesc`） |
 | `filter_bookstores` | 改了書店篩選 | `bookstore_filter`、`bookstore_count` |
 | `view_supported_bookstores` | 在首頁按「查看支援書店」，打開支援的書店清單 | |
 | `click_bookstore_website` | 在清單裡點書店的網站 | `bookstore_id`、`bookstore_name`、`link_url`、`link_domain` |
 | `click_github` | 點首頁底部的「GitHub 專案」 | `link_url`、`link_domain` |
 | `click_x` | 點首頁底部的「在 X 追蹤我們」 | `link_url`、`link_domain` |
-| `open_get_app` | 手機上在結果頁打開 Get App（首頁直接顯示兩枚徽章） | |
+| `open_get_app` | 在結果頁打開 Get App：手機的 Get App 鈕，寬版工具列的「下載 App」（首頁與窄版電腦直接顯示兩枚徽章） | |
 | `click_app_store`、`click_google_play` | 點 App 的商店徽章 | `link_url`、`link_domain` |
-| `click_logo` | 在結果頁點 logo 回首頁 | |
+| `click_logo` | 在結果頁點 logo 回首頁（寬版在側欄頂部，收合側欄後在頁首） | |
+| `toggle_sidebar` | 寬版結果頁收合或展開書店側欄 | `sidebar`（收合後 `collapsed`／展開後 `expanded`） |
+| `open_bookstore_switcher` | 側欄收合時，點工具列的書店名稱打開「切換書店」 | |
 | `open_search_panel` | 手機上點放大鏡，打開搜尋面板 | |
 | `share` | 分享搜尋結果 | `method`（`system`、`copy_link`、`facebook`、`line`、`linkedin`、`reddit`、`telegram`、`x`） |
 | `change_theme` | 換外觀。首頁的外觀選單點目前的外觀只收起選單，不送 | `theme_preference`（`system`／`light`／`dark`） |
-| `back_to_top` | 點回到頁首 | |
+| `back_to_top` | 點回到頁首（窄版右下角的圓鈕、寬版工具列的鈕） | |
 | `view_old_browser_notice` | 舊瀏覽器看到更新提示 | |
 
 `search_origin` 是訪客從哪裡開始搜尋：
@@ -44,7 +46,7 @@
 | 值 | 意思 |
 |---|---|
 | `home` | 首頁的搜尋框 |
-| `results_bar` | 結果頁上方的搜尋列（電腦） |
+| `results_bar` | 結果頁上方的搜尋列（電腦；寬版是工具列右側的搜尋欄） |
 | `results_panel` | 結果頁的搜尋面板（手機，點放大鏡打開） |
 | `link` | 直接開啟帶關鍵字的網址，例如別人分享的舊連結 |
 

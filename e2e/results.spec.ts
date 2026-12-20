@@ -1,4 +1,5 @@
 import { booksByStore, failing, kobo, pubu, readmoo } from './support/mockApi';
+import { layouts } from './support/pageStates';
 import {
   bookTitles,
   expect,
@@ -8,6 +9,7 @@ import {
   openedAddress,
   searchFor,
   test,
+  expectBookstoreTabs,
 } from './support/test';
 
 const titlesOf = (id: string) => booksByStore[id].map(({ title }) => title);
@@ -20,41 +22,30 @@ test.describe('搜尋成功', () => {
   });
 
   test('「全部」列出所有書店的書', async ({ page }) => {
-    await expect(page.getByRole('tab')).toHaveText([
-      '全部',
-      readmoo.displayName,
-      kobo.displayName,
-      pubu.displayName,
+    await expectBookstoreTabs(page, [
+      '全部書店 5 筆',
+      `${readmoo.displayName} 2 筆`,
+      `${kobo.displayName} 2 筆`,
+      `${pubu.displayName} 1 筆`,
       failing.displayName,
     ]);
-    await expect(page.getByText('共有 5 筆結果')).toBeVisible();
+    await expect(page.getByRole('banner').getByText('5 筆', { exact: true })).toBeVisible();
     await expect(bookTitles(page)).toHaveText(
       [readmoo, kobo, pubu].flatMap((store) => titlesOf(store.id)),
     );
-    await expect(page.getByText('測試書甲的簡介')).toBeVisible();
-    await expect(page.getByText('NT$1,200')).toBeVisible();
+    await expect(page.getByText('測試作者').first()).toBeVisible();
+    await expect(page.getByText('NT$ 1,200')).toBeVisible();
   });
 
   test('選一家書店，只列出那家的書', async ({ page }) => {
     for (const store of [kobo, readmoo]) {
       await page.getByRole('tab', { name: store.displayName }).click();
       await expect(bookTitles(page)).toHaveText(titlesOf(store.id));
-      await expect(page.getByText('共有 2 筆結果')).toBeVisible();
+      await expect(page.getByRole('banner')).toContainText(`${store.displayName}2 筆`);
     }
 
     await page.getByRole('tab', { name: '全部' }).click();
     await expect(bookTitles(page)).toHaveCount(5);
-  });
-
-  test('點書上的書店名稱，切到那家書店', async ({ page }) => {
-    // The tab has the same text and comes first on the page.
-    await page.getByText(pubu.displayName, { exact: true }).last().click();
-
-    await expect(page.getByRole('tab', { name: pubu.displayName })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
-    await expect(bookTitles(page)).toHaveText(titlesOf(pubu.id));
   });
 
   test('一家書店失敗時，說明那家暫時無法搜尋，其他書店照常', async ({ page }) => {
@@ -90,7 +81,53 @@ test.describe('搜尋成功', () => {
   });
 
   test('點 logo 回首頁', async ({ page }) => {
-    await page.getByRole('banner').getByRole('img').first().click();
+    await page.getByRole('link', { name: '回首頁' }).click();
+
+    await expectHomePage(page);
+  });
+});
+
+// Phase one keeps the cards below `lg` until #193.
+test.describe('窄版', () => {
+  test.use({ viewport: layouts.phone.viewport });
+
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/');
+    await searchFor(page, '小王子');
+    await expectResultsPage(page);
+  });
+
+  test('「全部」列出所有書店的書與簡介', async ({ page }) => {
+    await expectBookstoreTabs(page, [
+      '全部',
+      readmoo.displayName,
+      kobo.displayName,
+      pubu.displayName,
+      failing.displayName,
+    ]);
+    await expect(page.getByText('共有 5 筆結果')).toBeVisible();
+    // The results fill the width of the phone, apart from their margins.
+    const panel = await page.getByRole('tabpanel').boundingBox();
+    expect(panel?.width).toBeGreaterThan(layouts.phone.viewport.width - 40);
+    await expect(page.getByText('測試書甲的簡介')).toBeVisible();
+    await expect(page.getByText('NT$1,200')).toBeVisible();
+    await page.getByRole('tab', { name: kobo.displayName }).click();
+    await expect(page.getByText('共有 2 筆結果')).toBeVisible();
+  });
+
+  test('點書上的書店名稱，切到那家書店', async ({ page }) => {
+    // The tab has the same text and comes first on the page.
+    await page.getByText(pubu.displayName, { exact: true }).last().click();
+
+    await expect(page.getByRole('tab', { name: pubu.displayName })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await expect(bookTitles(page)).toHaveText(titlesOf(pubu.id));
+  });
+
+  test('點 logo 回首頁', async ({ page }) => {
+    await page.getByRole('link', { name: '回首頁' }).click();
 
     await expectHomePage(page);
   });
@@ -164,21 +201,29 @@ test('等待搜尋結果時顯示載入中，只採用最後一次搜尋', async
   await expect(keywordInput(page)).toHaveValue('哈利波特');
 });
 
-test('沒有價格的書顯示「價格未提供」，免費的書照常顯示', async ({ page, api }) => {
-  const { id, results } = api.addRecord('小王子', [readmoo.id]);
-  const [book] = booksByStore[readmoo.id];
-  results[0].books = [-1, undefined, 0].map((price) => ({ ...book, price }));
-  await page.goto(`/searches/${id}`);
+for (const [layout, missing, free] of [
+  ['desktop', '至書店查價', 'NT$ 0'],
+  ['phone', '價格未提供', 'NT$0'],
+] as const) {
+  test(`沒有價格的書顯示「${missing}」，不當成 0 元，免費的書照常顯示`, async ({ page, api }) => {
+    await page.setViewportSize(layouts[layout].viewport);
+    const { id, results } = api.addRecord('小王子', [readmoo.id]);
+    const [book] = booksByStore[readmoo.id];
+    results[0].books = [-1, undefined, 0].map((price) => ({ ...book, price }));
+    await page.goto(`/searches/${id}`);
 
-  await expect(bookTitles(page)).toHaveCount(3);
-  await expect(page.getByText(/^(價格未提供|-?NT\$.*)$/)).toHaveText([
-    '價格未提供',
-    '價格未提供',
-    'NT$0',
-  ]);
-});
+    await expect(bookTitles(page)).toHaveCount(3);
+    await expect(page.getByText(/^(價格未提供|至書店查價|-?NT\$.*)$/)).toHaveText([
+      missing,
+      missing,
+      free,
+    ]);
+  });
+}
 
 test('用鍵盤切換書店時才顯示焦點框', async ({ page, api }) => {
+  // Narrow, with the search bar in sight.
+  await page.setViewportSize({ width: 800, height: 800 });
   const { id } = api.addRecord('小王子');
   await page.goto(`/searches/${id}`);
   const tab = (name: string) => page.getByRole('tab', { name });
@@ -195,6 +240,8 @@ test('用鍵盤切換書店時才顯示焦點框', async ({ page, api }) => {
 });
 
 test('用滑鼠點書上的書店名稱，焦點不到分頁，也沒有焦點框', async ({ page, api }) => {
+  // Narrow, with the search bar in sight.
+  await page.setViewportSize({ width: 800, height: 800 });
   const { id } = api.addRecord('小王子');
   await page.goto(`/searches/${id}`);
   const tab = page.getByRole('tab', { name: pubu.displayName });

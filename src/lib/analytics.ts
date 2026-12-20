@@ -52,6 +52,8 @@ interface Events {
   share: { method: string; content_type: 'search_results' };
   change_theme: { theme_preference: ThemePreference };
   back_to_top: object;
+  toggle_sidebar: { sidebar: 'collapsed' | 'expanded' };
+  open_bookstore_switcher: object;
 }
 
 declare global {
