@@ -31,6 +31,8 @@ test.use({ contextOptions: { reducedMotion: 'reduce' } });
 
 pageStates.forEach(({ name, layout, open }, index) => {
   test(`焦點看得見：${name}`, async ({ page, api }) => {
+    // Each focused element is measured in four looks, two with 提高對比, which takes twice as long.
+    test.slow();
     const measured: Array<{ element: string; contrasts: Record<Look, number> }> = [];
     const save = async (results: typeof measured | null) => {
       await mkdir(resultsDir, { recursive: true });
