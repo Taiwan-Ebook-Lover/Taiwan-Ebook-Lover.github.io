@@ -1377,3 +1377,12 @@
 :root[data-contrast='more'] .bookstore-tab[data-state='active'] {
   outline-color: #fff;
 }
+
+/*
+ * The photo behind a phone loads once its results are painted (src/pages/results/shelfHold.ts), so
+ * that it does not slow down their largest content; the preview stays until then (#193).
+ */
+:root:not(.results-painted) .results-phone.shelf-backdrop {
+  --shelf-avif: var(--shelf-preview);
+  --shelf-webp: var(--shelf-preview);
+}

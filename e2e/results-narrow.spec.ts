@@ -288,3 +288,16 @@ test('平板與手機的結果列與書架都不用霧面玻璃', async ({ page,
     expect(blurred).toBe(0);
   }
 });
+
+test('手機的書架照片等結果畫出來後才下載', async ({ page, api }) => {
+  await page.setViewportSize(layouts.phone.viewport);
+  const requests: string[] = [];
+  page.on('request', (request) => {
+    if (/shelf-(dark|light)[^/]*\.(avif|webp)$/.test(request.url())) requests.push(request.url());
+    if (/books\.example\.com/.test(request.url())) requests.push('cover');
+  });
+  await openRecord(page, api, [readmoo.id]);
+  await expect.poll(() => requests.filter((url) => url !== 'cover')).toHaveLength(1);
+  // The covers come with the results, before the photo.
+  expect(requests.indexOf('cover')).toBeLessThan(requests.findIndex((url) => url !== 'cover'));
+});

@@ -13,6 +13,7 @@ import { useCurrentOrder } from './currentSearch';
 import ResultsList from './ResultsList';
 import type { TableRow } from './ResultsTable';
 import { allBookstores, currentBookstoreHeadingId, useResultsView } from './resultsView';
+import { showShelfAfterPaint } from './shelfHold';
 
 // Only the wide layout has the table.
 const ResultsTable = lazy(() => import('./ResultsTable'));
@@ -98,6 +99,7 @@ const Results = ({ results, order }: ResultsProps) => {
       className="-outline-offset-2 outline-focus focus-visible:outline-2 **:scroll-mt-[90px] **:scroll-mb-[120px]"
     >
       {books.length ? <ResultsList rows={books} onOpen={trackOpen} /> : <NoBooks shown={shown} />}
+      <span hidden ref={showShelfAfterPaint} />
     </Tabs.Content>
   );
 };
