@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { bookstores, failing, kobo, offline, pubu, readmoo } from './support/mockApi';
 import {
   applyHomeFilter,
+  clickOutsideDialog,
   applyHomeOrder,
   bookTitles,
   expect,
@@ -30,7 +31,7 @@ const dismissals = {
     await ((await cancel.count()) ? cancel : dialog.getByRole('button', { name: '關閉' })).click();
   },
   Esc: (page: Page) => page.keyboard.press('Escape'),
-  點彈窗外面: (page: Page) => page.mouse.click(5, 5),
+  點彈窗外面: clickOutsideDialog,
 };
 
 test.beforeEach(async ({ page }) => {
