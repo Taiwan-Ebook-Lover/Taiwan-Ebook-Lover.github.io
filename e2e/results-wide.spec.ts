@@ -172,7 +172,8 @@ test.describe('平滑捲動', () => {
   for (const [label, viewport, firstStop] of [
     ['桌面', { width: 1440, height: 900 }, 'tabpanel'],
     ['平板橫向', { width: 1194, height: 834 }, 'tabpanel'],
-    ['手機', { width: 390, height: 844 }, 'tab'],
+    ['平板直向', { width: 834, height: 1194 }, 'tabpanel'],
+    ['手機', { width: 390, height: 844 }, 'tabpanel'],
   ] as const) {
     for (const way of ['滑鼠', '鍵盤']) {
       test(`${label}用${way}按回到頁首，捲到最上面，焦點在結果的開頭`, async ({ page, api }) => {
@@ -199,12 +200,8 @@ test.describe('平滑捲動', () => {
         await expect(backToTop).toBeHidden();
         await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
         await page.keyboard.press('Tab');
-        // Then the results, from their start: the list of books, or the tabs of the bookstores.
-        await expect(
-          firstStop === 'tab'
-            ? page.getByRole('tab', { name: '全部' })
-            : page.getByRole('tabpanel'),
-        ).toBeFocused();
+        // Then the results, from their start.
+        await expect(page.getByRole(firstStop)).toBeFocused();
       });
     }
   }
@@ -231,28 +228,48 @@ test('點 Logo 回首頁，外觀偏好不變', async ({ page, api }) => {
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });
 
-test('視窗在寬窄之間變換時，保留搜尋設定、正在看的書店與還沒送出的關鍵字', async ({
+test('視窗在四種版型之間變換時，保留搜尋設定、正在看的書店與還沒送出的關鍵字', async ({
   page,
   api,
 }) => {
   await openRecord(page, api, [readmoo.id, kobo.id], '?order=priceDesc');
   await tab(page, kobo.displayName).click();
   await keywordInput(page).fill('哈利');
+  const expectKept = async (switcherText: string, titles: string[]) => {
+    await expect(page.getByRole('heading', { level: 2 })).toContainText(switcherText);
+    await expect(bookTitles(page)).toHaveText(titles);
+    await expect(keywordInput(page)).toHaveValue('哈利');
+    expect(new URL(page.url()).searchParams.get('order')).toBe('priceDesc');
+  };
 
-  // The narrow layout of phase one, with the search bar in sight.
-  await page.setViewportSize({ width: 800, height: 800 });
-  await expect(page.getByRole('tablist')).toHaveAttribute('aria-orientation', 'horizontal');
-  await expect(tab(page, kobo.displayName)).toHaveAttribute('aria-selected', 'true');
-  await expect(bookTitles(page)).toHaveText(['測試書丁', '測試書丙']);
+  // The tablet: the name of the bookstore opens 切換書店.
+  await page.setViewportSize({ width: 834, height: 1194 });
+  await expectKept(kobo.displayName, ['測試書丁', '測試書丙']);
+  await page.getByRole('button', { name: '篩選書店' }).click();
+  await expect(page.getByRole('checkbox', { name: pubu.displayName })).not.toBeChecked();
+  await expect(page.getByRole('checkbox', { name: kobo.displayName })).toBeChecked();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: /^切換書店：/ }).click();
+  await switcher(page).getByRole('tab', { name: readmoo.displayName }).click();
+
+  // The phone: the same, with the settings behind 篩選與排序.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expectKept(readmoo.displayName, ['測試書乙', '測試書甲']);
+  await page.getByRole('button', { name: '篩選與排序' }).click();
+  await expect(page.getByRole('checkbox', { name: pubu.displayName })).not.toBeChecked();
+  await expect(page.getByRole('checkbox', { name: readmoo.displayName })).toBeChecked();
   await expect(orderSelect(page)).toHaveText('價格由高至低');
-  await expect(keywordInput(page)).toHaveValue('哈利');
+  await page.keyboard.press('Escape');
 
-  await tab(page, readmoo.displayName).click();
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await expect(page.getByRole('tablist')).toHaveAttribute('aria-orientation', 'vertical');
-  await expect(tab(page, readmoo.displayName)).toHaveAttribute('aria-selected', 'true');
-  await expect(keywordInput(page)).toHaveValue('哈利');
-  await expect(bookTitles(page)).toHaveText(['測試書乙', '測試書甲']);
+  // The landscape tablet and the desktop, with the sidebar.
+  for (const viewport of [
+    { width: 1194, height: 834 },
+    { width: 1440, height: 900 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await expect(tab(page, readmoo.displayName)).toHaveAttribute('aria-selected', 'true');
+    await expectKept(readmoo.displayName, ['測試書乙', '測試書甲']);
+  }
   expect(api.receivedSearches).toEqual([]);
 });
 

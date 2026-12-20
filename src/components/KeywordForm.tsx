@@ -1,6 +1,4 @@
-import { faSearch } from '@fortawesome/free-solid-svg-icons/faSearch';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import type { FormEvent } from 'react';
+import type { FormEvent, Ref } from 'react';
 import { SearchIcon } from '@/components/icons';
 
 /** The hint of every search field (docs/redesign-spec.md 1.1). */
@@ -11,63 +9,56 @@ interface KeywordFormProps {
   onChange: (keyword: string) => void;
   onSearch: () => void;
   /**
-   * `glass` is the field in the toolbar of the wide results page (#192), until #195 gives it the
-   * editing of the prototype. `box` is the look of phase one.
+   * `toolbar` is the field in the toolbar of the wide results page (#192) and of a tablet, and
+   * `phone` the one in the bar at the bottom of a phone (#193), until #195 gives them the editing
+   * of the prototype.
    */
-  look?: 'box' | 'glass';
+  look: 'toolbar' | 'phone';
+  inputRef?: Ref<HTMLInputElement>;
 }
 
-const KeywordForm = ({ value, onChange, onSearch, look = 'box' }: KeywordFormProps) => {
+const looks = {
+  toolbar: {
+    form: 'glass-search-field h-[44px] gap-[9px] rounded-[30px] pr-[14px] pl-[4px]',
+    icon: 'size-[1.22em]',
+    input: 'text-[16px] placeholder:text-text-muted',
+  },
+  phone: {
+    form: 'phone-field h-[52px] gap-[3px] rounded-full pr-[17px] pl-[10px]',
+    icon: 'size-[21px]',
+    input: 'text-[17px] text-phone-field-text placeholder:text-phone-field-text',
+  },
+};
+
+const KeywordForm = ({ value, onChange, onSearch, look, inputRef }: KeywordFormProps) => {
+  const classNames = looks[look];
+
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
     onSearch();
   };
 
-  if (look === 'glass') {
-    return (
-      <form
-        role="search"
-        onSubmit={handleSubmit}
-        className="glass-search-field flex h-[44px] w-full items-center gap-[9px] rounded-[30px] pr-[14px] pl-[4px] outline-offset-2 outline-focus has-[input:focus-visible]:outline-2"
-      >
-        <button
-          type="submit"
-          aria-label="搜尋"
-          className="flex size-[34px] shrink-0 cursor-pointer items-center justify-center rounded-full outline-focus hover:bg-glass-hover focus-visible:outline-2"
-        >
-          <SearchIcon className="size-[1.22em]" />
-        </button>
-        <input
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          placeholder={keywordHint}
-          aria-label={keywordHint}
-          className="min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-text-muted"
-        />
-      </form>
-    );
-  }
-
   return (
     <form
       role="search"
       onSubmit={handleSubmit}
-      className="flex w-full max-w-[50rem] items-center rounded-sm border border-border bg-surface px-[1.2rem] py-[6.5px] text-lg shadow-input outline-primary/20 transition-colors focus-within:border-primary-hover focus-within:outline-2 hover:border-primary-hover"
+      className={`flex w-full items-center outline-offset-2 outline-focus has-[input:focus-visible]:outline-2 ${classNames.form}`}
     >
+      <button
+        type="submit"
+        aria-label="搜尋"
+        className="flex size-[34px] shrink-0 cursor-pointer items-center justify-center rounded-full outline-focus hover:bg-glass-hover focus-visible:outline-2"
+      >
+        <SearchIcon className={classNames.icon} />
+      </button>
       <input
+        ref={inputRef}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={keywordHint}
         aria-label={keywordHint}
-        className="min-w-0 flex-1 outline-none placeholder:text-placeholder"
+        className={`min-w-0 flex-1 bg-transparent outline-none ${classNames.input}`}
       />
-      <button
-        type="submit"
-        aria-label="搜尋"
-        className="ml-[1rem] flex size-[24px] cursor-pointer items-center justify-center text-base text-primary hover:text-primary-hover"
-      >
-        <FontAwesomeIcon icon={faSearch} />
-      </button>
     </form>
   );
 };

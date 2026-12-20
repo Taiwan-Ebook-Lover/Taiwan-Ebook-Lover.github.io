@@ -14,27 +14,29 @@ import {
 
 test.use({ viewport: { width: 390, height: 2000 } });
 
-test('在結果頁用搜尋面板改關鍵字、書店與排序', async ({ page, api }) => {
+test('在結果頁用底部的搜尋欄與篩選與排序改關鍵字、書店與排序', async ({ page, api }) => {
   await page.goto('/');
   await searchFor(page, '小王子');
   await expectResultsPage(page);
-  await expect(keywordInput(page)).not.toBeInViewport();
 
-  await page.getByRole('banner').getByRole('button', { name: '打開搜尋面板' }).click();
-  await keywordInput(page).fill('哈利波特');
+  await page.getByRole('button', { name: '篩選與排序' }).click();
   await page.getByRole('checkbox', { name: '全選' }).uncheck();
   await page.getByRole('checkbox', { name: kobo.displayName }).check();
   await changeOrder(page, '綜合排序', '價格由高至低');
   await confirmButton(page).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect.poll(() => api.receivedSearches.at(-1)?.bookstoreIds).toEqual([kobo.id]);
 
-  await expect(keywordInput(page)).not.toBeInViewport();
+  await keywordInput(page).fill('哈利波特');
+  await keywordInput(page).press('Enter');
   await expect(bookTitles(page)).toHaveText(['測試書丁', '測試書丙']);
   expect(api.receivedSearches.at(-1)).toEqual({ keyword: '哈利波特', bookstoreIds: [kobo.id] });
 });
 
-test('結果頁的「Get App」列出兩個平台的 App', async ({ page }) => {
+test('結果頁的「下載 App」列出兩個平台的 App', async ({ page }) => {
   await page.goto('/searches?q=小王子');
-  await page.getByRole('button', { name: 'Get App' }).click();
+  await page.getByRole('button', { name: '更多操作' }).click();
+  await page.getByRole('button', { name: '下載 App' }).click();
 
   const dialog = page.getByRole('dialog', { name: 'Get App' });
   await expect(dialog.getByRole('img', { name: 'App Store' })).toBeVisible();
@@ -63,10 +65,10 @@ const filters = [
     ],
   },
   {
-    name: '搜尋面板',
+    name: '結果頁的篩選與排序',
     open: async (page: Page) => {
       await page.goto('/searches?q=小王子');
-      await page.getByRole('button', { name: '打開搜尋面板' }).click();
+      await page.getByRole('button', { name: '篩選與排序' }).click();
     },
     // And 全選.
     rows: online.length + 1,

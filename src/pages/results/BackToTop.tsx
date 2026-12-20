@@ -1,11 +1,10 @@
-import { faCircleChevronUp } from '@fortawesome/free-solid-svg-icons/faCircleChevronUp';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { BackToTopIcon } from '@/components/icons';
 import { track } from '@/lib/analytics';
 import { useIsScrolledPast } from '@/lib/layout';
 import { scrollToTop } from '@/lib/scroll';
 
-const visibleFrom = 400;
+/** How far the page scrolls before 回到頁首 shows. */
+export const backToTopFrom = 400;
 
 /** The heading at the start of the results, which gets the focus from 回到頁首. */
 export const resultsHeadingId = 'results-heading';
@@ -21,26 +20,9 @@ const backToTop = () => {
   scrollToTop();
 };
 
-/** The round button in the corner of the narrow layout. */
-const BackToTop = () => {
-  const isVisible = useIsScrolledPast(visibleFrom);
-
-  if (!isVisible) return null;
-  return (
-    <button
-      type="button"
-      aria-label="回到頁首"
-      onClick={backToTop}
-      className="fixed right-[25px] bottom-[55px] z-10 flex cursor-pointer rounded-full bg-surface text-[2.5rem] text-primary xs:right-[65px] md:right-[105px]"
-    >
-      <FontAwesomeIcon icon={faCircleChevronUp} widthAuto />
-    </button>
-  );
-};
-
-/** The glass button in the toolbar of the wide layout, left of the other tools. */
+/** The glass button in the toolbar of the wide and the tablet layout, left of the other tools. */
 export const ToolbarBackToTop = () => {
-  const isVisible = useIsScrolledPast(visibleFrom);
+  const isVisible = useIsScrolledPast(backToTopFrom);
 
   return (
     <button
@@ -55,4 +37,9 @@ export const ToolbarBackToTop = () => {
   );
 };
 
-export default BackToTop;
+/** The round button at the bottom left of a phone. The bar shows it once the page is scrolled. */
+export const PhoneBackToTop = ({ className }: { className: string }) => (
+  <button type="button" aria-label="回到頁首" onClick={backToTop} className={className}>
+    <BackToTopIcon className="size-[1.22em]" />
+  </button>
+);

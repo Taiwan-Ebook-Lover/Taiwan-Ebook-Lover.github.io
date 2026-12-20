@@ -358,34 +358,30 @@ test('網址裡的書店都已下線時，等待結果時的篩選是全部書�
   await expect(page.getByRole('checkbox', { name: '全選' })).toBeChecked();
 });
 
-test.describe('手機的搜尋面板', () => {
+test.describe('手機的篩選與排序', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test('按確認或點面板外面關閉：有修改才重新搜尋', async ({ page, api }) => {
+  test('按確認時有修改書店才重新搜尋，改排序只改網址', async ({ page, api }) => {
     const { id } = api.addRecord('小王子');
     await page.goto(`/searches/${id}`);
-    const openPanel = page.getByRole('button', { name: '打開搜尋面板' });
-    const closePanel = async () => {
-      await page.mouse.click(385, 400);
-      await expect(page.getByRole('dialog')).toBeHidden();
-    };
+    const options = page.getByRole('button', { name: '篩選與排序' });
 
-    await openPanel.click();
-    await expect(keywordInput(page)).toHaveValue('小王子');
-    await closePanel();
-    await expectAddress(page, `/searches/${id}`);
-    expect(api.receivedSearches).toEqual([]);
-
-    await openPanel.click();
+    await options.click();
     await confirmButton(page).click();
     await expect(page.getByRole('dialog')).toBeHidden();
     await expectAddress(page, `/searches/${id}`);
     expect(api.receivedSearches).toEqual([]);
 
-    await openPanel.click();
+    await options.click();
+    await changeOrder(page, '綜合排序', '價格由高至低');
+    await confirmButton(page).click();
+    await expectAddress(page, `/searches/${id}?order=priceDesc`);
+    expect(api.receivedSearches).toEqual([]);
+
+    await options.click();
     await page.getByRole('checkbox', { name: readmoo.displayName }).uncheck();
-    await closePanel();
-    await expect(page).toHaveURL(/e2eRecord2$/);
+    await confirmButton(page).click();
+    await expect(page).toHaveURL(/e2eRecord2\?order=priceDesc$/);
     expect(api.receivedSearches).toEqual([
       { keyword: '小王子', bookstoreIds: [kobo.id, pubu.id, failing.id] },
     ]);

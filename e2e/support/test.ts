@@ -160,18 +160,33 @@ export const expectHomePage = async (page: Page) => {
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**
- * The tabs of the bookstores, in order. The narrow layout shows only the names, and 全部; the
- * sidebar of the wide layout says 全部書店 and adds the number of books.
+ * The tabs of the bookstores, in order, with their numbers of books: the sidebar of the wide
+ * layout, or the switcher of a narrower one once it is open.
  */
 export const expectBookstoreTabs = (page: Page, names: string[]) =>
   expect(page.getByRole('tab')).toHaveText(
     names.map((name) =>
-      name === '全部' ? /^全部(書店 \d+ 筆)?$/ : new RegExp(`^${escape(name)}( \\d+ 筆)?$`),
+      name === '全部' ? /^全部書店 \d+ 筆$/ : new RegExp(`^${escape(name)}( \\d+ 筆)?$`),
     ),
   );
 
+/**
+ * The name of the current bookstore in the toolbar or the header, which opens 切換書店: on a tablet
+ * and a phone, and on the wide layout once its sidebar is hidden.
+ */
+export const bookstoreSwitcher = (page: Page) =>
+  page.getByRole('button', { name: /^切換書店：/ });
+
+/** Chooses a bookstore in 切換書店, which closes then. */
+export const switchBookstore = async (page: Page, name: string) => {
+  await bookstoreSwitcher(page).click();
+  await page.getByRole('dialog', { name: '切換書店' }).getByRole('tab', { name }).click();
+  await expect(page.getByRole('dialog', { name: '切換書店' })).toBeHidden();
+};
+
+/** The results are on the page: the heading of the current bookstore shows in every layout. */
 export const expectResultsPage = async (page: Page) => {
-  await expect(page.getByRole('tab', { name: '全部' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2 }).first()).toBeVisible();
   await expect(page).toHaveURL((url) => /^\/searches(\/|$)/.test(url.pathname));
 };
 

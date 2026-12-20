@@ -1,0 +1,93 @@
+import type { ReactNode } from 'react';
+import { ChevronDownIcon } from '@/components/icons';
+import KeywordForm from '@/components/KeywordForm';
+import { useIsScrolledPast } from '@/lib/layout';
+import { ToolbarBackToTop } from './BackToTop';
+import type { BookstoreEntry } from './bookstoreEntries';
+import BookstoreSwitcher from './BookstoreSwitcher';
+import type { useCurrentSearch } from './currentSearch';
+import LogoLink from './LogoLink';
+import { currentBookstoreHeadingId } from './resultsView';
+import ToolbarTools from './ToolbarTools';
+
+interface TabletLayoutProps {
+  search: ReturnType<typeof useCurrentSearch>;
+  /** The bookstores of the search, once it has results. */
+  entries: BookstoreEntry[] | undefined;
+  current: BookstoreEntry | undefined;
+  /** The heading of the page, for screen readers. */
+  heading: ReactNode;
+  children: ReactNode;
+}
+
+/**
+ * The results page from `md` to `lg` (#193), the `tablet` of the prototype: a header with the logo,
+ * the name of the bookstore, which opens 切換書店, and the number of books, and the tools of the
+ * wide toolbar on its right. The window scrolls, and the header stays at the top.
+ */
+const TabletLayout = ({ search, entries, current, heading, children }: TabletLayoutProps) => {
+  const isScrolled = useIsScrolledPast(1);
+  const { keyword, setKeyword, bookstores, setBookstores, order, changeOrder } = search;
+
+  return (
+    <div className="shelf-backdrop results-shelf results-tablet min-h-dvh text-text">
+      <div
+        aria-hidden="true"
+        className="results-scrim pointer-events-none fixed inset-0 -z-1"
+      />
+      <header
+        className={`sticky top-0 z-10 px-[26px] ${isScrolled ? 'results-header-scrolled' : ''}`}
+      >
+        <div className="flex h-[84px] items-center gap-[11px] border-b border-tablet-header-rule whitespace-nowrap">
+          <LogoLink className="w-[42px]" />
+          {current && entries && (
+            <>
+              {/* Not cut itself, so that the focus outline of the switcher stays whole. */}
+              <h2
+                id={currentBookstoreHeadingId}
+                className="flex min-w-0 text-[20px] font-[630] text-heading"
+              >
+                <BookstoreSwitcher
+                  entries={entries}
+                  anchorClassName="top-[73px] left-[56px]"
+                  triggerClassName="flex min-w-0 cursor-pointer items-center gap-[6px] rounded-[8px] outline-offset-2 outline-focus hover:opacity-80 focus-visible:outline-2"
+                >
+                  <span className="sr-only">切換書店：</span>
+                  <span className="truncate">{current.name}</span>
+                  <ChevronDownIcon className="h-[1.22em] w-[17px] shrink-0" />
+                </BookstoreSwitcher>
+              </h2>
+              {current.status.type === 'found' && (
+                <p className="shrink-0 text-[15px] text-text-muted">{current.status.count} 筆</p>
+              )}
+            </>
+          )}
+          <div className="flex-1" />
+          <ToolbarBackToTop />
+          <ToolbarTools
+            bookstores={bookstores}
+            onBookstoresChange={setBookstores}
+            onConfirmBookstores={() => search.search('results_bar')}
+            order={order}
+            onOrderChange={changeOrder}
+            canShare={Boolean(entries)}
+          />
+          <div className="w-[290px] min-w-0 shrink-[100]">
+            <KeywordForm
+              look="toolbar"
+              value={keyword}
+              onChange={setKeyword}
+              onSearch={() => search.search('results_bar')}
+            />
+          </div>
+        </div>
+      </header>
+      <main className="overflow-x-clip px-[26px]">
+        {heading}
+        {children}
+      </main>
+    </div>
+  );
+};
+
+export default TabletLayout;

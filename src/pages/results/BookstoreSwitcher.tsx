@@ -11,15 +11,25 @@ interface BookstoreSwitcherProps {
   children: ReactNode;
   /** The class of the button around `children`. */
   triggerClassName: string;
+  /**
+   * Where the popover opens, in the nearest positioned element: the toolbar of the wide layout, or
+   * the header of a tablet.
+   */
+  anchorClassName?: string;
 }
 
 /**
  * 切換書店: the bookstores of the sidebar, in a popover that opens from the name of the bookstore
- * in the toolbar while the sidebar is hidden (docs/redesign-spec.md 1.2, `tabs`). The rest of the
- * page stays usable, as in the prototype. The anchor puts it near the left edge of the toolbar,
- * which is the nearest positioned element.
+ * in the toolbar while the sidebar is hidden, or in the header of a tablet (docs/redesign-spec.md
+ * 1.2, `tabs`). The rest of the page stays usable, as in the prototype. The anchor puts it near the
+ * left edge of the toolbar or the header.
  */
-const BookstoreSwitcher = ({ entries, children, triggerClassName }: BookstoreSwitcherProps) => {
+const BookstoreSwitcher = ({
+  entries,
+  children,
+  triggerClassName,
+  anchorClassName = 'top-[calc(var(--mh)-8px)] left-[25px]',
+}: BookstoreSwitcherProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const anchorRef = useRef<HTMLSpanElement>(null);
 
@@ -35,7 +45,7 @@ const BookstoreSwitcher = ({ entries, children, triggerClassName }: BookstoreSwi
         A virtual anchor: Radix keeps the old trigger as the anchor when an element anchor replaces
         it after the first render, and the popover then opens at the corner of the window.
       */}
-      <span ref={anchorRef} className="absolute top-[calc(var(--mh)-8px)] left-[25px]" />
+      <span ref={anchorRef} className={`absolute ${anchorClassName}`} />
       <Popover.Anchor virtualRef={anchorRef} />
       <Popover.Trigger className={triggerClassName}>{children}</Popover.Trigger>
       <Popover.Portal>

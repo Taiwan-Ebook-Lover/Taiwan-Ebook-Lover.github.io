@@ -21,3 +21,9 @@ export const ResultsViewContext = createContext<ResultsView>({
 });
 
 export const useResultsView = () => useContext(ResultsViewContext);
+
+/**
+ * Below `lg`, the heading with the current bookstore, which names the results. The list of the
+ * bookstores is only in the switcher, which is closed most of the time.
+ */
+export const currentBookstoreHeadingId = 'current-bookstore';

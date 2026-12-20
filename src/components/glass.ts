@@ -27,3 +27,7 @@ export const popupSecondaryActionClassName = `popup-secondary-action ${popupActi
 /** A secondary action of a dialog with only its text, such as 重設. */
 export const popupTextActionClassName =
   'cursor-pointer rounded-[4px] text-[15px] font-medium text-popup-note outline-offset-4 outline-focus hover:underline focus-visible:outline-2';
+
+/** The round glass buttons of the results page on a phone. Add the size. */
+export const phoneCircleClassName =
+  'glass-phone flex shrink-0 cursor-pointer items-center justify-center rounded-full text-[20px] outline-offset-2 outline-focus focus-visible:outline-2 disabled:cursor-default';

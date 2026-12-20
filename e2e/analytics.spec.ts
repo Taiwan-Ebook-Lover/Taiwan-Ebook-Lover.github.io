@@ -3,6 +3,7 @@ import { booksByStore, kobo, pubu, readmoo } from './support/mockApi';
 import {
   applyHomeFilter,
   applyHomeOrder,
+  bookstoreSwitcher,
   bookTitles,
   changeOrder,
   confirmFilter,
@@ -174,24 +175,22 @@ test.describe('搜尋', () => {
   test.describe('手機', () => {
     test.use({ viewport: { width: 390, height: 844 } });
 
-    test('打開搜尋面板再搜尋', async ({ page }) => {
+    test('在底部的搜尋欄再搜尋', async ({ page }) => {
       await search(page);
-      await page.getByRole('button', { name: '打開搜尋面板' }).click();
       await keywordInput(page).fill('國王');
       await keywordInput(page).press('Enter');
-      await expect(page.getByRole('dialog')).toBeHidden();
       await expectResultsPage(page);
 
-      await expectEvents(page, 'open_search_panel', [{ content_group: 'results' }]);
       await expectEvents(page, 'search', [
         { search_origin: 'home' },
-        { search_term: '國王', search_origin: 'results_panel' },
+        { search_term: '國王', search_origin: 'results_bar' },
       ]);
     });
 
     test('在結果頁打開 Get App 再點商店', async ({ page }) => {
       await search(page);
-      await page.getByRole('button', { name: 'Get App' }).click();
+      await page.getByRole('button', { name: '更多操作' }).click();
+      await page.getByRole('button', { name: '下載 App' }).click();
       await openedAddress(page, page.getByRole('link', { name: 'Google Play Store' }));
 
       await expectEvents(page, 'open_get_app', [{}]);
@@ -223,21 +222,6 @@ test.describe('結果頁', () => {
         outbound: true,
       },
     ]);
-  });
-
-  test('用鍵盤點書上的書店名稱，只算一次切換', async ({ page }) => {
-    // Only the cards of the narrow layout have the name of the bookstore as a button.
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page
-      .getByRole('tabpanel')
-      .getByRole('button', { name: kobo.displayName })
-      .first()
-      .focus();
-    await page.keyboard.press('Enter');
-    await expect(page.getByRole('tab', { name: kobo.displayName })).toBeFocused();
-    await page.getByRole('tab', { name: '全部' }).click();
-
-    await expectEvents(page, 'select_bookstore_tab', [{ tab: kobo.id }, { tab: 'all' }]);
   });
 
   test('收合側欄、打開切換書店、選書店與回到頁首', async ({ page }) => {
@@ -394,3 +378,30 @@ test('安裝成 app 開啟時，記為 PWA', async ({ page }) => {
   const [, , properties] = (await commands(page)).find(([command]) => command === 'set') ?? [];
   expect(properties).toMatchObject({ app_surface: 'pwa' });
 });
+
+for (const [label, viewport] of [
+  ['平板直向', { width: 834, height: 1194 }],
+  ['手機', { width: 390, height: 844 }],
+] as const) {
+  test(`${label}打開切換書店、選書店與回到頁首`, async ({ page, api }) => {
+    await page.setViewportSize(viewport);
+    const { id, results } = api.addRecord('小王子', [readmoo.id, kobo.id]);
+    results[1].books = Array.from({ length: 20 }, (_, index) => ({
+      ...booksByStore[kobo.id][0],
+      title: `測試書 ${index}`,
+    }));
+    await page.goto(`/searches/${id}`);
+    await bookstoreSwitcher(page).click();
+    await page
+      .getByRole('dialog', { name: '切換書店' })
+      .getByRole('tab', { name: kobo.displayName })
+      .click();
+    await expect(page.getByRole('dialog', { name: '切換書店' })).toBeHidden();
+    await page.evaluate(() => window.scrollTo(0, 600));
+    await page.getByRole('button', { name: '回到頁首' }).click();
+
+    await expectEvents(page, 'open_bookstore_switcher', [{ content_group: 'results' }]);
+    await expectEvents(page, 'select_bookstore_tab', [{ tab: kobo.id }]);
+    await expectEvents(page, 'back_to_top', [{ content_group: 'results' }]);
+  });
+}

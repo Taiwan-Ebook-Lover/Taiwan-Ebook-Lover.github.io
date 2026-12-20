@@ -46,7 +46,7 @@ const HomePage = () => {
         <span className="mr-[2px] md:mr-[4px]">
           <AppearanceMenu />
         </span>
-        <GetApp alwaysBadges />
+        <GetApp />
       </header>
       <main className="flex flex-col items-center px-[18px]">
         <img src={logo} alt="" className="home-logo w-[108px] md:w-[136px]" />
