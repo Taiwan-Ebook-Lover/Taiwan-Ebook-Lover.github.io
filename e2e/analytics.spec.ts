@@ -179,8 +179,8 @@ test.describe('搜尋', () => {
       ]);
     });
 
-    test('打開 Get App 再點商店', async ({ page }) => {
-      await openHome(page);
+    test('在結果頁打開 Get App 再點商店', async ({ page }) => {
+      await search(page);
       await page.getByRole('button', { name: 'Get App' }).click();
       await openedAddress(page, page.getByRole('link', { name: 'Google Play Store' }));
 
@@ -216,7 +216,11 @@ test.describe('結果頁', () => {
   });
 
   test('用鍵盤點書上的書店名稱，只算一次切換', async ({ page }) => {
-    await page.getByRole('tabpanel').getByRole('button', { name: kobo.displayName }).first().focus();
+    await page
+      .getByRole('tabpanel')
+      .getByRole('button', { name: kobo.displayName })
+      .first()
+      .focus();
     await page.keyboard.press('Enter');
     await expect(page.getByRole('tab', { name: kobo.displayName })).toBeFocused();
     await page.getByRole('tab', { name: '全部' }).click();
@@ -251,7 +255,7 @@ test.describe('首頁', () => {
   });
 
   test('看支援的書店，點書店網站', async ({ page }) => {
-    await page.getByRole('button', { name: /間台灣線上電子書店/ }).click();
+    await page.getByRole('button', { name: '查看支援書店' }).click();
     await openedAddress(page, page.getByRole('link', { name: readmoo.displayName }));
 
     await expectEvents(page, 'view_supported_bookstores', [{ content_group: 'home' }]);
@@ -260,9 +264,9 @@ test.describe('首頁', () => {
     ]);
   });
 
-  test('點 GitHub、Twitter 與 App 商店', async ({ page }) => {
-    await openedAddress(page, page.getByRole('link', { name: /GitHub/ }));
-    await openedAddress(page, page.getByText('在推特上追蹤我們').filter({ visible: true }));
+  test('點 GitHub、X 與 App 商店', async ({ page }) => {
+    await openedAddress(page, page.getByRole('link', { name: 'GitHub 專案' }));
+    await openedAddress(page, page.getByRole('link', { name: '在 X 追蹤我們' }));
     await openedAddress(page, page.getByRole('link', { name: 'App Store' }));
 
     await expectEvents(page, 'click_github', [{ link_domain: 'github.com' }]);

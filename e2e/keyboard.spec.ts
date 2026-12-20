@@ -217,7 +217,7 @@ test.describe('手機寬度', () => {
   });
 
   test('只用鍵盤開關 Get App', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/searches?q=小王子');
     const getApp = page.getByRole('button', { name: 'Get App' });
     await moveTo(page, getApp);
     // Radix skips links when it looks for the first element.

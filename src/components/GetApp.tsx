@@ -34,30 +34,41 @@ const Badges = ({ imageClassName }: { imageClassName: string }) =>
     </a>
   ));
 
-const GetApp = ({ triggerClassName = 'text-text-muted' }: { triggerClassName?: string }) => (
-  <>
-    <div className="hidden h-[2.5rem] w-[16.5rem] gap-[0.5rem] md:flex">
-      <Badges imageClassName="h-[2.5rem]" />
+interface GetAppProps {
+  triggerClassName?: string;
+  /** Shows both badges at every width, as the home page does, instead of a Get App button. */
+  alwaysBadges?: boolean;
+}
+
+const GetApp = ({ triggerClassName = 'text-text-muted', alwaysBadges = false }: GetAppProps) =>
+  alwaysBadges ? (
+    <div className="flex h-[28px] gap-[8px] md:h-[40px] md:gap-[10px]">
+      <Badges imageClassName="h-full" />
     </div>
-    <div className="h-[2.5rem] md:hidden">
-      <Dialog
-        title="Get App"
-        trigger={
-          <button
-            type="button"
-            onClick={() => track('open_get_app', {})}
-            className={`h-[32px] cursor-pointer rounded-sm px-[16px] ${triggerClassName}`}
-          >
-            Get App
-          </button>
-        }
-      >
-        <div className="mx-auto flex w-[15rem] flex-col items-center gap-[1.5rem] py-[24px]">
-          <Badges imageClassName="w-full" />
-        </div>
-      </Dialog>
-    </div>
-  </>
-);
+  ) : (
+    <>
+      <div className="hidden h-[2.5rem] w-[16.5rem] gap-[0.5rem] md:flex">
+        <Badges imageClassName="h-[2.5rem]" />
+      </div>
+      <div className="h-[2.5rem] md:hidden">
+        <Dialog
+          title="Get App"
+          trigger={
+            <button
+              type="button"
+              onClick={() => track('open_get_app', {})}
+              className={`h-[32px] cursor-pointer rounded-sm px-[16px] ${triggerClassName}`}
+            >
+              Get App
+            </button>
+          }
+        >
+          <div className="mx-auto flex w-[15rem] flex-col items-center gap-[1.5rem] py-[24px]">
+            <Badges imageClassName="w-full" />
+          </div>
+        </Dialog>
+      </div>
+    </>
+  );
 
 export default GetApp;

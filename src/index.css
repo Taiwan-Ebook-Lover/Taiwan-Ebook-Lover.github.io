@@ -13,9 +13,10 @@
   --color-page: #f5f5f5;
   --color-surface: #fff;
   --color-badge: #f0f0f0;
-  --color-heading: rgb(0 0 0 / 0.85);
-  --color-text: #595959;
-  --color-text-muted: #8c8c8c;
+  /* Heading, text and text-muted already have the values of phase two (ADR 0014). */
+  --color-heading: #2f201a;
+  --color-text: #30231b;
+  --color-text-muted: #655446;
   --color-placeholder: #bfbfbf;
   --color-border: #d9d9d9;
   --color-border-subtle: #f0f0f0;
@@ -76,9 +77,9 @@
       --color-page: #141414;
       --color-surface: #1f1f1f;
       --color-badge: #303030;
-      --color-heading: rgb(255 255 255 / 0.85);
-      --color-text: #bfbfbf;
-      --color-text-muted: #a6a6a6;
+      --color-heading: #fff;
+      --color-text: #fff;
+      --color-text-muted: #cfc4b9;
       --color-placeholder: #8c8c8c;
       --color-border: #737373;
       --color-border-subtle: #303030;
@@ -108,6 +109,268 @@
   body {
     @apply text-base text-text;
     font-variant-numeric: tabular-nums;
+  }
+}
+
+/*
+ * Phase two: the liquid glass look (ADR 0014, docs/redesign-spec.md).
+ *
+ * The colors come from the table in ADR 0014, which also lists the contrast of each pair. They
+ * live next to the colors of phase one until the tickets of phase two replace every use of those.
+ * A color that is a gradient is a `--fill-*` variable, for `background` and `bg-(image:--fill-*)`:
+ * Tailwind has no theme key for gradients. Use the glass classes below rather than the fills.
+ */
+@theme {
+  /* Prices and applied search settings. */
+  --color-accent: #006857;
+  /* The secondary text of dialogs. */
+  --color-popup-text-muted: #574334;
+  /* The search field of the home page: what is typed, its hint and its border. */
+  --color-field-text: #574c41;
+  --color-field-border: #85705e;
+  /* The search field of the results page. */
+  --color-search-border: #85705e;
+  /* The main action of a dialog, such as 套用. Its fill is --fill-popup-action. */
+  --color-on-popup-action: #fff;
+  /* The options of a dialog: a row, a chosen row, its text, and a checkbox. */
+  --color-popup-row: #ffffff61;
+  --color-popup-row-selected: #d6f7eecc;
+  --color-on-popup-row-selected: #034d43;
+  --color-checkbox-border: #766857;
+  /* The notice of a partial failure. */
+  --color-notice: #fff1dc;
+  --color-on-notice: #773507;
+  /* Behind an open dialog. */
+  --color-scrim-home: #73533226;
+  --color-scrim-results: #09050344;
+  --color-focus: #006857;
+  /* Over a glass button that the pointer is on. */
+  --color-glass-hover: #ffffff66;
+}
+
+@layer theme {
+  :root {
+    --fill-scrim: linear-gradient(#fff9eeea, #f8f1e6f2);
+    --fill-sidebar: linear-gradient(#fffaeecd, #fffaeecd);
+    --fill-glass-button: linear-gradient(#ffffffdc, #fff9ef94, #fffdf9c4);
+    --fill-glass-field: linear-gradient(#fffffff7, #fffdf4c7, #ffffffe8);
+    --fill-toolbar: linear-gradient(#ffffffed, #fffaf2a8);
+    --fill-primary: linear-gradient(#16806f, #005d51);
+    --fill-search-button: linear-gradient(#2a9a88, #007363);
+    --fill-popup-action: linear-gradient(#137f70, #006254);
+    --fill-popup-home: linear-gradient(#fffdf6e3, #fff6e8ae, #fffdf6d4);
+    --fill-popup-results: linear-gradient(#fffdf6f7, #f9eddbed);
+    /* Without blur behind them, which happens in the cases listed at the glass classes. */
+    --solid-glass-button: #fffaf2;
+    --solid-glass-field: #fffdf6;
+    --solid-toolbar: #fffaf2;
+    --solid-popup: #fffaf0;
+    /* The edge of glass: light catches it on the top. */
+    --glass-edge: #ffffffb3;
+    --glass-shadow: 0 6px 18px #4a2f1a2e;
+
+    @variant dark {
+      --color-accent: #9debd8;
+      --color-popup-text-muted: #ffffffee;
+      --color-field-text: #38312c;
+      --color-search-border: #ffffff80;
+      --color-on-popup-action: #291b13;
+      --color-popup-row: #321c101e;
+      --color-popup-row-selected: #0b6259cc;
+      --color-on-popup-row-selected: #fff;
+      --color-checkbox-border: #ffffffcc;
+      --color-notice: #5a341acd;
+      --color-on-notice: #fff;
+      --color-scrim-home: #29160540;
+      --color-focus: #83e9d5;
+      --color-glass-hover: #ffffff1f;
+
+      --fill-scrim: linear-gradient(#211a15db, #130f0cee);
+      --fill-sidebar: linear-gradient(#24160aa8, #190f0780);
+      --fill-glass-button: linear-gradient(#ffffff38, #ffffff10, #ffffff28), #2014098a;
+      --fill-glass-field: linear-gradient(#ffffffeb, #fffaf0e0, #ffffffd6);
+      --fill-toolbar: linear-gradient(#ffffff21, #ffffff11, #ffffff22);
+      --fill-primary: linear-gradient(#1c8b7edb, #0b6259b8);
+      --fill-popup-action: linear-gradient(#fff, #fff);
+      --fill-popup-home:
+        radial-gradient(circle at 50% 0, #e4785020, transparent 70%),
+        linear-gradient(#ffdea41a, #ffc1a314), #6a391c66;
+      --fill-popup-results: linear-gradient(#825b3dbd, #3d281eda), #372314bf;
+      --solid-glass-button: #3b2c21;
+      --solid-glass-field: #fffaf0;
+      --solid-toolbar: #2d221b;
+      --solid-popup: #3f2a1c;
+      --glass-edge: #ffffff59;
+      --glass-shadow: 0 6px 18px #0000004d;
+    }
+  }
+
+  /*
+   * Glass needs a blur behind it. Without one the text would sit on the photo, so the glass turns
+   * into a solid color of the same tone (ADR 0014).
+   */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    :root {
+      --fill-glass-button: var(--solid-glass-button);
+      --fill-glass-field: var(--solid-glass-field);
+      --fill-toolbar: var(--solid-toolbar);
+      --fill-popup-home: var(--solid-popup);
+      --fill-popup-results: var(--solid-popup);
+    }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    :root {
+      --fill-glass-button: var(--solid-glass-button);
+      --fill-glass-field: var(--solid-glass-field);
+      --fill-toolbar: var(--solid-toolbar);
+      --fill-popup-home: var(--solid-popup);
+      --fill-popup-results: var(--solid-popup);
+    }
+  }
+}
+
+/*
+ * Frosted glass, only for controls, toolbars and dialogs: never for a whole area behind a form, or
+ * for each result (ADR 0014). Each class sets the fill, the edge, the shadow and the blur, and
+ * leaves the size and the shape to the element.
+ */
+
+/* Buttons and capsules that sit on the bookshelf, such as 篩選書店 and the links to X and GitHub. */
+@utility glass-button {
+  --glass-tint: transparent;
+  border: 1px solid var(--glass-edge);
+  background:
+    linear-gradient(var(--glass-tint), var(--glass-tint)),
+    var(--fill-glass-button);
+  box-shadow:
+    inset 0 1px 0 var(--glass-edge),
+    var(--glass-shadow);
+  color: var(--color-text);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  backdrop-filter: blur(14px) saturate(1.2);
+
+  /* A link inside, such as in the capsule of X and GitHub, can set the tint for itself. */
+  &:is(button, a):hover,
+  &[data-state='open'] {
+    --glass-tint: var(--color-glass-hover);
+  }
+}
+
+/* The search field of the home page. */
+@utility glass-field {
+  border: 1px solid var(--color-field-border);
+  background: var(--fill-glass-field);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    var(--glass-shadow);
+  color: var(--color-field-text);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  backdrop-filter: blur(14px) saturate(1.2);
+}
+
+/* The panel of a dialog, menu or bottom sheet on the home page. */
+@utility glass-popup-home {
+  border: 1px solid var(--glass-edge);
+  background: var(--fill-popup-home);
+  box-shadow: var(--glass-shadow);
+  color: var(--color-text);
+  -webkit-backdrop-filter: blur(24px) saturate(1.2);
+  backdrop-filter: blur(24px) saturate(1.2);
+}
+
+/* The round search button with only an icon. It is solid, so it needs no blur. */
+@utility search-button {
+  background: var(--fill-search-button);
+  box-shadow:
+    inset 0 1px 0 #ffffff59,
+    0 4px 10px #00382f4d;
+  color: #fff;
+}
+
+/*
+ * The bookshelf behind a page (ADR 0014). Put `shelf-backdrop` on the outermost element of the
+ * page. A tiny preview, built into the CSS, shows at once. The photo loads after the `load` event
+ * of the page, when src/lib/shelfBackdrop.mts adds `shelf-loaded` to the root element, and fades
+ * in on top. Only the one file for the current theme and shape of the window is downloaded.
+ */
+@utility shelf-backdrop {
+  --shelf-preview: url('./assets/images/shelf/shelf-light-lqip.webp');
+  --shelf-avif: url('./assets/images/shelf/shelf-light.avif');
+  --shelf-webp: url('./assets/images/shelf/shelf-light.webp');
+
+  @variant dark {
+    --shelf-preview: url('./assets/images/shelf/shelf-dark-lqip.webp');
+    --shelf-avif: url('./assets/images/shelf/shelf-dark.avif');
+    --shelf-webp: url('./assets/images/shelf/shelf-dark.webp');
+  }
+
+  /* A window narrower than 3:4 shows only the middle of the photo, so it gets the middle only. */
+  @media (max-aspect-ratio: 3/4) {
+    --shelf-preview: url('./assets/images/shelf/shelf-light-portrait-lqip.webp');
+    --shelf-avif: url('./assets/images/shelf/shelf-light-portrait.avif');
+    --shelf-webp: url('./assets/images/shelf/shelf-light-portrait.webp');
+
+    @variant dark {
+      --shelf-preview: url('./assets/images/shelf/shelf-dark-portrait-lqip.webp');
+      --shelf-avif: url('./assets/images/shelf/shelf-dark-portrait.avif');
+      --shelf-webp: url('./assets/images/shelf/shelf-dark-portrait.webp');
+    }
+  }
+
+  &::before,
+  &::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background-position: center;
+    background-size: cover;
+    pointer-events: none;
+  }
+
+  &::before {
+    background-image: var(--shelf-preview);
+  }
+
+  :where(.shelf-loaded) &::after {
+    background-image: var(--shelf-webp);
+    animation: shelf-fade-in 400ms ease-out;
+
+    /* Browsers that do not know type() in image-set() keep the WebP. */
+    @supports (background-image: image-set(url('') type('image/avif'))) {
+      background-image: image-set(var(--shelf-avif) type('image/avif'), var(--shelf-webp) type('image/webp'));
+    }
+  }
+}
+
+@keyframes shelf-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The home page: the glow behind the content, and the title on the photo. */
+@utility home-vignette {
+  background-image: radial-gradient(
+    ellipse 60% 55% at 50% 50%,
+    var(--home-glow),
+    transparent
+  );
+}
+
+@utility home-title {
+  text-shadow: var(--home-title-shadow);
+}
+
+@layer theme {
+  :root {
+    --home-glow: #fff8ecb3;
+    --home-title-shadow: 0 1px 12px #fffaf2;
+
+    @variant dark {
+      --home-glow: #1a110a59;
+      --home-title-shadow: 0 2px 14px #000000b3;
+    }
   }
 }
 
@@ -165,26 +428,6 @@
   @keyframes shelf-move {
     to {
       background-position-x: 10px;
-    }
-  }
-}
-
-/* The arm of the octocat in the GitHub corner. */
-@theme {
-  --animate-octocat-wave: octocat-wave 560ms ease-in-out;
-
-  @keyframes octocat-wave {
-    0%,
-    100% {
-      transform: rotate(0);
-    }
-    20%,
-    60% {
-      transform: rotate(-25deg);
-    }
-    40%,
-    80% {
-      transform: rotate(10deg);
     }
   }
 }

@@ -32,8 +32,8 @@ test('在結果頁用搜尋面板改關鍵字、書店與排序', async ({ page,
   expect(api.receivedSearches.at(-1)).toEqual({ keyword: '哈利波特', bookstoreIds: [kobo.id] });
 });
 
-test('「Get App」列出兩個平台的 App', async ({ page }) => {
-  await page.goto('/');
+test('結果頁的「Get App」列出兩個平台的 App', async ({ page }) => {
+  await page.goto('/searches?q=小王子');
   await page.getByRole('button', { name: 'Get App' }).click();
 
   const dialog = page.getByRole('dialog', { name: 'Get App' });

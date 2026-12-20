@@ -1,35 +1,18 @@
-import { faTwitter } from '@fortawesome/free-brands-svg-icons/faTwitter';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useRef, useState } from 'react';
 import { useBookstores } from '@/api/bookstores';
 import logo from '@/assets/images/logo/ebook-logo-bg.svg';
 import BookstoreFilter from '@/components/BookstoreFilter';
 import GetApp from '@/components/GetApp';
-import KeywordForm from '@/components/KeywordForm';
 import OrderBySelect from '@/components/OrderBySelect';
-import ThemeSelect from '@/components/ThemeSelect';
+import ThemeSelect, { glassLook } from '@/components/ThemeSelect';
 import { useToastOnError } from '@/hooks/useToastOnError';
-import { filterParameters, orderName, outbound, track } from '@/lib/analytics';
+import { filterParameters, orderName, track } from '@/lib/analytics';
 import { type BookstoreSelection, isSameSelection } from '@/lib/bookstoreSelection';
 import type { Order } from '@/lib/searchParams';
 import { useStartSearch } from '@/lib/useStartSearch';
 import BookstoreSupport from './BookstoreSupport';
-import GitHubCorner from './GitHubCorner';
-
-const twitterAddress = 'https://twitter.com/TaiwanEBook';
-
-const TwitterLink = () => (
-  <a
-    href={twitterAddress}
-    onClick={() => track('click_x', outbound(twitterAddress))}
-    target="_blank"
-    rel="noreferrer"
-    className="flex items-center font-light text-text-muted transition-colors hover:text-primary-hover"
-  >
-    <FontAwesomeIcon icon={faTwitter} widthAuto className="mr-[0.75rem] text-[2em]" />
-    在推特上追蹤我們
-  </a>
-);
+import HomeSearch from './HomeSearch';
+import SocialLinks from './SocialLinks';
 
 const HomePage = () => {
   const startSearch = useStartSearch();
@@ -55,39 +38,42 @@ const HomePage = () => {
     track('change_order', { order: orderName(next) });
   };
 
+  // The rows above and below the main content are as tall as each other, so that the content is in
+  // the middle of the window, as in the prototype.
   return (
-    <div className="flex min-h-dvh flex-col bg-page">
-      <header className="flex justify-end gap-[0.5rem] p-[1rem]">
-        <ThemeSelect />
-        <GetApp />
+    <div className="shelf-backdrop home-vignette grid min-h-dvh grid-rows-[1fr_auto_1fr] text-text">
+      <header className="flex items-start justify-end gap-[10px] px-[16px] pt-[20px] pb-[24px] md:px-[24px] md:pt-[31px] lg:px-[36px] lg:pt-[32px]">
+        <ThemeSelect triggerClassName={glassLook} />
+        <GetApp alwaysBadges />
       </header>
-      <main className="flex flex-1 flex-col items-center justify-center px-[1rem]">
-        <img src={logo} alt="" className="w-full max-w-[40vw] sm:max-w-[16.4rem]" />
-        <h1 className="mt-[1rem] mb-[3rem] text-title text-heading">台灣電子書搜尋</h1>
-        <KeywordForm
-          value={keyword}
-          onChange={setKeyword}
-          onSearch={() => startSearch({ q: keyword, bookstores, order }, 'home')}
-        />
-        <div className="mt-[1.5rem] flex gap-[1rem]">
+      <main className="flex flex-col items-center px-[18px]">
+        <img src={logo} alt="" className="w-[109px] md:w-[136px]" />
+        <h1 className="mt-[13px] text-[32px] leading-[1.2] font-extrabold tracking-[0.06em] text-heading home-title md:mt-[20px] md:text-[46px]">
+          台灣電子書搜尋
+        </h1>
+        <div className="mt-[30px] flex w-full justify-center md:mt-[37px]">
+          <HomeSearch
+            value={keyword}
+            onChange={setKeyword}
+            onSearch={() => startSearch({ q: keyword, bookstores, order }, 'home')}
+          />
+        </div>
+        <div className="mt-[19px] grid w-full grid-cols-2 gap-[10px] md:mt-[26px] md:flex md:w-auto md:justify-center md:gap-[16px] md:*:w-[173px]">
           <BookstoreFilter
             value={bookstores}
             onChange={setBookstores}
             onOpenChange={trackFilter}
+            look="glass"
           />
-          <OrderBySelect value={order} onChange={changeOrder} />
+          <OrderBySelect value={order} onChange={changeOrder} look="glass" />
         </div>
-        <div className="mt-[3rem] flex items-center">
-          <div className="mr-[1rem] hidden border-r border-border pr-[1rem] sm:block">
-            <TwitterLink />
-          </div>
+        <div className="mt-[19px] md:mt-[23px]">
           <BookstoreSupport />
         </div>
       </main>
-      <footer className="flex justify-center p-[2rem] sm:hidden">
-        <TwitterLink />
+      <footer className="flex items-end justify-center px-[16px] pt-[24px] pb-[30px] md:pb-[35px]">
+        <SocialLinks />
       </footer>
-      <GitHubCorner />
     </div>
   );
 };

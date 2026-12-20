@@ -21,7 +21,7 @@ const expectAllSelected = async (page: Page) => {
 
 test('首頁的支援清單與篩選沒有隱藏的書店', async ({ page }) => {
   await page.goto('/');
-  await page.getByText(`哪 ${bookstores.length} 間台灣線上電子書店`).click();
+  await page.getByRole('button', { name: '查看支援書店' }).click();
   await expect(page.getByRole('link', { name: readmoo.displayName })).toBeVisible();
   for (const { displayName } of hidden) {
     await expect(page.getByRole('link', { name: displayName })).toHaveCount(0);
