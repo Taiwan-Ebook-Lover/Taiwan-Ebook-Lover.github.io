@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import appStoreBadge from '@/assets/images/storeBadge/app-store-badge.svg';
 import playStoreBadge from '@/assets/images/storeBadge/play-store-badge.svg';
 import Dialog from '@/components/Dialog';
@@ -34,6 +35,15 @@ const Badges = ({ imageClassName }: { imageClassName: string }) =>
     </a>
   ));
 
+/** The dialog with both badges, opened by `trigger`, which must send `open_get_app`. */
+export const GetAppDialog = ({ trigger }: { trigger: ReactElement }) => (
+  <Dialog title="Get App" trigger={trigger}>
+    <div className="mx-auto flex w-[15rem] flex-col items-center gap-[1.5rem] py-[24px]">
+      <Badges imageClassName="w-full" />
+    </div>
+  </Dialog>
+);
+
 interface GetAppProps {
   triggerClassName?: string;
   /** Shows both badges at every width, as the home page does, instead of a Get App button. */
@@ -51,8 +61,7 @@ const GetApp = ({ triggerClassName = 'text-text-muted', alwaysBadges = false }: 
         <Badges imageClassName="h-[2.5rem]" />
       </div>
       <div className="h-[2.5rem] md:hidden">
-        <Dialog
-          title="Get App"
+        <GetAppDialog
           trigger={
             <button
               type="button"
@@ -62,11 +71,7 @@ const GetApp = ({ triggerClassName = 'text-text-muted', alwaysBadges = false }: 
               Get App
             </button>
           }
-        >
-          <div className="mx-auto flex w-[15rem] flex-col items-center gap-[1.5rem] py-[24px]">
-            <Badges imageClassName="w-full" />
-          </div>
-        </Dialog>
+        />
       </div>
     </>
   );

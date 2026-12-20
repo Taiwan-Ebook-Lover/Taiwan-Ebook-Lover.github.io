@@ -1,4 +1,8 @@
-import { Link, Outlet } from '@tanstack/react-router';
+import { useQuery } from '@tanstack/react-query';
+import { Link, Outlet, useParams } from '@tanstack/react-router';
+import { Tabs } from 'radix-ui';
+import { type ReactNode, useRef, useState } from 'react';
+import { searchRecordQuery } from '@/api/searches';
 import logo from '@/assets/images/logo/ebook-logo.svg';
 import BookstoreFilter from '@/components/BookstoreFilter';
 import BookstoreOptions from '@/components/BookstoreOptions';
@@ -7,31 +11,32 @@ import KeywordForm from '@/components/KeywordForm';
 import OrderBySelect from '@/components/OrderBySelect';
 import ThemeSelect, { boxLook } from '@/components/ThemeSelect';
 import { track } from '@/lib/analytics';
+import { useIsWideLayout } from '@/lib/layout';
+import { scrollToTop } from '@/lib/scroll';
 import BackToTop from './BackToTop';
+import { toBookstoreEntries } from './bookstoreEntries';
 import { useCurrentSearch } from './currentSearch';
+import { allBookstores, ResultsViewContext } from './resultsView';
 import SearchPanel, { PanelSection } from './SearchPanel';
+import WideLayout from './WideLayout';
 
-const ResultsLayout = () => {
-  const {
-    searchedKeyword,
-    keyword,
-    setKeyword,
-    bookstores,
-    setBookstores,
-    order,
-    changeOrder,
-    search,
-    searchIfEdited,
-  } = useCurrentSearch();
-
+/** The layout of phase one, below `lg`, until #193. */
+const NarrowLayout = ({
+  search,
+  heading,
+}: {
+  search: ReturnType<typeof useCurrentSearch>;
+  heading: ReactNode;
+}) => {
+  const { keyword, setKeyword, bookstores, setBookstores, order, changeOrder } = search;
   const orderSelect = <OrderBySelect value={order} onChange={changeOrder} />;
 
   return (
     <div className="flex min-h-dvh flex-col bg-surface">
       <header className="grid grid-cols-[1fr_auto_1fr] items-center bg-primary p-[1rem] text-on-primary shadow-header md:flex md:justify-between">
         <SearchPanel
-          onConfirm={() => search('results_panel')}
-          onDismiss={() => searchIfEdited('results_panel')}
+          onConfirm={() => search.search('results_panel')}
+          onDismiss={() => search.searchIfEdited('results_panel')}
         >
           {(confirm) => (
             <>
@@ -60,25 +65,89 @@ const ResultsLayout = () => {
         <KeywordForm
           value={keyword}
           onChange={setKeyword}
-          onSearch={() => search('results_bar')}
+          onSearch={() => search.search('results_bar')}
         />
         <div className="ml-[1.5rem] flex shrink-0 gap-[1rem]">
           <BookstoreFilter
             value={bookstores}
             onChange={setBookstores}
-            onConfirm={() => search('results_bar')}
+            onConfirm={() => search.search('results_bar')}
           />
           {orderSelect}
         </div>
       </div>
       <main className="flex flex-1 flex-col overflow-x-clip">
-        <h1 className="sr-only">
-          {searchedKeyword ? `「${searchedKeyword}」的搜尋結果` : '搜尋結果'}
-        </h1>
+        {heading}
         <Outlet />
       </main>
       <BackToTop />
     </div>
+  );
+};
+
+/**
+ * The results page around its routes: the search that the visitor can change, the bookstore they
+ * look at, and the layout for the width of the window. A window that is resized switches the
+ * layout and keeps all of these (ADR 0014).
+ */
+const ResultsLayout = () => {
+  const search = useCurrentSearch();
+  const { searchId } = useParams({ strict: false });
+  // The route loader fetches the record. This only reads it from the cache.
+  const { data: record } = useQuery({ ...searchRecordQuery(searchId ?? ''), enabled: false });
+  const isWide = useIsWideLayout();
+  const [isCollapsed, setIsCollapsed] = useState(false);
+
+  // A new search starts with all of its bookstores.
+  const [chosen, setChosen] = useState({ searchId, view: allBookstores });
+  const results = searchId ? record?.results : undefined;
+  const isInSearch = results?.some(({ bookstore }) => bookstore.id === chosen.view);
+  const view = chosen.searchId === searchId && isInSearch ? chosen.view : allBookstores;
+
+  const trackedView = useRef({ searchId, view });
+  const selectView = (next: string) => {
+    // The keyboard chooses a tab twice: once with the focus and once with the key.
+    const tracked = trackedView.current;
+    if (tracked.searchId !== searchId || tracked.view !== next) {
+      track('select_bookstore_tab', { tab: next });
+    }
+    trackedView.current = { searchId, view: next };
+    setChosen({ searchId, view: next });
+    scrollToTop();
+  };
+
+  const entries = results && toBookstoreEntries(results);
+  const heading = (
+    <h1 className="sr-only">
+      {search.searchedKeyword ? `「${search.searchedKeyword}」的搜尋結果` : '搜尋結果'}
+    </h1>
+  );
+
+  return (
+    <ResultsViewContext value={{ view, selectView }}>
+      <Tabs.Root
+        value={view}
+        onValueChange={selectView}
+        orientation={isWide ? 'vertical' : 'horizontal'}
+        // In the switcher, which closes when a bookstore is chosen, an arrow key only moves.
+        activationMode={isWide && isCollapsed ? 'manual' : 'automatic'}
+      >
+        {isWide ? (
+          <WideLayout
+            search={search}
+            entries={entries}
+            current={entries?.find(({ id }) => id === view)}
+            isCollapsed={isCollapsed}
+            onCollapsedChange={setIsCollapsed}
+            heading={heading}
+          >
+            <Outlet />
+          </WideLayout>
+        ) : (
+          <NarrowLayout search={search} heading={heading} />
+        )}
+      </Tabs.Root>
+    </ResultsViewContext>
   );
 };
 

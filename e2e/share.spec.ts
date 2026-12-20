@@ -131,7 +131,8 @@ test.describe('瀏覽器不支援系統分享', () => {
   });
 
   test('視窗很矮時，可以捲到分享視窗的頭尾', async ({ page }) => {
-    await page.setViewportSize({ width: 640, height: 300 });
+    // As wide as the window that opened the dialog: a narrower one switches the layout.
+    await page.setViewportSize({ width: 1280, height: 300 });
 
     for (const name of ['複製連結', '關閉']) {
       const button = page.getByRole('button', { name });

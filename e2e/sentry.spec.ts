@@ -173,9 +173,7 @@ test('搜尋失敗後改排序不再送一次錯誤，重試又失敗才送', as
   await expect.poll(() => sentry.errorMessages).toEqual([apiError, '改排序之後']);
 
   await keywordInput(page).press('Enter');
-  await expect
-    .poll(() => sentry.errorMessages)
-    .toEqual([apiError, '改排序之後', apiError]);
+  await expect.poll(() => sentry.errorMessages).toEqual([apiError, '改排序之後', apiError]);
 });
 
 test('Replay 只收搜尋 API 的內容，不收其他網域', async ({ page, sentry }) => {
@@ -276,7 +274,7 @@ test.describe('取樣', () => {
       await page.goto(`/searches/${id}`);
       await sentryIsConnected(sentry);
       if (!isTraced) await expectUnsampledSpans(page, sentry);
-      await page.getByRole('banner').getByRole('img').first().click();
+      await page.getByRole('link', { name: '回首頁' }).click();
       // The site has its own origin, so an extra header would cost the API a preflight request.
       expect(await (await apiRequest).allHeaders()).not.toHaveProperty('sentry-trace');
 

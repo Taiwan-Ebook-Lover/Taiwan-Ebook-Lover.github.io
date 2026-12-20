@@ -10,7 +10,10 @@ import {
   searchFor,
 } from './test';
 
-/** The site has two layouts: the header and the search settings change below 768 pixels. */
+/**
+ * The results page has a wide layout from 992 pixels, with a sidebar and a table, and keeps the
+ * layout of phase one below that until #193. The home page changes below 768 pixels.
+ */
 export const layouts = {
   desktop: { label: '', viewport: { width: 1280, height: 720 } },
   phone: { label: '（手機寬度）', viewport: { width: 390, height: 844 } },
@@ -173,6 +176,41 @@ const definitions: StateDefinition[] = [
   },
 
   { page: '結果頁', open: openResults },
+  {
+    page: '結果頁',
+    detail: '捲動後',
+    layouts: ['desktop'],
+    open: async (page, api) => {
+      await openBooks(
+        page,
+        api,
+        Array.from({ length: 20 }, (_, index) => ({ title: `測試書 ${index}` })),
+      );
+      await page.evaluate(() => window.scrollTo(0, 600));
+      await expect(page.getByRole('button', { name: '回到頁首' })).toBeVisible();
+    },
+  },
+  {
+    page: '結果頁',
+    detail: '側欄收合',
+    layouts: ['desktop'],
+    open: async (page) => {
+      await openResults(page);
+      await page.getByRole('button', { name: '書店側欄' }).click();
+      await expect(page.getByRole('tablist')).toBeHidden();
+    },
+  },
+  {
+    page: '結果頁',
+    detail: '切換書店打開',
+    layouts: ['desktop'],
+    open: async (page) => {
+      await openResults(page);
+      await page.getByRole('button', { name: '書店側欄' }).click();
+      await openDialog(page, '切換書店');
+      await expect(page.getByRole('tab', { selected: true })).toBeFocused();
+    },
+  },
   {
     page: '結果頁',
     detail: '載入中',

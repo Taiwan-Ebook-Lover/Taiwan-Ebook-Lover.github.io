@@ -8,6 +8,7 @@ import {
   keywordInput,
   searchFor,
   test,
+  expectBookstoreTabs,
 } from './support/test';
 
 test.use({ useRealApi: true });
@@ -42,7 +43,7 @@ test('對真實 API 搜尋，結果頁與 API 回應一致，重新整理後還�
   const expectSameSearch = async () => {
     await expectResultsPage(page);
     await expect(keywordInput(page)).toHaveValue('小王子');
-    await expect(page.getByRole('tab')).toHaveText([
+    await expectBookstoreTabs(page, [
       '全部',
       ...results.map(({ bookstore }) => bookstore.displayName),
     ]);
@@ -72,7 +73,7 @@ for (const selected of [['樂天 kobo'], ['Readmoo 讀墨', '樂天 kobo']]) {
       [...selected].sort(),
     );
     await expectResultsPage(page);
-    await expect(page.getByRole('tab')).toHaveText([
+    await expectBookstoreTabs(page, [
       '全部',
       ...results.map(({ bookstore }) => bookstore.displayName),
     ]);

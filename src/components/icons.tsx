@@ -92,6 +92,41 @@ export const XLogo = (props: IconProps) => (
   </svg>
 );
 
+/** Shows or hides the sidebar of the results page. */
+export const SidebarIcon = (props: IconProps) => (
+  <LineIcon strokeWidth={1.8} {...props}>
+    <path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2M9 4v16M5 8h1m-1 4h1" />
+  </LineIcon>
+);
+
+/** A link that opens the page of a book at its bookstore. */
+export const ExternalIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <path d="M6 18 18 6M7 6h11v11" />
+  </LineIcon>
+);
+
+/** 回到頁首: an arrow up to a line. */
+export const BackToTopIcon = (props: IconProps) => (
+  <LineIcon strokeWidth={1.8} {...props}>
+    <path d="M4 3h16M12 21V6M5.5 12.5 12 6l6.5 6.5" />
+  </LineIcon>
+);
+
+/** 分享: an arrow up out of a box. */
+export const ShareIcon = (props: IconProps) => (
+  <LineIcon strokeWidth={1.8} {...props}>
+    <path d="M12 15V2M7 7l5-5 5 5M6 10H4v11h16V10h-2" />
+  </LineIcon>
+);
+
+/** 下載 App: an open book. */
+export const BookIcon = (props: IconProps) => (
+  <LineIcon strokeWidth={1.8} {...props}>
+    <path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2V21" />
+  </LineIcon>
+);
+
 /** 關閉 of a dialog. */
 export const CloseIcon = (props: IconProps) => (
   <LineIcon {...props}>

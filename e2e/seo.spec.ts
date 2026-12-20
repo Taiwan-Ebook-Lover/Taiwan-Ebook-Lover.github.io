@@ -127,7 +127,7 @@ test.describe('搜尋結果頁不給搜尋引擎索引', () => {
     await expect(page).toHaveURL((url) => url.pathname.startsWith('/searches'));
     await expect(robots).toHaveAttribute('content', 'noindex');
 
-    await page.getByRole('banner').getByRole('img').first().click();
+    await page.getByRole('link', { name: '回首頁' }).click();
     await expectHomePage(page);
     await expect(robots).toHaveCount(0);
   });

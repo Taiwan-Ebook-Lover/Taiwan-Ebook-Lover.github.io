@@ -174,6 +174,29 @@ const switchBookstore = async (page: Page) => {
   await expect(tab(pubu.displayName)).toBeFocused();
 };
 
+/** The same in the sidebar of the wide layout, where the arrows go up and down. */
+const switchBookstoreInSidebar = async (page: Page) => {
+  const tab = (name: string) => page.getByRole('tab', { name });
+  await moveTo(page, tab('全部'));
+  await page.keyboard.press('ArrowDown');
+  await expect(tab(readmoo.displayName)).toBeFocused();
+  await expect(bookTitles(page)).toHaveText(['測試書乙', '測試書甲']);
+  await page.keyboard.press('ArrowUp');
+  await expect(tab('全部')).toBeFocused();
+  await page.keyboard.press('ArrowUp');
+  await expect(tab(failing.displayName)).toBeFocused();
+  await expect(page.getByText('暫時無法搜尋，請稍後再試。')).toBeVisible();
+  await page.keyboard.press('Home');
+  await expect(tab('全部')).toBeFocused();
+  await page.keyboard.press('End');
+  await expect(tab(failing.displayName)).toBeFocused();
+  await page.keyboard.press('Home');
+
+  // The first book is the next stop after the toolbar.
+  await moveTo(page, page.getByRole('link', { name: '測試書乙' }));
+  await expect(tab('全部')).toHaveAttribute('aria-selected', 'true');
+};
+
 test.describe('桌面寬度', () => {
   test.use({ viewport: layouts.desktop.viewport });
 
@@ -193,7 +216,7 @@ test.describe('桌面寬度', () => {
     await chooseOrder(page, '價格由低至高', '價格由高至低');
     await expect(bookTitles(page).first()).toHaveText('測試書乙');
 
-    await switchBookstore(page);
+    await switchBookstoreInSidebar(page);
     expect(api.receivedSearches).toEqual([
       { keyword: '小王子', bookstoreIds: [kobo.id, pubu.id, failing.id] },
       { keyword: '小王子', bookstoreIds: [] },

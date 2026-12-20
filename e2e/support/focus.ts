@@ -59,6 +59,7 @@ export const walkFocus = async (
   const interactive = [];
   const isMenu = (await page.getByRole('listbox').count()) > 0;
   let key = isMenu ? 'Home' : 'Tab';
+  let hasPassedEnd = false;
 
   for (;;) {
     await pressKey(page, key);
@@ -66,23 +67,40 @@ export const walkFocus = async (
     const { isNew, isPage, role } = await element.evaluate((node, visited) => {
       const isNew = !visited.has(node);
       visited.add(node);
-      return { isNew, isPage: node === document.body, role: node.getAttribute('role') };
+      // The tabs of the sidebar are a vertical list.
+      const isVertical =
+        node.closest('[role=tablist]')?.getAttribute('aria-orientation') === 'vertical';
+      const role = node.getAttribute('role');
+      return {
+        isNew,
+        isPage: node === document.body,
+        role: role === 'tab' && isVertical ? 'vertical tab' : role,
+      };
     }, visited);
 
-    if (isPage && isNew) {
+    if (isPage) {
+      if (hasPassedEnd) break;
       // The end of the page, where it also shows what appears after scrolling, like the button that
-      // goes back to the top. The next Tab starts at its first element.
+      // goes back to the top. The next Tab starts again at the first element, and goes through the
+      // page once more: the toolbar of the wide layout shows that button only after the first pass
+      // scrolled down, and choosing a bookstore on the way scrolled back up.
       interactive.push(await findInteractive(page));
+      hasPassedEnd = true;
       key = 'Tab';
     } else if (isNew) {
       await onStop(element);
       // The arrow keys move inside of a menu, a list of tabs and a group of options side by side.
       key =
-        role === 'tab' || role === 'radio' ? 'ArrowRight' : role === 'option' ? 'ArrowDown' : 'Tab';
-    } else if (key === 'ArrowRight') {
+        role === 'tab' || role === 'radio'
+          ? 'ArrowRight'
+          : role === 'option' || role === 'vertical tab'
+            ? 'ArrowDown'
+            : 'Tab';
+    } else if (key === 'ArrowRight' || (key === 'ArrowDown' && role === 'vertical tab')) {
       // Back at the first tab or option, after all of the others.
       key = 'Tab';
-    } else {
+    } else if (!hasPassedEnd || key !== 'Tab') {
+      // Around a dialog, or past the last option of a menu.
       break;
     }
   }

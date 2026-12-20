@@ -779,3 +779,247 @@
   --glass-edge: var(--home-applied-edge);
   --glass-edge-top: var(--home-applied-edge-top);
 }
+
+/*
+ * The results page from `lg` (#192, ADR 0014): the sidebar with the bookstores, the toolbar and the
+ * table. Below `lg` the results page keeps the look of phase one until #193. Sizes and the glass
+ * follow the CSS of the prototype; the colors are the ones of ADR 0014.
+ */
+@theme {
+  /* The lines between the rows of the table, and under its column names. */
+  --color-results-rule: #6e51362e;
+  --color-results-rule-strong: #6e51362e;
+  /* The right edge of the sidebar. */
+  --color-sidebar-edge: #83644630;
+  /*
+   * Colors of the prototype that ADR 0014 does not list: 書店 above the list, the numbers in it,
+   * the button of the sidebar, the bookstore of a row, and the text of a popover.
+   */
+  --color-sidebar-caption: #594738;
+  --color-sidebar-count: #655446;
+  --color-sidebar-toggle: #594738;
+  --color-results-seller: #30251e;
+  --color-results-popup-text: #302219;
+}
+
+@layer theme {
+  :root {
+    /*
+     * How much the prototype blurs the photo behind the sidebar and behind the results. The
+     * contrast in ADR 0014 was measured with these.
+     */
+    --results-shelf-blur: blur(12px);
+    --results-scrim-blur: blur(16px);
+    /* The shade that the prototype puts on the photo itself, under the sidebar and the scrim. */
+    --results-shade: linear-gradient(transparent, transparent);
+    --results-text-shadow: none;
+    --results-cover-shadow: drop-shadow(0 2px 6px #0004);
+    --toolbar-edge: #fffe;
+    --toolbar-edge-top: #fffe;
+    --toolbar-shadow: inset 0 1px 3px #fff, 0 2px 8px #4b2a121e;
+    --toolbar-blur: blur(22px);
+    --toolbar-divider: #6e51362e;
+    --header-blur: blur(16px);
+    --choice-shadow: inset 0 1px 2px #ffffff6b, inset 0 0 0 1px #fff3;
+    --results-popup-edge: #fff;
+    --results-popup-edge-top: #fff;
+    --results-popup-shadow: 0 12px 44px #45230038, inset 0 1px 4px #fff;
+    --results-popup-blur: blur(40px);
+    --popup-close-fill: #59300b0e;
+    --popup-close-text: #382b21;
+    /*
+     * The fills of ADR 0014, at the angles of the prototype. The colors are the same as those of
+     * --fill-scrim, --fill-sidebar, --fill-toolbar and --fill-popup-results.
+     */
+    --fill-results-scrim: linear-gradient(128deg, #fff9eeea, #f8f1e6f2);
+    --fill-results-sidebar: linear-gradient(#fffaeecd, #fffaeecd);
+    --fill-results-toolbar: linear-gradient(145deg, #ffffffed, #fffaf2a8);
+    --fill-results-popup: linear-gradient(130deg, #fffdf6f7, #f9eddbed);
+
+    @variant dark {
+      --color-results-rule: #ffffff1c;
+      --color-results-rule-strong: #ffffff44;
+      --color-sidebar-edge: #ffffff33;
+
+      --results-shelf-blur: blur(5px);
+      --results-scrim-blur: blur(14px);
+      --results-shade: linear-gradient(#23181166, #180f098c);
+      --results-text-shadow: 0 1px 3px #0005;
+      --toolbar-edge: #ffffff45;
+      --toolbar-edge-top: #ffffff80;
+      --toolbar-shadow: inset 0 1px 2px #ffffff29, inset 0 -1px 2px #ffffff26, 0 4px 12px #13090024;
+      --toolbar-divider: #fff3;
+      --header-blur: blur(14px);
+      --results-popup-edge: #fff6;
+      --results-popup-edge-top: #ffffffbc;
+      --results-popup-shadow: 0 16px 58px #08030063, inset 0 1px 1px #fff2;
+      --popup-close-fill: transparent;
+      --popup-close-text: #fff;
+      --color-sidebar-caption: #e2d9d0;
+      --color-sidebar-count: #e6dcd3;
+      --color-sidebar-toggle: #ede0d3;
+      --color-results-seller: #eee5dc;
+      --color-results-popup-text: #fff;
+      --fill-results-scrim: linear-gradient(120deg, #211a15db, #130f0cee);
+      --fill-results-sidebar: linear-gradient(125deg, #24160aa8, #190f0780);
+      --fill-results-toolbar: linear-gradient(155deg, #ffffff21, #ffffff11 60%, #ffffff22);
+      --fill-results-popup: linear-gradient(125deg, #825b3dbd, #3d281eda), #372314bf;
+    }
+  }
+}
+
+/*
+ * With `shelf-backdrop` on the same element: the photo is blurred where it is drawn, once, instead
+ * of a `backdrop-filter` over the whole page that would follow the scrolling (ADR 0014). The
+ * element is a stacking context, so that the scrim (`results-scrim`) goes between the photo and the
+ * page.
+ */
+@utility results-shelf {
+  isolation: isolate;
+
+  &.shelf-backdrop::before,
+  &.shelf-backdrop::after {
+    inset: -16px;
+    z-index: -2;
+    filter: var(--results-shelf-blur);
+  }
+}
+
+/*
+ * The fixed layer behind the results, beside the sidebar: the photo again, at the same place but
+ * blurred as much as the prototype blurs it behind the results, under the scrim. Both are drawn
+ * once and do not follow the scrolling. `clip-path` keeps the copy of the photo beside the sidebar.
+ */
+@utility results-scrim {
+  clip-path: inset(0);
+
+  &::before,
+  &::after {
+    content: '';
+    pointer-events: none;
+  }
+
+  &::before {
+    position: fixed;
+    inset: -16px;
+    background-image: var(--shelf-preview);
+    background-position: center;
+    background-size: cover;
+    filter: var(--results-scrim-blur);
+  }
+
+  :where(.shelf-loaded) &::before {
+    background-image: var(--shelf-webp);
+
+    @supports (background-image: image-set(url('') type('image/avif'))) {
+      background-image: image-set(
+        var(--shelf-avif) type('image/avif'),
+        var(--shelf-webp) type('image/webp')
+      );
+    }
+  }
+
+  &::after {
+    position: absolute;
+    inset: 0;
+    background: var(--fill-results-scrim), var(--results-shade);
+  }
+}
+
+@utility results-sidebar {
+  border-right: 1px solid var(--color-sidebar-edge);
+  background: var(--fill-results-sidebar), var(--results-shade);
+}
+
+/* The toolbar when the results scroll under it: the same scrim, over a blur of what is under it. */
+@utility results-header-scrolled {
+  background: var(--fill-results-scrim);
+  -webkit-backdrop-filter: var(--header-blur);
+  backdrop-filter: var(--header-blur);
+}
+
+/* The capsules of the toolbar and the search field (結果頁工具列 in ADR 0014). */
+@utility glass-toolbar {
+  --glass-tint: transparent;
+  border: 1px solid var(--toolbar-edge);
+  border-top-color: var(--toolbar-edge-top);
+  background: linear-gradient(var(--glass-tint), var(--glass-tint)), var(--fill-results-toolbar);
+  box-shadow: var(--toolbar-shadow);
+  color: var(--color-text);
+  -webkit-backdrop-filter: var(--toolbar-blur);
+  backdrop-filter: var(--toolbar-blur);
+
+  &:is(button):hover {
+    --glass-tint: var(--color-glass-hover);
+  }
+}
+
+/* The line between two buttons of a toolbar capsule. */
+@utility toolbar-divider {
+  &::before {
+    content: '';
+    position: absolute;
+    top: 11px;
+    left: 0;
+    height: 20px;
+    border-left: 1px solid var(--toolbar-divider);
+  }
+}
+
+/* The chosen bookstore in the sidebar and in the switcher (主要色 in ADR 0014). */
+@utility choice-selected {
+  background: var(--fill-primary);
+  box-shadow: var(--choice-shadow);
+  color: #fff;
+  font-weight: 600;
+}
+
+@utility results-text-shadow {
+  text-shadow: var(--results-text-shadow);
+}
+
+@utility results-cover {
+  filter: var(--results-cover-shadow);
+}
+
+/* The panel of a popover on the results page (結果頁彈窗 in ADR 0014). */
+@utility glass-popup-results {
+  border: 1px solid var(--results-popup-edge);
+  border-top-color: var(--results-popup-edge-top);
+  background: var(--fill-results-popup);
+  box-shadow: var(--results-popup-shadow);
+  color: var(--color-results-popup-text);
+  -webkit-backdrop-filter: var(--results-popup-blur);
+  backdrop-filter: var(--results-popup-blur);
+}
+
+@utility popup-close {
+  background: var(--popup-close-fill);
+  color: var(--popup-close-text);
+}
+
+/* Without blur behind it, glass turns into the solid color of the same tone (ADR 0014). */
+@layer theme {
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    :root {
+      --fill-results-toolbar: var(--solid-toolbar);
+      --fill-results-popup: var(--solid-popup);
+    }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    :root {
+      --fill-results-toolbar: var(--solid-toolbar);
+      --fill-results-popup: var(--solid-popup);
+    }
+  }
+}
+
+/* The search field of the results page: the toolbar glass with the border of ADR 0014. */
+@utility glass-search-field {
+  border: 1px solid var(--color-search-border);
+  background: var(--fill-results-toolbar);
+  box-shadow: var(--toolbar-shadow);
+  color: var(--color-text);
+  -webkit-backdrop-filter: var(--toolbar-blur);
+  backdrop-filter: var(--toolbar-blur);
+}

@@ -299,8 +299,9 @@ const overlaps = (a: Box, b: Box) =>
   a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
 for (const tone of ['light', 'dark'] as const) {
+  // The wide layout has the logo in the sidebar and the apps in the toolbar, until #197.
   for (const [width, getApp] of [
-    [1280, ['App Store', 'Google Play Store']],
+    [1280, ['下載 App']],
     [390, ['Get App']],
   ] as const) {
     test(`結果頁頁首同時有 Get App 與切換鈕（${tone}，寬 ${width}）`, async ({ page }) => {
@@ -311,9 +312,9 @@ for (const tone of ['light', 'dark'] as const) {
 
       const header = page.getByRole('banner');
       const items = [
-        header.getByRole('link', { name: '回首頁' }),
+        page.getByRole('link', { name: '回首頁' }),
         header.getByRole('combobox', { name: '外觀' }),
-        ...getApp.map((name) => header.getByRole(width > 390 ? 'link' : 'button', { name })),
+        ...getApp.map((name) => header.getByRole('button', { name })),
       ];
       const boxes: Box[] = [];
       for (const item of items) {

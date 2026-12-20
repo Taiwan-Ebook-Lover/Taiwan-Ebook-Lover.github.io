@@ -10,6 +10,7 @@ import {
   expectResultsPage,
   searchFor,
   test,
+  expectBookstoreTabs,
 } from './support/test';
 
 const defaultOrder = ['測試書甲', '測試書乙', '測試書丙', '測試書丁', '測試書戊'];
@@ -25,7 +26,7 @@ test('在首頁只選一家書店再搜尋', async ({ page, api }) => {
   await searchFor(page, '小王子');
 
   await expectResultsPage(page);
-  await expect(page.getByRole('tab')).toHaveText(['全部', kobo.displayName]);
+  await expectBookstoreTabs(page, ['全部', kobo.displayName]);
   await expect(bookTitles(page)).toHaveText(['測試書丙', '測試書丁']);
   expect(api.receivedSearches).toEqual([{ keyword: '小王子', bookstoreIds: [kobo.id] }]);
 });
@@ -38,7 +39,7 @@ test('在結果頁取消一家書店，確認後重新搜尋', async ({ page }) 
   await page.getByRole('checkbox', { name: readmoo.displayName }).uncheck();
   await confirmFilter(page);
 
-  await expect(page.getByRole('tab')).toHaveText([
+  await expectBookstoreTabs(page, [
     '全部',
     kobo.displayName,
     pubu.displayName,
