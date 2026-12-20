@@ -267,6 +267,8 @@ test.describe('手機寬度', () => {
     await searchFromHome(page);
 
     const options = page.getByRole('button', { name: '篩選與排序' });
+    // Usable once its code is loaded, after the results.
+    await expect(options).toBeEnabled();
     await moveTo(page, options);
     const popover = await openDialog(page, '篩選與排序', () => orderSelect(page));
     await page.keyboard.press('Escape');

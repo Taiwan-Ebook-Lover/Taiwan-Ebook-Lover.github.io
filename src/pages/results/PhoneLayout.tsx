@@ -9,9 +9,10 @@ import type { BookstoreEntry } from './bookstoreEntries';
 import type { useCurrentSearch } from './currentSearch';
 import LogoLink from './LogoLink';
 import PhoneSwitcher from './PhoneSwitcher';
+import { limitResultsPaintWait, useIsResultsPainted } from './resultsPaint';
 import { currentBookstoreHeadingId } from './resultsView';
 
-// The menus of the transition load after the results (#196, #197).
+// The menus of the transition load after the results are painted (#196, #197).
 const PhoneMoreMenu = lazy(() =>
   import('./NarrowTools').then(({ MoreMenu }) => ({ default: MoreMenu })),
 );
@@ -29,6 +30,28 @@ interface PhoneLayoutProps {
   children: ReactNode;
 }
 
+/** The menus, until their code is loaded. */
+const morePlaceholder = (
+  <button
+    type="button"
+    disabled
+    aria-label="更多操作"
+    className={`${phoneCircleClassName} size-[44px]`}
+  >
+    <MoreIcon className="size-[1.22em]" />
+  </button>
+);
+const filterPlaceholder = (
+  <button
+    type="button"
+    disabled
+    aria-label="篩選與排序"
+    className={`${phoneCircleClassName} size-[52px]`}
+  >
+    <FilterIcon className="size-[1.22em]" />
+  </button>
+);
+
 /** `全部書店 · 56 筆`, or only the name when the bookstore has no number. */
 const describe = ({ name, status }: BookstoreEntry) =>
   status.type === 'found' ? `${name} · ${status.count} 筆` : name;
@@ -43,6 +66,7 @@ const PhoneBar = ({ search }: Pick<PhoneLayoutProps, 'search'>) => {
   const inputRef = useRef<HTMLInputElement>(null);
   const { keyword, setKeyword, bookstores, setBookstores, order, changeOrder } = search;
   const hasField = !isScrolled || isEditing;
+  const isPainted = useIsResultsPainted();
 
   const openField = () => {
     flushSync(() => setIsEditing(true));
@@ -81,19 +105,9 @@ const PhoneBar = ({ search }: Pick<PhoneLayoutProps, 'search'>) => {
           </button>
         </>
       )}
-      <Suspense
-        fallback={
-          <button
-            type="button"
-            disabled
-            aria-label="篩選與排序"
-            className={`${phoneCircleClassName} size-[52px]`}
-          >
-            <FilterIcon className="size-[1.22em]" />
-          </button>
-        }
-      >
-        <PhoneFilterMenu
+      {isPainted ? (
+        <Suspense fallback={filterPlaceholder}>
+          <PhoneFilterMenu
           look="phone"
           bookstores={bookstores}
           onBookstoresChange={setBookstores}
@@ -101,8 +115,11 @@ const PhoneBar = ({ search }: Pick<PhoneLayoutProps, 'search'>) => {
           order={order}
           onOrderChange={changeOrder}
           isApplied={Boolean(order || search.searchedBookstores)}
-        />
-      </Suspense>
+          />
+        </Suspense>
+      ) : (
+        filterPlaceholder
+      )}
     </div>
   );
 };
@@ -114,9 +131,13 @@ const PhoneBar = ({ search }: Pick<PhoneLayoutProps, 'search'>) => {
  */
 const PhoneLayout = ({ search, entries, current, heading, children }: PhoneLayoutProps) => {
   const isScrolled = useIsScrolledPast(1);
+  const isPainted = useIsResultsPainted();
 
   return (
-    <div className="shelf-backdrop results-shelf results-phone min-h-dvh text-text">
+    <div
+      ref={limitResultsPaintWait}
+      className="shelf-backdrop results-shelf results-phone min-h-dvh text-text"
+    >
       <div
         aria-hidden="true"
         className="results-scrim pointer-events-none fixed inset-0 -z-1"
@@ -146,20 +167,13 @@ const PhoneLayout = ({ search, entries, current, heading, children }: PhoneLayou
             </h2>
           )}
         </div>
-        <Suspense
-          fallback={
-            <button
-              type="button"
-              disabled
-              aria-label="更多操作"
-              className={`${phoneCircleClassName} size-[44px]`}
-            >
-              <MoreIcon className="size-[1.22em]" />
-            </button>
-          }
-        >
-          <PhoneMoreMenu look="phone" canShare={Boolean(entries)} />
-        </Suspense>
+        {isPainted ? (
+          <Suspense fallback={morePlaceholder}>
+            <PhoneMoreMenu look="phone" canShare={Boolean(entries)} />
+          </Suspense>
+        ) : (
+          morePlaceholder
+        )}
       </header>
       {/* The space at the bottom keeps the last book above the bar. */}
       <main className="overflow-x-clip px-[17px] pb-[calc(96px+env(safe-area-inset-bottom))]">
