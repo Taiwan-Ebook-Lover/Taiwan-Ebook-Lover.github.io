@@ -4,6 +4,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useParams } from '@tanstack/react-router';
 import { Tabs } from 'radix-ui';
+import { lazy, Suspense } from 'react';
 import { type Book, hasPrice, type SearchRecord, searchRecordQuery } from '@/api/searches';
 import { outbound, track } from '@/lib/analytics';
 import { useIsWideLayout } from '@/lib/layout';
@@ -11,9 +12,12 @@ import type { Order } from '@/lib/searchParams';
 import BookCard from './BookCard';
 import BookstoreTabs from './BookstoreTabs';
 import { useCurrentOrder } from './currentSearch';
-import ResultsTable, { type TableRow } from './ResultsTable';
+import type { TableRow } from './ResultsTable';
 import { allBookstores, useResultsView } from './resultsView';
 import ShareButton from './ShareButton';
+
+// Only the wide layout has the table.
+const ResultsTable = lazy(() => import('./ResultsTable'));
 
 /** About as many books as fit on the first screen of a phone. Their covers load at once. */
 const firstScreenBooks = 4;
@@ -80,7 +84,9 @@ const Results = ({ results, order }: ResultsProps) => {
         className="-outline-offset-2 outline-focus focus-visible:outline-2 **:scroll-mt-[130px]"
       >
         {books.length ? (
-          <ResultsTable rows={books} onOpen={trackOpen} />
+          <Suspense>
+            <ResultsTable rows={books} onOpen={trackOpen} />
+          </Suspense>
         ) : (
           <NoBooks shown={shown} />
         )}
@@ -98,8 +104,9 @@ const Results = ({ results, order }: ResultsProps) => {
     selectView(id);
   };
 
+  // A block, as in phase one: in the column of the page, the centered results would shrink.
   return (
-    <>
+    <div>
       <BookstoreTabs
         tabs={[
           { id: allBookstores, displayName: '全部' },
@@ -134,7 +141,7 @@ const Results = ({ results, order }: ResultsProps) => {
           <NoBooks shown={shown} />
         )}
       </Tabs.Content>
-    </>
+    </div>
   );
 };
 

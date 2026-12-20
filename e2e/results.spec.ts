@@ -106,6 +106,9 @@ test.describe('窄版', () => {
       failing.displayName,
     ]);
     await expect(page.getByText('共有 5 筆結果')).toBeVisible();
+    // The results fill the width of the phone, apart from their margins.
+    const panel = await page.getByRole('tabpanel').boundingBox();
+    expect(panel?.width).toBeGreaterThan(layouts.phone.viewport.width - 40);
     await expect(page.getByText('測試書甲的簡介')).toBeVisible();
     await expect(page.getByText('NT$1,200')).toBeVisible();
     await page.getByRole('tab', { name: kobo.displayName }).click();

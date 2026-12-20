@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, Outlet, useParams } from '@tanstack/react-router';
 import { Tabs } from 'radix-ui';
-import { type ReactNode, useRef, useState } from 'react';
+import { lazy, type ReactNode, Suspense, useRef, useState } from 'react';
 import { searchRecordQuery } from '@/api/searches';
 import logo from '@/assets/images/logo/ebook-logo.svg';
 import BookstoreFilter from '@/components/BookstoreFilter';
@@ -18,7 +18,9 @@ import { toBookstoreEntries } from './bookstoreEntries';
 import { useCurrentSearch } from './currentSearch';
 import { allBookstores, ResultsViewContext } from './resultsView';
 import SearchPanel, { PanelSection } from './SearchPanel';
-import WideLayout from './WideLayout';
+
+// Phones never load the code of the wide layout, which keeps the results quick to show there.
+const WideLayout = lazy(() => import('./WideLayout'));
 
 /** The layout of phase one, below `lg`, until #193. */
 const NarrowLayout = ({
@@ -133,16 +135,18 @@ const ResultsLayout = () => {
         activationMode={isWide && isCollapsed ? 'manual' : 'automatic'}
       >
         {isWide ? (
-          <WideLayout
-            search={search}
-            entries={entries}
-            current={entries?.find(({ id }) => id === view)}
-            isCollapsed={isCollapsed}
-            onCollapsedChange={setIsCollapsed}
-            heading={heading}
-          >
-            <Outlet />
-          </WideLayout>
+          <Suspense>
+            <WideLayout
+              search={search}
+              entries={entries}
+              current={entries?.find(({ id }) => id === view)}
+              isCollapsed={isCollapsed}
+              onCollapsedChange={setIsCollapsed}
+              heading={heading}
+            >
+              <Outlet />
+            </WideLayout>
+          </Suspense>
         ) : (
           <NarrowLayout search={search} heading={heading} />
         )}
