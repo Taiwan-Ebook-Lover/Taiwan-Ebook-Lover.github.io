@@ -133,7 +133,11 @@ const searchFromHome = async (page: Page) => {
   const sort = await openDialog(page, '排序方式', (dialog) =>
     dialog.getByRole('radio', { name: '綜合排序' }),
   );
-  await page.keyboard.press('ArrowDown');
+  // Radix checks the radio that the focus moves to while the arrow key is still down, like a
+  // person holds it for a moment. An instant press would end before the focus moves.
+  await page.keyboard.down('ArrowDown');
+  await expect(sort.getByRole('radio', { name: '價格由低至高' })).toBeFocused();
+  await page.keyboard.up('ArrowDown');
   await expect(sort.getByRole('radio', { name: '價格由低至高' })).toBeChecked();
   await moveTo(page, sort.getByRole('button', { name: '套用排序' }));
   await page.keyboard.press('Enter');
