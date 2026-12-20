@@ -9,18 +9,14 @@ import { type Book, hasPrice, type SearchRecord, searchRecordQuery } from '@/api
 import { outbound, track } from '@/lib/analytics';
 import { useIsWideLayout } from '@/lib/layout';
 import type { Order } from '@/lib/searchParams';
-import BookCard from './BookCard';
-import BookstoreTabs from './BookstoreTabs';
 import { useCurrentOrder } from './currentSearch';
+import ResultsList from './ResultsList';
+import { awaitResultsPaint } from './resultsPaint';
 import type { TableRow } from './ResultsTable';
-import { allBookstores, useResultsView } from './resultsView';
-import ShareButton from './ShareButton';
+import { allBookstores, currentBookstoreHeadingId, useResultsView } from './resultsView';
 
 // Only the wide layout has the table.
 const ResultsTable = lazy(() => import('./ResultsTable'));
-
-/** About as many books as fit on the first screen of a phone. Their covers load at once. */
-const firstScreenBooks = 4;
 
 /** Books without a price come last in both directions. */
 const compareByPrice = (order: Order) => (a: Book, b: Book) => {
@@ -53,7 +49,7 @@ interface ResultsProps extends Pick<SearchRecord, 'results'> {
 }
 
 const Results = ({ results, order }: ResultsProps) => {
-  const { view, selectView } = useResultsView();
+  const { view } = useResultsView();
   const isWide = useIsWideLayout();
 
   // Choosing a bookstore only changes what is shown from the results: nothing is fetched again.
@@ -94,54 +90,17 @@ const Results = ({ results, order }: ResultsProps) => {
     );
   }
 
-  const selectBookstore = (id: string, { byKeyboard }: { byKeyboard: boolean }) => {
-    // The card can go away with the old tab, and the focus on its button would be lost. This is
-    // only for the keyboard, because the mouse does not need the focus.
-    if (byKeyboard) {
-      document.querySelector<HTMLElement>(`[role=tab][data-tab="${CSS.escape(id)}"]`)?.focus();
-    }
-    // The focus already chose the tab, but not for the mouse or when the tab is the current one.
-    selectView(id);
-  };
-
-  // A block, as in phase one: in the column of the page, the centered results would shrink.
   return (
-    <div>
-      <BookstoreTabs
-        tabs={[
-          { id: allBookstores, displayName: '全部' },
-          ...results.map(({ bookstore }) => bookstore),
-        ]}
-        currentTab={view}
-      />
-      {/* The scroll margins keep an element that gets the focus clear of the sticky tabs. */}
-      <Tabs.Content
-        value={view}
-        className="mx-auto max-w-[1200px] scroll-mt-[4rem] px-[1rem] **:scroll-mt-[4rem] xl:px-0"
-      >
-        {books.length ? (
-          <>
-            <div className="mt-[1rem] mb-[1.5rem] flex items-center justify-between">
-              <p className="text-text-muted">共有 {books.length} 筆結果</p>
-              <ShareButton />
-            </div>
-            {books.map((row, index) => (
-              <BookCard
-                // Some bookstores give several books the same broken link.
-                key={`${index} ${row.book.link}`}
-                book={row.book}
-                bookstore={row.bookstore}
-                coverLoading={index < firstScreenBooks ? 'eager' : 'lazy'}
-                onSelectBookstore={selectBookstore}
-                onOpen={() => trackOpen(row, index)}
-              />
-            ))}
-          </>
-        ) : (
-          <NoBooks shown={shown} />
-        )}
-      </Tabs.Content>
-    </div>
+    <Tabs.Content
+      value={view}
+      // The list of the bookstores is in a switcher, which is closed most of the time.
+      aria-labelledby={currentBookstoreHeadingId}
+      // The scroll margins keep an element that gets the focus clear of the header and the bar.
+      className="-outline-offset-2 outline-focus focus-visible:outline-2 **:scroll-mt-[90px] **:scroll-mb-[120px]"
+    >
+      {books.length ? <ResultsList rows={books} onOpen={trackOpen} /> : <NoBooks shown={shown} />}
+      <span hidden ref={awaitResultsPaint} />
+    </Tabs.Content>
   );
 };
 

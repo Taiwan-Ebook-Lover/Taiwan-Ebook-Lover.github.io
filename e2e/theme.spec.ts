@@ -296,12 +296,12 @@ const overlaps = (a: Box, b: Box) =>
   a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
 for (const tone of ['light', 'dark'] as const) {
-  // The wide layout has the logo in the sidebar and the apps in the toolbar, until #197.
-  for (const [width, getApp] of [
-    [1280, ['下載 App']],
-    [390, ['Get App']],
+  // The wide layout has the apps in the toolbar until #197. A phone has them in 更多操作.
+  for (const [width, controls] of [
+    [1280, ['外觀', '下載 App']],
+    [390, ['更多操作']],
   ] as const) {
-    test(`結果頁頁首同時有 Get App 與切換鈕（${tone}，寬 ${width}）`, async ({ page }) => {
+    test(`結果頁頁首的控制項不重疊（${tone}，寬 ${width}）`, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 });
       await page.emulateMedia({ colorScheme: tone });
       await page.goto('/searches?q=小王子');
@@ -310,8 +310,7 @@ for (const tone of ['light', 'dark'] as const) {
       const header = page.getByRole('banner');
       const items = [
         page.getByRole('link', { name: '回首頁' }),
-        header.getByRole('button', { name: '外觀' }),
-        ...getApp.map((name) => header.getByRole('button', { name })),
+        ...controls.map((name) => header.getByRole('button', { name })),
       ];
       const boxes: Box[] = [];
       for (const item of items) {

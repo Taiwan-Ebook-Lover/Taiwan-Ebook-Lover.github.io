@@ -2,6 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import { failing, kobo, manyBookstores, pubu, readmoo } from './support/mockApi';
 import { disableSystemShare, layouts } from './support/pageStates';
 import {
+  bookstoreSwitcher,
   bookTitles,
   confirmButton,
   expect,
@@ -151,30 +152,7 @@ const searchFromHome = async (page: Page) => {
   await expect(bookTitles(page)).toHaveText(['測試書丙', '測試書戊', '測試書丁']);
 };
 
-/** Goes to the tabs, looks at one bookstore, and continues to the first book. */
-const switchBookstore = async (page: Page) => {
-  const tab = (name: string) => page.getByRole('tab', { name });
-  await moveTo(page, tab('全部'));
-  await page.keyboard.press('ArrowRight');
-  await expect(tab(readmoo.displayName)).toBeFocused();
-  await expect(bookTitles(page)).toHaveText(['測試書乙', '測試書甲']);
-  await page.keyboard.press('ArrowLeft');
-  // Radix moves the focus a moment after the key press.
-  await expect(tab('全部')).toBeFocused();
-  await page.keyboard.press('ArrowLeft');
-  await expect(tab(failing.displayName)).toBeFocused();
-  await expect(page.getByText('暫時無法搜尋，請稍後再試。')).toBeVisible();
-  await page.keyboard.press('Home');
-  await expect(tab('全部')).toBeFocused();
-
-  await moveTo(page, page.getByRole('tabpanel').getByRole('button', { name: pubu.displayName }));
-  await page.keyboard.press('Enter');
-  await expect(tab(pubu.displayName)).toHaveAttribute('aria-selected', 'true');
-  await expect(bookTitles(page)).toHaveText(['測試書戊']);
-  await expect(tab(pubu.displayName)).toBeFocused();
-};
-
-/** The same in the sidebar of the wide layout, where the arrows go up and down. */
+/** Looks at one bookstore in the sidebar of the wide layout, where the arrows go up and down. */
 const switchBookstoreInSidebar = async (page: Page) => {
   const tab = (name: string) => page.getByRole('tab', { name });
   await moveTo(page, tab('全部'));
@@ -224,56 +202,142 @@ test.describe('桌面寬度', () => {
   });
 });
 
-test.describe('手機寬度', () => {
-  test.use({ viewport: layouts.phone.viewport });
+/**
+ * Opens 切換書店 of a tablet or a phone, looks at a bookstore with the keyboard, and comes back to
+ * the name of the bookstore. An arrow key only moves in the list; Enter chooses and closes it.
+ */
+const switchBookstoreInSwitcher = async (
+  page: Page,
+  first: string,
+  next: string,
+  nextTitles: string[],
+) => {
+  const tab = (name: string) => page.getByRole('tab', { name });
+  const switcher = bookstoreSwitcher(page);
+  await moveTo(page, switcher);
+  const dialog = await openDialog(page, '切換書店', () => tab(first));
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(switcher).toBeFocused();
 
-  test('只用鍵盤，從首頁搜尋到用搜尋面板改篩選與排序', async ({ page, api }) => {
+  await openDialog(page, '切換書店', () => tab(first));
+  await page.keyboard.press('ArrowDown');
+  await expect(tab(next)).toBeFocused();
+  // Only the focus moves: the bookstore is not chosen yet.
+  await expect(tab(next)).toHaveAttribute('aria-selected', 'false');
+  await page.keyboard.press('Enter');
+  await expect(dialog).toBeHidden();
+  await expect(switcher).toBeFocused();
+  await expect(switcher).toContainText(next);
+  await expect(bookTitles(page)).toHaveText(nextTitles);
+
+  // The chosen bookstore gets the focus when the switcher opens again.
+  await openDialog(page, '切換書店', () => tab(next));
+  await page.keyboard.press('Escape');
+  await expect(switcher).toBeFocused();
+};
+
+test.describe('平板直向', () => {
+  test.use({ viewport: layouts.tablet.viewport });
+
+  test('只用鍵盤，從首頁搜尋到用切換書店看一家書店', async ({ page, api }) => {
     await searchFromHome(page);
-
-    const openPanel = page.getByRole('button', { name: '打開搜尋面板' });
-    const firstFocus = () => confirmButton(page);
-    await moveTo(page, openPanel);
-    const panel = await openDialog(page, '搜尋', firstFocus);
-    await expectFocusStaysIn(page, panel);
-    await page.keyboard.press('Escape');
-    await expect(panel).toBeHidden();
-    await expect(openPanel).toBeFocused();
-
-    await openDialog(page, '搜尋', firstFocus);
-    await expectFocusStaysIn(page, panel);
-    await moveTo(page, checkbox(page, readmoo.displayName));
+    const options = page.getByRole('button', { name: '篩選與排序' });
+    await moveTo(page, options);
+    await openDialog(page, '篩選與排序', () => orderSelect(page));
+    await moveTo(page, checkbox(page, '全選'));
     await page.keyboard.press('Space');
-    await moveTo(page, orderSelect(page));
-    await chooseOrder(page, '價格由低至高', '價格由高至低');
     await moveTo(page, confirmButton(page));
     await page.keyboard.press('Enter');
-    await expect(panel).toBeHidden();
-    await expect(openPanel).toBeFocused();
+    await expect(options).toBeFocused();
     await expect(bookTitles(page)).toHaveCount(5);
-    await expect(bookTitles(page).first()).toHaveText('測試書乙');
 
-    await switchBookstore(page);
+    await switchBookstoreInSwitcher(page, '全部', readmoo.displayName, ['測試書甲', '測試書乙']);
     expect(api.receivedSearches.map(({ bookstoreIds }) => bookstoreIds)).toEqual([
       [kobo.id, pubu.id, failing.id],
       [],
     ]);
   });
+});
 
-  test('只用鍵盤開關 Get App', async ({ page }) => {
-    await page.goto('/searches?q=小王子');
-    const getApp = page.getByRole('button', { name: 'Get App' });
+test.describe('手機寬度', () => {
+  test.use({ viewport: layouts.phone.viewport });
+
+  test('只用鍵盤，從首頁搜尋到改篩選與排序、用切換書店看一家書店', async ({ page, api }) => {
+    await searchFromHome(page);
+
+    const options = page.getByRole('button', { name: '篩選與排序' });
+    // Usable once its code is loaded, after the results.
+    await expect(options).toBeEnabled();
+    await moveTo(page, options);
+    const popover = await openDialog(page, '篩選與排序', () => orderSelect(page));
+    await page.keyboard.press('Escape');
+    await expect(popover).toBeHidden();
+    await expect(options).toBeFocused();
+
+    await openDialog(page, '篩選與排序', () => orderSelect(page));
+    await chooseOrder(page, '價格由低至高', '價格由高至低');
+    await moveTo(page, checkbox(page, readmoo.displayName));
+    await page.keyboard.press('Space');
+    await moveTo(page, confirmButton(page));
+    await page.keyboard.press('Enter');
+    await expect(popover).toBeHidden();
+    await expect(options).toBeFocused();
+    await expect(bookTitles(page)).toHaveCount(5);
+    await expect(bookTitles(page).first()).toHaveText('測試書乙');
+
+    await switchBookstoreInSwitcher(page, readmoo.displayName, kobo.displayName, [
+      '測試書丁',
+      '測試書丙',
+    ]);
+    expect(api.receivedSearches.map(({ bookstoreIds }) => bookstoreIds)).toEqual([
+      [kobo.id, pubu.id, failing.id],
+      [],
+    ]);
+  });
+});
+
+for (const { label, viewport } of [layouts.tablet, layouts.phone]) {
+  test(`只用鍵盤開關更多操作、Get App、分享與切換外觀${label}`, async ({ page, api }) => {
+    await page.setViewportSize(viewport);
+    await disableSystemShare(page);
+    const { id } = api.addRecord('小王子');
+    await page.goto(`/searches/${id}`);
+    const more = page.getByRole('button', { name: '更多操作' });
+    // Usable once its code is loaded, after the results.
+    await expect(more).toBeEnabled();
+    await moveTo(page, more);
+    const menu = await openDialog(page, '更多操作', (dialog) =>
+      dialog.getByRole('button', { name: '分享搜尋結果' }),
+    );
+
+    const getApp = menu.getByRole('button', { name: '下載 App' });
     await moveTo(page, getApp);
-    // Radix skips links when it looks for the first element.
     await openAndCloseTwice(page, getApp, 'Get App', (dialog) =>
       dialog.getByRole('button', { name: '關閉' }),
     );
+    const share = menu.getByRole('button', { name: '分享搜尋結果' });
+    await moveTo(page, share, 'Shift+Tab');
+    await openAndCloseTwice(page, share, '分享', (dialog) =>
+      dialog.getByRole('button', { name: 'Facebook' }),
+    );
+
+    // The chosen appearance gets the focus, an arrow key moves to another one, and Space chooses it.
+    await moveTo(page, menu.getByRole('radio', { name: '跟隨系統' }));
+    await page.keyboard.press('ArrowLeft');
+    await expect(menu.getByRole('radio', { name: '深色' })).toBeFocused();
+    await page.keyboard.press('Space');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+    await expect(more).toBeFocused();
   });
-});
+}
 
 test.describe('書店很多，視窗很小', () => {
   test.use({ viewport: { width: 320, height: 568 } });
 
-  test('焦點繞回書店篩選與搜尋面板的另一頭時，清單跟著捲動', async ({ page, api }) => {
+  test('焦點繞回書店篩選的另一頭時，清單跟著捲動', async ({ page, api }) => {
     api.bookstores = manyBookstores;
     await page.goto('/');
     await moveTo(page, homeFilterButton(page));
@@ -281,15 +345,10 @@ test.describe('書店很多，視窗很小', () => {
       page,
       await openDialog(page, '篩選書店', (dialog) => dialog.getByRole('checkbox').first()),
     );
-
-    await page.goto('/searches?q=小王子');
-    await moveTo(page, page.getByRole('button', { name: '打開搜尋面板' }));
-    const panel = await openDialog(page, '搜尋', () => confirmButton(page));
-    await expectFocusStaysIn(page, panel);
   });
 });
 
-for (const { label, viewport } of Object.values(layouts)) {
+for (const { label, viewport } of [layouts.desktop]) {
   test(`只用鍵盤開關分享視窗與切換外觀${label}`, async ({ page, api }) => {
     await page.setViewportSize(viewport);
     await disableSystemShare(page);
@@ -314,31 +373,6 @@ for (const { label, viewport } of Object.values(layouts)) {
     await openAndCloseTwice(page, share, '分享', (dialog) =>
       dialog.getByRole('button', { name: 'Facebook' }),
     );
-  });
-}
-
-// The card of the first bookstore stays on the page in its tab. The other card goes away.
-for (const { displayName } of [readmoo, pubu]) {
-  test(`在書上的書店名稱按 Enter，焦點到${displayName}的分頁`, async ({ page, api }) => {
-    // So low that the page scrolls to the card, also when the bookstore has only one book.
-    await page.setViewportSize({ width: 390, height: 400 });
-    const { id } = api.addRecord('小王子');
-    await page.goto(`/searches/${id}`);
-    const tab = page.getByRole('tab', { name: displayName });
-    const cardButton = page.getByRole('tabpanel').getByRole('button', { name: displayName });
-
-    // The second time, the tab is already the current one.
-    for (const position of ['全部', displayName]) {
-      await expect(page.getByRole('tab', { name: position, selected: true })).toBeVisible();
-      await moveTo(page, cardButton.first());
-      await page.keyboard.press('Enter');
-
-      await expect(tab).toHaveAttribute('aria-selected', 'true');
-      await expect(tab).toBeFocused();
-      await expect(tab).toHaveCSS('outline-style', 'solid');
-      await expect(tab).toBeInViewport({ ratio: 0.95 });
-      await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
-    }
   });
 }
 

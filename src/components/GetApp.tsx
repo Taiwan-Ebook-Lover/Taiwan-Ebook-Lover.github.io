@@ -44,36 +44,11 @@ export const GetAppDialog = ({ trigger }: { trigger: ReactElement }) => (
   </Dialog>
 );
 
-interface GetAppProps {
-  triggerClassName?: string;
-  /** Shows both badges at every width, as the home page does, instead of a Get App button. */
-  alwaysBadges?: boolean;
-}
-
-const GetApp = ({ triggerClassName = 'text-text-muted', alwaysBadges = false }: GetAppProps) =>
-  alwaysBadges ? (
-    <div className="flex h-[28px] gap-[8px] md:h-[40px] md:gap-[10px]">
-      <Badges imageClassName="h-full" />
-    </div>
-  ) : (
-    <>
-      <div className="hidden h-[2.5rem] w-[16.5rem] gap-[0.5rem] md:flex">
-        <Badges imageClassName="h-[2.5rem]" />
-      </div>
-      <div className="h-[2.5rem] md:hidden">
-        <GetAppDialog
-          trigger={
-            <button
-              type="button"
-              onClick={() => track('open_get_app', {})}
-              className={`h-[32px] cursor-pointer rounded-sm px-[16px] ${triggerClassName}`}
-            >
-              Get App
-            </button>
-          }
-        />
-      </div>
-    </>
-  );
+/** Both badges, as the home page shows them at every width. */
+const GetApp = () => (
+  <div className="flex h-[28px] gap-[8px] md:h-[40px] md:gap-[10px]">
+    <Badges imageClassName="h-full" />
+  </div>
+);
 
 export default GetApp;

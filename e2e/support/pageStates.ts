@@ -3,19 +3,22 @@ import { booksByStore, failing, kobo, manyBookstores, type MockApi, readmoo } fr
 import {
   applyHomeFilter,
   applyHomeOrder,
+  bookstoreSwitcher,
   bookTitles,
   expect,
   expectHomePage,
   expectResultsPage,
+  expectToolsReady,
   searchFor,
 } from './test';
 
 /**
- * The results page has a wide layout from 992 pixels, with a sidebar and a table, and keeps the
- * layout of phase one below that until #193. The home page changes below 768 pixels.
+ * The results page has a wide layout from 992 pixels, with a sidebar and a table, a tablet layout
+ * from 768 pixels, and a phone layout below that. The home page changes below 768 pixels.
  */
 export const layouts = {
   desktop: { label: '', viewport: { width: 1280, height: 720 } },
+  tablet: { label: '（平板直向）', viewport: { width: 834, height: 1194 } },
   phone: { label: '（手機寬度）', viewport: { width: 390, height: 844 } },
 };
 
@@ -41,7 +44,7 @@ interface StateDefinition {
   /** What is different from the page as it opens. */
   detail?: string;
   /**
-   * Both layouts by default. Leave out a layout that cannot show the state, or where everything
+   * The desktop and the phone by default. Leave out a layout that cannot show the state, or where everything
    * around it is the same as in another state, because each state takes a few seconds of CI time.
    * The phone layout is also the one that is checked at 320 pixels.
    */
@@ -70,6 +73,7 @@ const openResults = async (page: Page) => {
   await openHome(page);
   await searchFor(page, '小王子');
   await expect(bookTitles(page).first()).toBeVisible();
+  await expectToolsReady(page);
 };
 
 /** Opens the results of a search in one bookstore that found these books. */
@@ -186,11 +190,11 @@ const definitions: StateDefinition[] = [
     },
   },
 
-  { page: '結果頁', open: openResults },
+  { page: '結果頁', layouts: ['desktop', 'tablet', 'phone'], open: openResults },
   {
     page: '結果頁',
     detail: '捲動後',
-    layouts: ['desktop'],
+    layouts: ['desktop', 'tablet', 'phone'],
     open: async (page, api) => {
       await openBooks(
         page,
@@ -224,6 +228,17 @@ const definitions: StateDefinition[] = [
   },
   {
     page: '結果頁',
+    detail: '切換書店打開',
+    layouts: ['tablet', 'phone'],
+    open: async (page) => {
+      await openResults(page);
+      await bookstoreSwitcher(page).click();
+      await expect(page.getByRole('dialog', { name: '切換書店' })).toBeVisible();
+      await expect(page.getByRole('tab').first()).toBeFocused();
+    },
+  },
+  {
+    page: '結果頁',
     detail: '載入中',
     open: async (page) => {
       await page.route('**/v1/searches?*', () => {}); // Never answered.
@@ -231,6 +246,7 @@ const definitions: StateDefinition[] = [
       await searchFor(page, '小王子');
       await expect(page.getByText('搜尋中')).toBeVisible();
       await expect(page.getByRole('banner')).toBeVisible();
+      await expectToolsReady(page);
     },
   },
   {
@@ -248,6 +264,7 @@ const definitions: StateDefinition[] = [
     layouts: ['phone'],
     open: async (page) => {
       await openResults(page);
+      await bookstoreSwitcher(page).click();
       await page.getByRole('tab', { name: failing.displayName }).click();
       await expect(page.getByText('暫時無法搜尋，請稍後再試。')).toBeVisible();
     },
@@ -262,6 +279,7 @@ const definitions: StateDefinition[] = [
       await openHome(page);
       await searchFor(page, '小王子');
       await expectFailure(page, 'oops！搜尋出了點問題，請稍後再試。');
+      await expectToolsReady(page);
     },
   },
   {
@@ -272,6 +290,7 @@ const definitions: StateDefinition[] = [
       await page.clock.install();
       await page.goto('/searches/unknown');
       await expectFailure(page, '找不到該紀錄，請重新搜尋。');
+      await expectToolsReady(page);
     },
   },
   {
@@ -280,7 +299,7 @@ const definitions: StateDefinition[] = [
     layouts: ['phone'],
     open: async (page, api) => {
       await openBooks(page, api, [{ price: -1 }]);
-      await expect(page.getByText('價格未提供')).toBeVisible();
+      await expect(page.getByText('至書店查價')).toBeVisible();
     },
   },
   {
@@ -320,6 +339,7 @@ const definitions: StateDefinition[] = [
   {
     page: '結果頁',
     detail: '外觀選單打開',
+    layouts: ['desktop'],
     open: async (page) => {
       await openResults(page);
       await openAppearanceMenu(page);
@@ -327,30 +347,40 @@ const definitions: StateDefinition[] = [
   },
   {
     page: '結果頁',
-    detail: '搜尋面板打開',
-    layouts: ['phone'],
+    detail: '更多操作打開',
+    layouts: ['tablet', 'phone'],
     open: async (page) => {
       await openResults(page);
-      await openDialog(page, '打開搜尋面板', '搜尋');
+      await openDialog(page, '更多操作');
+      await expect(page.getByRole('radio', { name: '淺色' })).toBeVisible();
     },
   },
   {
     page: '結果頁',
-    detail: '搜尋面板有很多書店',
+    detail: '篩選與排序打開',
+    layouts: ['tablet', 'phone'],
+    open: async (page) => {
+      await openResults(page);
+      await openDialog(page, '篩選與排序');
+    },
+  },
+  {
+    page: '結果頁',
+    detail: '篩選與排序有很多書店',
     layouts: ['phone'],
     open: async (page, api) => {
       api.bookstores = manyBookstores;
       await openResults(page);
-      await openDialog(page, '打開搜尋面板', '搜尋');
+      await openDialog(page, '篩選與排序');
     },
   },
   {
     page: '結果頁',
-    detail: '搜尋面板的排序選單打開',
+    detail: '篩選與排序的排序選單打開',
     layouts: ['phone'],
     open: async (page) => {
       await openResults(page);
-      await openDialog(page, '打開搜尋面板', '搜尋');
+      await openDialog(page, '篩選與排序');
       await openMenu(page, '結果排序');
     },
   },
@@ -360,24 +390,37 @@ const definitions: StateDefinition[] = [
     layouts: ['phone'],
     open: async (page) => {
       await openResults(page);
-      await openDialog(page, 'Get App');
+      await openDialog(page, '更多操作');
+      await openDialog(page, '下載 App', 'Get App');
     },
   },
   {
     page: '結果頁',
     detail: '分享視窗打開',
+    layouts: ['desktop'],
     open: async (page) => {
       await disableSystemShare(page);
       await openResults(page);
       await openDialog(page, '分享');
     },
   },
+  {
+    page: '結果頁',
+    detail: '分享視窗打開',
+    layouts: ['phone'],
+    open: async (page) => {
+      await disableSystemShare(page);
+      await openResults(page);
+      await openDialog(page, '更多操作');
+      await openDialog(page, '分享搜尋結果', '分享');
+    },
+  },
 ];
 
-const allLayouts: Layout[] = ['desktop', 'phone'];
+const defaultLayouts: Layout[] = ['desktop', 'phone'];
 
 export const pageStates: PageState[] = definitions.flatMap(
-  ({ page, detail, layouts: shownIn = allLayouts, open }) =>
+  ({ page, detail, layouts: shownIn = defaultLayouts, open }) =>
     shownIn.map((layout) => ({
       name: `${page}${layouts[layout].label}${detail ? `：${detail}` : ''}`,
       layout,

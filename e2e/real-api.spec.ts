@@ -48,7 +48,11 @@ test('對真實 API 搜尋，結果頁與 API 回應一致，重新整理後還�
       ...results.map(({ bookstore }) => bookstore.displayName),
     ]);
     const empty = results.some(({ isOkay }) => isOkay) ? '查無資料' : '暫時無法搜尋，請稍後再試。';
-    await expect(page.getByText(total ? `共有 ${total} 筆結果` : empty)).toBeVisible();
+    await expect(
+      total
+        ? page.getByRole('banner').getByText(`${total} 筆`, { exact: true })
+        : page.getByText(empty),
+    ).toBeVisible();
   };
 
   await expectSameSearch();

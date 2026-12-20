@@ -148,3 +148,10 @@ export const LockIcon = (props: IconProps) => (
     <path d="M8 10V7a4 4 0 1 1 8 0v3" />
   </svg>
 );
+
+/** 更多操作: three dots, drawn as round ends of short lines. */
+export const MoreIcon = (props: IconProps) => (
+  <LineIcon strokeWidth={3.4} {...props}>
+    <path d="M5 12h.1m6.9 0h.1m6.9 0h.1" />
+  </LineIcon>
+);

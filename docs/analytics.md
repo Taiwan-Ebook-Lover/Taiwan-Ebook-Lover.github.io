@@ -23,23 +23,22 @@
 | `view_search_results` | 搜尋完成 | `search_term`、`result_count`、`bookstore_count`、`failed_bookstore_count` |
 | `search_error` | 整個搜尋失敗 | `search_term` |
 | `click_book` | 點一本書，前往書店（導流） | `bookstore_id`、`bookstore_name`、`position`、`tab`、`has_price`、`link_url`、`link_domain` |
-| `select_bookstore_tab` | 切換正在看的書店：寬版的側欄或「切換書店」浮層、窄版的書店分頁或書上的書店名稱。只改畫面，不重新搜尋；選目前這家不送 | `tab`（書店 id 或 `all`） |
+| `select_bookstore_tab` | 切換正在看的書店：寬版的側欄，或「切換書店」（寬版收合側欄後與平板直向是浮層，手機是底部面板，含「查看全部結果」）。只改畫面，不重新搜尋；選目前這家不送 | `tab`（書店 id 或 `all`） |
 | `change_order` | 改排序 | `order`（`default`／`priceAsc`／`priceDesc`） |
 | `filter_bookstores` | 改了書店篩選 | `bookstore_filter`、`bookstore_count` |
 | `view_supported_bookstores` | 在首頁按「查看支援書店」，打開「支援書店」彈窗 | |
 | `click_bookstore_website` | 在「支援書店」彈窗裡點書店，在新分頁開它的網站 | `bookstore_id`、`bookstore_name`、`link_url`、`link_domain` |
 | `click_github` | 點首頁底部的「GitHub 專案」 | `link_url`、`link_domain` |
 | `click_x` | 點首頁底部的「在 X 追蹤我們」 | `link_url`、`link_domain` |
-| `open_get_app` | 在結果頁打開 Get App：手機的 Get App 鈕，寬版工具列的「下載 App」（首頁與窄版電腦直接顯示兩枚徽章） | |
+| `open_get_app` | 在結果頁打開 Get App：寬版與平板直向工具列的「下載 App」，手機頁首「⋯ 更多操作」裡的「下載 App」（首頁直接顯示兩枚徽章） | |
 | `click_app_store`、`click_google_play` | 點 App 的商店徽章 | `link_url`、`link_domain` |
-| `click_logo` | 在結果頁點 logo 回首頁（寬版在側欄頂部，收合側欄後在頁首） | |
+| `click_logo` | 在結果頁點 logo 回首頁（寬版在側欄頂部，收合側欄後在頁首；平板直向與手機在頁首左側） | |
 | `toggle_sidebar` | 寬版結果頁收合或展開書店側欄 | `sidebar`（收合後 `collapsed`／展開後 `expanded`） |
-| `open_bookstore_switcher` | 側欄收合時，點工具列的書店名稱打開「切換書店」 | |
-| `open_search_panel` | 手機上點放大鏡，打開搜尋面板 | |
+| `open_bookstore_switcher` | 打開「切換書店」：寬版側欄收合時點工具列的書店名稱，平板直向點頁首的書店名稱，手機點頁首標題下的副標 | |
 | `share` | 分享搜尋結果 | `method`（`system`、`copy_link`、`facebook`、`line`、`linkedin`、`reddit`、`telegram`、`x`） |
 | `change_theme` | 換外觀。首頁的外觀選單點目前的外觀只收起選單，不送 | `theme_preference`（`system`／`light`／`dark`） |
 | `change_contrast` | 在外觀選單切換「提高對比」（首頁與結果頁）。系統的 `prefers-contrast` 改變時不送 | `contrast`（`more`／`normal`） |
-| `back_to_top` | 點回到頁首（窄版右下角的圓鈕、寬版工具列的鈕） | |
+| `back_to_top` | 點回到頁首（寬版與平板直向在工具列，手機捲動後在底部工具列左側） | |
 | `view_old_browser_notice` | 舊瀏覽器看到更新提示 | |
 
 `search_origin` 是訪客從哪裡開始搜尋：
@@ -47,11 +46,10 @@
 | 值 | 意思 |
 |---|---|
 | `home` | 首頁的搜尋框 |
-| `results_bar` | 結果頁上方的搜尋列（電腦；寬版是工具列右側的搜尋欄） |
-| `results_panel` | 結果頁的搜尋面板（手機，點放大鏡打開） |
+| `results_bar` | 結果頁的搜尋欄：寬版與平板直向在頁首右側，手機在底部工具列（捲動後點放大鏡打開） |
 | `link` | 直接開啟帶關鍵字的網址，例如別人分享的舊連結 |
 
-要比較「回首頁重新搜尋」與「在結果頁重新搜尋」，看 `search` 事件的 `search_origin`，或比較 `click_logo` 與 `open_search_panel` 的次數。
+要比較「回首頁重新搜尋」與「在結果頁重新搜尋」，看 `search` 事件的 `search_origin`，或比較 `click_logo` 的次數與 `search_origin` 為 `results_bar` 的搜尋次數。第二階段改版（#193）以前，手機在結果頁的搜尋面板另外送 `open_search_panel`，搜尋的 `search_origin` 是 `results_panel`；改版後手機的搜尋欄一律是 `results_bar`。
 
 `filter_bookstores` 在首頁是在「篩選書店」彈窗按「套用篩選」、而且選擇和已套用的不同時才送；在結果頁是帶著新的選擇開始搜尋時送。勾選個別書店不會各送一次。`change_order` 在首頁同理，是在「排序方式」彈窗按「套用排序」、而且排序有變時才送，點選排序列不送；在結果頁選了新的排序就送。取消、關閉或按 Esc 離開彈窗都不送。
 

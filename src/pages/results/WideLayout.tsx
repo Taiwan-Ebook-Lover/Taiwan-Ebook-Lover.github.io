@@ -1,6 +1,4 @@
-import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
-import logo from '@/assets/images/logo/ebook-logo-bg.svg';
 import { SidebarIcon } from '@/components/icons';
 import KeywordForm from '@/components/KeywordForm';
 import { track } from '@/lib/analytics';
@@ -10,6 +8,7 @@ import BookstoreList from './BookstoreList';
 import type { BookstoreEntry } from './bookstoreEntries';
 import BookstoreSwitcher from './BookstoreSwitcher';
 import type { useCurrentSearch } from './currentSearch';
+import LogoLink from './LogoLink';
 import ToolbarTools from './ToolbarTools';
 
 /*
@@ -19,16 +18,6 @@ import ToolbarTools from './ToolbarTools';
  */
 const sizes =
   '[--cover:54px] [--gap:15px] [--mh:78px] [--pad:25px] [--price:128px] [--rail:250px] [--row:101px] [--seller:152px] [--field:260px] xl:[--gap:18px] xl:[--mh:80px] xl:[--pad:38px] xl:[--price:158px] xl:[--rail:280px] xl:[--row:98px] xl:[--seller:188px] xl:[--field:312px]';
-
-const LogoLink = ({ className }: { className: string }) => (
-  <Link
-    to="/"
-    onClick={() => track('click_logo', {})}
-    className="flex shrink-0 rounded-[12px] outline-offset-2 outline-focus focus-visible:outline-2"
-  >
-    <img src={logo} alt="回首頁" className={className} />
-  </Link>
-);
 
 interface WideLayoutProps {
   search: ReturnType<typeof useCurrentSearch>;
@@ -129,7 +118,7 @@ const WideLayout = ({
             />
             <div className="w-(--field) shrink">
               <KeywordForm
-                look="glass"
+                look="toolbar"
                 value={keyword}
                 onChange={setKeyword}
                 onSearch={() => search.search('results_bar')}

@@ -2,39 +2,10 @@ import type { Bookstore } from '@/api/bookstores';
 import { type Book, hasPrice } from '@/api/searches';
 import { ExternalIcon } from '@/components/icons';
 import { bookstoreLogo } from '@/lib/bookstoreLogo';
+import { byline, formatPrice } from './bookText';
 
 /** The rows that fill the first screen of the table. Their covers load at once. */
 const firstScreenRows = 8;
-
-/** Some bookstores add a number to a name, such as `Lewis Li_2737874`. */
-const clean = (text: string | undefined) => text?.replace(/_\d+$/, '').trim() ?? '';
-
-/**
- * The first author and the publisher, as in the prototype. The first author leaves out the original
- * name in brackets, and the publisher its second line, which is often the imprint.
- */
-const byline = ({ authors, publisher }: Book) =>
-  [...new Set([clean(authors?.[0]?.split('（')[0]), clean(publisher?.split('\n')[0])])]
-    .filter(Boolean)
-    .join('　·　');
-
-/** `NT$ 193`: the symbol of the currency, a space and the amount. */
-const formatPrice = (price: number, currency = 'TWD') => {
-  const parts = new Intl.NumberFormat('en-us', {
-    style: 'currency',
-    currency,
-    maximumFractionDigits: 0,
-  }).formatToParts(price);
-  const symbol = parts
-    .filter(({ type }) => type === 'currency')
-    .map(({ value }) => value)
-    .join('');
-  const amount = parts
-    .filter(({ type }) => type !== 'currency' && type !== 'literal')
-    .map(({ value }) => value)
-    .join('');
-  return `${symbol} ${amount}`;
-};
 
 export interface TableRow {
   book: Book;

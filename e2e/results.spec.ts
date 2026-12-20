@@ -10,6 +10,8 @@ import {
   searchFor,
   test,
   expectBookstoreTabs,
+  bookstoreSwitcher,
+  switchBookstore,
 } from './support/test';
 
 const titlesOf = (id: string) => booksByStore[id].map(({ title }) => title);
@@ -87,51 +89,40 @@ test.describe('搜尋成功', () => {
   });
 });
 
-// Phase one keeps the cards below `lg` until #193.
-test.describe('窄版', () => {
-  test.use({ viewport: layouts.phone.viewport });
+// The tablet and the phone show a list, and 切換書店 instead of the sidebar (#193).
+for (const layout of ['tablet', 'phone'] as const) {
+  test.describe(layouts[layout].label, () => {
+    test.use({ viewport: layouts[layout].viewport });
 
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/');
-    await searchFor(page, '小王子');
-    await expectResultsPage(page);
+    test.beforeEach(async ({ page }) => {
+      await page.goto('/');
+      await searchFor(page, '小王子');
+      await expectResultsPage(page);
+    });
+
+    test('「全部」列出所有書店的書，切換書店只列出那家的書', async ({ page }) => {
+      await expect(bookstoreSwitcher(page)).toContainText('全部書店');
+      await expect(bookTitles(page)).toHaveText(
+        [readmoo, kobo, pubu].flatMap((store) => titlesOf(store.id)),
+      );
+      await expect(page.getByText('測試作者').first()).toBeVisible();
+      await expect(page.getByText('NT$ 1,200')).toBeVisible();
+      // The results fill the width, apart from their margins.
+      const panel = await page.getByRole('tabpanel').boundingBox();
+      expect(panel?.width).toBeGreaterThan(layouts[layout].viewport.width - 60);
+
+      await switchBookstore(page, kobo.displayName);
+      await expect(bookTitles(page)).toHaveText(titlesOf(kobo.id));
+      await expect(bookstoreSwitcher(page)).toContainText(kobo.displayName);
+    });
+
+    test('點書名，在新分頁開啟書店的商品頁', async ({ page }) => {
+      const address = await openedAddress(page, bookTitles(page).first());
+
+      expect(address.href).toBe(booksByStore[readmoo.id][0].link);
+    });
   });
-
-  test('「全部」列出所有書店的書與簡介', async ({ page }) => {
-    await expectBookstoreTabs(page, [
-      '全部',
-      readmoo.displayName,
-      kobo.displayName,
-      pubu.displayName,
-      failing.displayName,
-    ]);
-    await expect(page.getByText('共有 5 筆結果')).toBeVisible();
-    // The results fill the width of the phone, apart from their margins.
-    const panel = await page.getByRole('tabpanel').boundingBox();
-    expect(panel?.width).toBeGreaterThan(layouts.phone.viewport.width - 40);
-    await expect(page.getByText('測試書甲的簡介')).toBeVisible();
-    await expect(page.getByText('NT$1,200')).toBeVisible();
-    await page.getByRole('tab', { name: kobo.displayName }).click();
-    await expect(page.getByText('共有 2 筆結果')).toBeVisible();
-  });
-
-  test('點書上的書店名稱，切到那家書店', async ({ page }) => {
-    // The tab has the same text and comes first on the page.
-    await page.getByText(pubu.displayName, { exact: true }).last().click();
-
-    await expect(page.getByRole('tab', { name: pubu.displayName })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
-    await expect(bookTitles(page)).toHaveText(titlesOf(pubu.id));
-  });
-
-  test('點 logo 回首頁', async ({ page }) => {
-    await page.getByRole('link', { name: '回首頁' }).click();
-
-    await expectHomePage(page);
-  });
-});
+}
 
 test('所有書店都失敗時，不顯示查無資料', async ({ page, api }) => {
   const { id, results } = api.addRecord('小王子', [readmoo.id, kobo.id]);
@@ -201,11 +192,11 @@ test('等待搜尋結果時顯示載入中，只採用最後一次搜尋', async
   await expect(keywordInput(page)).toHaveValue('哈利波特');
 });
 
-for (const [layout, missing, free] of [
-  ['desktop', '至書店查價', 'NT$ 0'],
-  ['phone', '價格未提供', 'NT$0'],
-] as const) {
-  test(`沒有價格的書顯示「${missing}」，不當成 0 元，免費的書照常顯示`, async ({ page, api }) => {
+for (const layout of ['desktop', 'tablet', 'phone'] as const) {
+  test(`沒有價格的書顯示「至書店查價」，不當成 0 元，免費的書照常顯示${layouts[layout].label}`, async ({
+    page,
+    api,
+  }) => {
     await page.setViewportSize(layouts[layout].viewport);
     const { id, results } = api.addRecord('小王子', [readmoo.id]);
     const [book] = booksByStore[readmoo.id];
@@ -213,17 +204,15 @@ for (const [layout, missing, free] of [
     await page.goto(`/searches/${id}`);
 
     await expect(bookTitles(page)).toHaveCount(3);
-    await expect(page.getByText(/^(價格未提供|至書店查價|-?NT\$.*)$/)).toHaveText([
-      missing,
-      missing,
-      free,
+    await expect(page.getByText(/^(至書店查價|-?NT\$.*)$/)).toHaveText([
+      '至書店查價',
+      '至書店查價',
+      'NT$ 0',
     ]);
   });
 }
 
 test('用鍵盤切換書店時才顯示焦點框', async ({ page, api }) => {
-  // Narrow, with the search bar in sight.
-  await page.setViewportSize({ width: 800, height: 800 });
   const { id } = api.addRecord('小王子');
   await page.goto(`/searches/${id}`);
   const tab = (name: string) => page.getByRole('tab', { name });
@@ -234,22 +223,7 @@ test('用鍵盤切換書店時才顯示焦點框', async ({ page, api }) => {
   await expect(tab(kobo.displayName)).toBeFocused();
   await expect(tab(kobo.displayName)).toHaveCSS('outline-style', 'none');
 
-  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowDown');
   await expect(tab(pubu.displayName)).toBeFocused();
   await expect(tab(pubu.displayName)).toHaveCSS('outline-style', 'solid');
-});
-
-test('用滑鼠點書上的書店名稱，焦點不到分頁，也沒有焦點框', async ({ page, api }) => {
-  // Narrow, with the search bar in sight.
-  await page.setViewportSize({ width: 800, height: 800 });
-  const { id } = api.addRecord('小王子');
-  await page.goto(`/searches/${id}`);
-  const tab = page.getByRole('tab', { name: pubu.displayName });
-  // The page shows the focus of a tab when a key was the last thing that the visitor used.
-  await keywordInput(page).press('End');
-
-  await page.getByRole('tabpanel').getByRole('button', { name: pubu.displayName }).click();
-  await expect(tab).toHaveAttribute('aria-selected', 'true');
-  await expect(tab).not.toBeFocused();
-  await expect(tab).toHaveCSS('outline-style', 'none');
 });

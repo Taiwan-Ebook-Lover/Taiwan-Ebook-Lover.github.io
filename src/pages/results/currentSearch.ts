@@ -61,6 +61,8 @@ export const useCurrentSearch = () => {
 
   return {
     searchedKeyword,
+    /** The bookstores that the search on the page has, as opposed to the ones being edited. */
+    searchedBookstores: current.bookstores,
     keyword,
     setKeyword,
     bookstores,

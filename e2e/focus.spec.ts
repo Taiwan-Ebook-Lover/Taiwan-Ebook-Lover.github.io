@@ -13,7 +13,7 @@ import {
   pageStates,
   stopMotion,
 } from './support/pageStates';
-import { bookTitles, expect, test } from './support/test';
+import { bookTitles, expect, expectToolsReady, test } from './support/test';
 
 const resultsDir = 'quality-results/focus';
 
@@ -66,6 +66,7 @@ for (const { label, viewport } of Object.values(layouts)) {
     const { id } = api.addRecord('小王子');
     await page.goto(`/searches/${id}`);
     await expect(bookTitles(page)).toHaveCount(5);
+    await expectToolsReady(page);
 
     const covered: string[] = [];
     const unreached = await walkFocus(page, async (focused) => {

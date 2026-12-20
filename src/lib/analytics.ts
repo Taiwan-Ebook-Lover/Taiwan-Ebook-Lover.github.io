@@ -2,7 +2,7 @@ import type { Contrast } from '@/lib/contrast';
 import type { ThemePreference } from '@/lib/theme';
 
 /** Where a visitor started a search. `link` is an address that already holds the search. */
-export type SearchOrigin = 'home' | 'results_bar' | 'results_panel' | 'link';
+export type SearchOrigin = 'home' | 'results_bar' | 'link';
 
 type OrderName = 'default' | 'priceAsc' | 'priceDesc';
 
@@ -49,7 +49,6 @@ interface Events {
   click_app_store: Outbound;
   click_google_play: Outbound;
   click_logo: object;
-  open_search_panel: object;
   share: { method: string; content_type: 'search_results' };
   change_theme: { theme_preference: ThemePreference };
   change_contrast: { contrast: Contrast };
