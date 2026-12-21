@@ -1,6 +1,3 @@
-import { faBoxOpen } from '@fortawesome/free-solid-svg-icons/faBoxOpen';
-import { faCircleExclamation } from '@fortawesome/free-solid-svg-icons/faCircleExclamation';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useParams } from '@tanstack/react-router';
 import { Tabs } from 'radix-ui';
@@ -9,10 +6,12 @@ import { type Book, hasPrice, type SearchRecord, searchRecordQuery } from '@/api
 import { outbound, track } from '@/lib/analytics';
 import { useIsWideLayout } from '@/lib/layout';
 import type { Order } from '@/lib/searchParams';
+import { countBooks, toOutcome } from './bookstoreEntries';
 import { useCurrentOrder } from './currentSearch';
 import ResultsList from './ResultsList';
 import { awaitResultsPaint } from './resultsPaint';
 import type { TableRow } from './ResultsTable';
+import { BookstoreFailed, NoBooksInBookstore, NoResults, SearchFailed } from './ResultsMessage';
 import { allBookstores, currentBookstoreHeadingId, useResultsView } from './resultsView';
 
 // Only the wide layout has the table.
@@ -24,23 +23,29 @@ const compareByPrice = (order: Order) => (a: Book, b: Book) => {
   return order === 'priceAsc' ? a.price - b.price : b.price - a.price;
 };
 
-/** For a view where every bookstore failed. A failed bookstore has no books. */
-const failureMessage = (failed: SearchRecord['results']) => {
-  const subject = failed.length > 1 ? '所有書店' : `${failed[0].bookstore.displayName} `;
-  return `${subject}暫時無法搜尋，請稍後再試。`;
+/** 修改搜尋條件 of `empty`: the search field gets the focus, with the keyword selected. */
+const editSearch = () => {
+  const field = document.querySelector<HTMLInputElement>('[role=search] input');
+  field?.focus();
+  field?.select();
 };
 
-/** Takes the place of the books when the view has none. #194 gives it the new look. */
-const NoBooks = ({ shown }: { shown: SearchRecord['results'] }) => {
-  const hasOnlyFailures = shown.length > 0 && shown.every(({ isOkay }) => !isOkay);
-  return (
-    <div className="flex flex-col items-center gap-[8px] py-[5rem]">
-      <FontAwesomeIcon
-        icon={hasOnlyFailures ? faCircleExclamation : faBoxOpen}
-        className={hasOnlyFailures ? 'text-[2.5rem] text-warning' : 'text-[5rem] text-border'}
-      />
-      {hasOnlyFailures ? failureMessage(shown) : '查無資料'}
-    </div>
+/**
+ * Takes the place of the books when the view has none (docs/redesign-spec.md 4.1). A bookstore is
+ * a view of the results, so the whole search can have books while the chosen bookstore has none.
+ */
+const NoBooks = ({ results }: Pick<SearchRecord, 'results'>) => {
+  const { view } = useResultsView();
+  if (view === allBookstores) {
+    return toOutcome(results) === 'error' ? <SearchFailed /> : <NoResults onEdit={editSearch} />;
+  }
+  const result = results.find(({ bookstore }) => bookstore.id === view);
+  if (!result) return null;
+  const { bookstore, isOkay } = result;
+  return isOkay ? (
+    <NoBooksInBookstore name={bookstore.displayName} total={countBooks(results)} />
+  ) : (
+    <BookstoreFailed name={bookstore.displayName} />
   );
 };
 
@@ -84,7 +89,7 @@ const Results = ({ results, order }: ResultsProps) => {
             <ResultsTable rows={books} onOpen={trackOpen} />
           </Suspense>
         ) : (
-          <NoBooks shown={shown} />
+          <NoBooks results={results} />
         )}
       </Tabs.Content>
     );
@@ -98,7 +103,7 @@ const Results = ({ results, order }: ResultsProps) => {
       // The scroll margins keep an element that gets the focus clear of the header and the bar.
       className="-outline-offset-2 outline-focus focus-visible:outline-2 **:scroll-mt-[90px] **:scroll-mb-[120px]"
     >
-      {books.length ? <ResultsList rows={books} onOpen={trackOpen} /> : <NoBooks shown={shown} />}
+      {books.length ? <ResultsList rows={books} onOpen={trackOpen} /> : <NoBooks results={results} />}
       <span hidden ref={awaitResultsPaint} />
     </Tabs.Content>
   );

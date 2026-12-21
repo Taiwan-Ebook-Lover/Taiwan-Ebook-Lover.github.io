@@ -1290,7 +1290,7 @@
  * The loading animations (#198, docs/redesign-spec.md 2.4): the lines of Book Street and of the mini
  * spines, which the SVG files read from `--book-street-color`, and the message of a running search.
  * From a tablet up, the dark look puts the message in a glass card; the light look and a phone have
- * none.
+ * none. The messages of a search without books (#194) are the same card.
  */
 @theme {
   --color-loading-art: #007669;
@@ -1340,4 +1340,82 @@
     -webkit-backdrop-filter: var(--loading-card-blur);
     backdrop-filter: var(--loading-card-blur);
   }
+}
+
+/*
+ * The results page when it has no books to show, or not all of them (#194, docs/redesign-spec.md
+ * 3.2 and 4.1). The message in the middle of the results is a `loading-card`, like the message of a
+ * running search; here are the icon above it, its action, the notice of a partial failure above the
+ * books, the warning of a bookstore that failed, and the placeholder of a cover that did not load.
+ * The values are the ones of the prototype; the notice has its colors from ADR 0014.
+ */
+@theme {
+  /* The orange triangle of a bookstore that failed, and its exclamation mark, in both looks. */
+  --color-warning-mark: #ffb447;
+  --color-on-warning-mark: #40220b;
+  /* The icon above a message, and the text of its action. */
+  --color-message-icon: #006857;
+  --color-on-message-action: #fff;
+}
+
+@layer theme {
+  :root {
+    /* The light prototype draws the action of a message with the main color. */
+    --fill-message-action: var(--fill-primary);
+    --message-action-edge: transparent;
+    /* The place of a cover that did not load. */
+    --fill-cover-placeholder: #ffffff11;
+
+    @variant dark {
+      --color-message-icon: #9eefdf;
+      --color-on-message-action: #bdffef;
+      --fill-message-action: linear-gradient(#88f7df20, #88f7df20);
+      --message-action-edge: #a8f8e58a;
+    }
+  }
+}
+
+@utility message-action {
+  border: 1px solid var(--message-action-edge);
+  background: var(--fill-message-action);
+  color: var(--color-on-message-action);
+}
+
+/* The notice of a partial failure: the glass edge of the message, and the colors of a notice. */
+@utility results-notice {
+  border: 1px solid #fff4;
+  border-top-color: #ffffff70;
+  background: var(--color-notice);
+  box-shadow: inset 0 1px 1px #ffffff1a, 0 8px 18px #15080033;
+  color: var(--color-on-notice);
+  -webkit-backdrop-filter: blur(26px) saturate(116%);
+  backdrop-filter: blur(26px) saturate(116%);
+}
+
+/* On the green of the chosen bookstore, the warning gets a shadow that keeps its edge apart. */
+@utility warning-mark {
+  :where([data-state='active']) & {
+    filter: drop-shadow(0 1px 1px #35200655);
+  }
+}
+
+/*
+ * 提高對比: the orange triangle has less than 3:1 on the light sidebar, so it gets a darker edge
+ * there (WCAG 1.4.11). The exclamation mark inside has 8:1 on the orange in both looks.
+ */
+:root[data-contrast='more'][data-theme='light'] .fill-warning-mark {
+  stroke: #a35400;
+  stroke-width: 1.2px;
+}
+
+@utility cover-placeholder {
+  background: var(--fill-cover-placeholder);
+}
+
+/*
+ * The prototype dims the sidebar while the search has failed or has no record. With 提高對比 it
+ * keeps its full contrast.
+ */
+:root:not([data-contrast='more']) .results-dimmed {
+  opacity: 0.6;
 }

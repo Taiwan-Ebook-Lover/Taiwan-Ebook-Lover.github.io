@@ -161,7 +161,7 @@ test('隱藏的書店失敗時不送訊息', async ({ page, api, sentry }) => {
 
 test('搜尋失敗後改排序不再送一次錯誤，重試又失敗才送', async ({ page, api, sentry }) => {
   const apiError = 'The search API answered 500.';
-  const failed = page.getByText('oops！搜尋出了點問題，請稍後再試。');
+  const failed = page.getByText('暫時無法取得搜尋結果，請稍後再試。');
   api.isSearchDown = true;
   await page.goto('/searches?q=123');
   await expect(failed).toBeVisible();
@@ -204,7 +204,7 @@ test('API 的資料讓結果頁出錯時，Replay 有那份資料', async ({ pag
   const { id, results } = api.addRecord('小王子', [readmoo.id]);
   Object.assign(results[0], { books: null });
   await page.goto(`/searches/${id}`);
-  await expect(page.getByText('oops！搜尋出了點問題，請稍後再試。')).toBeVisible();
+  await expect(page.getByText('暫時無法取得搜尋結果，請稍後再試。')).toBeVisible();
 
   await expect.poll(() => sentry.errorMessages).toEqual([expect.stringContaining('null')]);
   await expect
@@ -214,11 +214,11 @@ test('API 的資料讓結果頁出錯時，Replay 有那份資料', async ({ pag
 
 test('搜尋 API 失敗時送出錯誤，找不到紀錄則不送', async ({ page, api, sentry }) => {
   await page.goto('/searches/doesNotExist');
-  await expect(page.getByText('找不到該紀錄，請重新搜尋。')).toBeVisible();
+  await expect(page.getByText('分享連結可能已失效，請重新搜尋。')).toBeVisible();
 
   api.isSearchDown = true;
   await searchFor(page, '小王子');
-  await expect(page.getByText('oops！搜尋出了點問題，請稍後再試。')).toBeVisible();
+  await expect(page.getByText('暫時無法取得搜尋結果，請稍後再試。')).toBeVisible();
 
   await expect.poll(() => sentry.errorMessages).toEqual(['The search API answered 500.']);
 });

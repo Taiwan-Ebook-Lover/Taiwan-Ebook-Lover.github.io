@@ -47,7 +47,7 @@ test.describe('直接開啟深層連結', () => {
   test('不存在的搜尋紀錄顯示提示', async ({ page }) => {
     await page.goto('/searches/doesNotExist');
 
-    await expect(page.getByText('找不到該紀錄，請重新搜尋。')).toBeVisible();
+    await expect(page.getByText('分享連結可能已失效，請重新搜尋。')).toBeVisible();
   });
 
   test('沒有關鍵字的 /searches 回首頁', async ({ page }) => {

@@ -13,6 +13,8 @@ interface PhoneSwitcherProps {
   /** The current bookstore and its number of books, which open the sheet. */
   children: ReactNode;
   triggerClassName: string;
+  /** The number of bookstores that the search has, when it does not have all of them. */
+  limitedTo?: number;
 }
 
 /**
@@ -21,7 +23,7 @@ interface PhoneSwitcherProps {
  * dialog: the focus stays inside, and Escape, the close button or a tap outside closes it and gives
  * the focus back. Choosing a bookstore only changes the books that are shown.
  */
-const PhoneSwitcher = ({ entries, children, triggerClassName }: PhoneSwitcherProps) => {
+const PhoneSwitcher = ({ entries, children, triggerClassName, limitedTo }: PhoneSwitcherProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const { selectView } = useResultsView();
   const bookstores = entries.filter(({ id }) => id !== allBookstores);
@@ -55,7 +57,11 @@ const PhoneSwitcher = ({ entries, children, triggerClassName }: PhoneSwitcherPro
             <div className="min-w-0">
               <Dialog.Title className="text-[19px] leading-[1.3] font-[650]">切換書店</Dialog.Title>
               <Dialog.Description className="mt-[4px] text-[14px] leading-[1.4] text-popup-text-muted">
-                {isSearching ? '正在查詢各書店' : '查看單一書店的搜尋結果'}
+                {isSearching
+                  ? '正在查詢各書店'
+                  : limitedTo
+                    ? `已選 ${limitedTo} 間書店`
+                    : '查看單一書店的搜尋結果'}
               </Dialog.Description>
             </div>
             <Dialog.Close

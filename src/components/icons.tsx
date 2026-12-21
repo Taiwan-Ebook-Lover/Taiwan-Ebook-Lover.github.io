@@ -155,3 +155,39 @@ export const MoreIcon = (props: IconProps) => (
     <path d="M5 12h.1m6.9 0h.1m6.9 0h.1" />
   </LineIcon>
 );
+
+/** 搜尋失敗 and the notice of a partial failure: an exclamation mark in a circle. */
+export const AlertIcon = (props: IconProps) => (
+  <LineIcon strokeWidth={1.8} {...props}>
+    <path d="M12 7v6m0 4v.1M22 12a10 10 0 1 1 0-.1" />
+  </LineIcon>
+);
+
+/** 找不到這筆搜尋紀錄: a link. */
+export const LinkIcon = (props: IconProps) => (
+  <LineIcon strokeWidth={1.8} {...props}>
+    <path d="M9 15l6-6M7 11l-2 2a4.3 4.3 0 0 0 6 6l2-2m-2-10 2-2a4.3 4.3 0 0 1 6 6l-2 2" />
+  </LineIcon>
+);
+
+/**
+ * A bookstore that failed: the orange triangle of the prototype, in its own colors on any
+ * background. In a list it is the only sign of the failure, so there it has a name.
+ */
+export const WarningIcon = ({ label, ...props }: IconProps & { label?: string }) => (
+  <svg
+    role={label ? 'img' : undefined}
+    aria-label={label}
+    aria-hidden={!label}
+    viewBox="0 0 24 24"
+    {...props}
+  >
+    <path className="fill-warning-mark" d="M10 3Q12 0 14 3L23 19Q24 22 21 22H3Q0 22 1 19Z" />
+    <path
+      className="stroke-on-warning-mark"
+      strokeWidth={2.4}
+      strokeLinecap="round"
+      d="M12 8v5m0 4v.1"
+    />
+  </svg>
+);

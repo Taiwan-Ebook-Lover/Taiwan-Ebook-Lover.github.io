@@ -1,17 +1,25 @@
 import { useQuery } from '@tanstack/react-query';
-import { Outlet, useParams, useRouterState } from '@tanstack/react-router';
+import { Outlet, useChildMatches, useParams, useRouterState } from '@tanstack/react-router';
 import { Tabs } from 'radix-ui';
 import { lazy, Suspense, useRef, useState } from 'react';
 import { useBookstores } from '@/api/bookstores';
-import { searchRecordQuery } from '@/api/searches';
+import { SearchRecordNotFoundError, searchRecordQuery } from '@/api/searches';
 import { track } from '@/lib/analytics';
 import { useResultsLayout } from '@/lib/layout';
 import { scrollToTop } from '@/lib/scroll';
 import { setSidebarCollapsed, useIsSidebarCollapsed } from '@/lib/sidebar';
 import { resultsHeadingId } from './BackToTop';
-import { toBookstoreEntries, toPendingEntries } from './bookstoreEntries';
+import {
+  type BookstoreEntry,
+  type SearchOutcome,
+  toBookstoreEntries,
+  toOutcome,
+  toPendingEntries,
+  toUnknownEntries,
+} from './bookstoreEntries';
 import { useCurrentSearch } from './currentSearch';
 import PhoneLayout from './PhoneLayout';
+import { PartialFailureNotice } from './ResultsMessage';
 import { allBookstores, ResultsViewContext } from './resultsView';
 
 // Phones never load the code of the larger layouts, which keeps the results quick to show there.
@@ -53,12 +61,23 @@ const ResultsLayout = () => {
   const isSearching = useRouterState({
     select: ({ matches }) => matches.some(({ status }) => status === 'pending'),
   });
+  // A search without a record: one that could not run, or a shared link whose record is gone.
+  const failure = useChildMatches({
+    select: (matches) => (matches[0]?.status === 'error' ? matches[0].error : undefined),
+  });
   const { data: bookstores } = useBookstores();
-  const pendingEntries =
-    !searchId && isSearching && bookstores
-      ? toPendingEntries(search.searchedBookstores, bookstores)
-      : undefined;
-  const entries = results ? toBookstoreEntries(results) : pendingEntries;
+  let outcome: SearchOutcome | undefined;
+  let entries: BookstoreEntry[] | undefined;
+  if (results) {
+    outcome = toOutcome(results);
+    entries = toBookstoreEntries(results, Boolean(search.searchedBookstores));
+  } else if (failure) {
+    outcome = failure instanceof SearchRecordNotFoundError ? 'expired' : 'error';
+    // A shared link has no record, and so no bookstores: all of them, as for any shared search.
+    entries = bookstores && toUnknownEntries(search.searchedBookstores, bookstores);
+  } else if (!searchId && isSearching && bookstores) {
+    entries = toPendingEntries(search.searchedBookstores, bookstores);
+  }
   const current = entries?.find(({ id }) => id === view);
   const heading = (
     // 回到頁首 moves the focus here, at the start of the results.
@@ -66,7 +85,18 @@ const ResultsLayout = () => {
       {search.searchedKeyword ? `「${search.searchedKeyword}」的搜尋結果` : '搜尋結果'}
     </h1>
   );
-  const layoutProps = { search, entries, current, heading, children: <Outlet /> };
+  const notice = outcome === 'partial' && view === allBookstores && entries && (
+    <PartialFailureNotice entries={entries} />
+  );
+  const layoutProps = {
+    search,
+    entries,
+    current,
+    outcome,
+    notice,
+    heading,
+    children: <Outlet />,
+  };
 
   return (
     <ResultsViewContext value={{ view, selectView }}>

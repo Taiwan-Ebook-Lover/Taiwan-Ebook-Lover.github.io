@@ -161,12 +161,13 @@ const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**
  * The tabs of the bookstores, in order, with their numbers of books: the sidebar of the wide
- * layout, or the switcher of a narrower one once it is open.
+ * layout, or the switcher of a narrower one once it is open. A bookstore that failed has a warning
+ * instead of a number, which is an image with a name, and not text.
  */
 export const expectBookstoreTabs = (page: Page, names: string[]) =>
   expect(page.getByRole('tab')).toHaveText(
     names.map((name) =>
-      name === '全部' ? /^全部書店 \d+ 筆$/ : new RegExp(`^${escape(name)}( \\d+ 筆)?$`),
+      name === '全部' ? /^全部(書店|結果) \d+ 筆$/ : new RegExp(`^${escape(name)}( \\d+ 筆)?\\s*$`),
     ),
   );
 

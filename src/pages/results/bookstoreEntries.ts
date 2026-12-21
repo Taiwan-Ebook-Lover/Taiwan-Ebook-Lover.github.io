@@ -4,13 +4,15 @@ import { type BookstoreSelection, listOptions } from '@/lib/bookstoreSelection';
 import { allBookstores } from './resultsView';
 
 /**
- * What the list says about a bookstore (docs/redesign-spec.md 3.2 and 4.2): its number of books, or
- * that it is still searched. #194 adds a warning; until then a bookstore that failed shows no number.
+ * What the list says about a bookstore (docs/redesign-spec.md 3.2 and 4.2): the number of its
+ * books, 0 included; that it is still searched; a warning when it failed; or nothing, when the
+ * search has no answer for it. A dash never stands for any of these.
  */
 export type BookstoreStatus =
   | { type: 'found'; count: number }
   | { type: 'failed' }
-  | { type: 'pending' };
+  | { type: 'pending' }
+  | { type: 'unknown' };
 
 export interface BookstoreEntry {
   /** A bookstore id, or `allBookstores`. */
@@ -19,22 +21,48 @@ export interface BookstoreEntry {
   status: BookstoreStatus;
 }
 
+/**
+ * The whole search, once it ends (docs/redesign-spec.md 4.1): `ready` with books and no failure,
+ * `empty` when every bookstore answered without books, `partial` when some failed and the others
+ * answered, `error` when all of them failed or the search could not run, and `expired` when a
+ * shared link has no record.
+ */
+export type SearchOutcome = 'ready' | 'empty' | 'partial' | 'error' | 'expired';
+
+export const toOutcome = (results: SearchRecord['results']): SearchOutcome => {
+  const failed = results.filter(({ isOkay }) => !isOkay).length;
+  if (failed > 0) return failed === results.length ? 'error' : 'partial';
+  return results.some(({ books }) => books.length > 0) ? 'ready' : 'empty';
+};
+
+/** The number of books that arrived. A failed bookstore adds nothing to it. */
+export const countBooks = (results: SearchRecord['results']) =>
+  results.reduce((sum, { isOkay, books }) => sum + (isOkay ? books.length : 0), 0);
+
 const rank = ({ status }: BookstoreEntry) => (status.type === 'found' ? status.count : -1);
 
 /**
  * 全部書店 and each bookstore of the search, in the order of the prototype: the most books first,
- * then the ones without books, then the ones that failed. The total counts only the books that
- * arrived, so a failed bookstore adds nothing to it.
+ * then the ones without books, then the ones that failed. A search of only some bookstores calls the
+ * first 全部結果, as in the prototype (`limited`, `filtered`): it has the books of those only. When
+ * every bookstore failed, it has no number: none of them answered, so the search did not find 0.
  */
-export const toBookstoreEntries = (results: SearchRecord['results']): BookstoreEntry[] => {
+export const toBookstoreEntries = (
+  results: SearchRecord['results'],
+  isLimited: boolean,
+): BookstoreEntry[] => {
   const bookstores = results.map(({ bookstore, isOkay, books }) => ({
     id: bookstore.id,
     name: bookstore.displayName,
     status: isOkay ? { type: 'found' as const, count: books.length } : { type: 'failed' as const },
   }));
-  const total = results.reduce((sum, { isOkay, books }) => sum + (isOkay ? books.length : 0), 0);
+  const hasAnswer = results.some(({ isOkay }) => isOkay);
   return [
-    { id: allBookstores, name: '全部書店', status: { type: 'found', count: total } },
+    {
+      id: allBookstores,
+      name: isLimited ? '全部結果' : '全部書店',
+      status: hasAnswer ? { type: 'found', count: countBooks(results) } : { type: 'unknown' },
+    },
     // A stable sort, so that bookstores with as many books keep the order of the search.
     ...bookstores.sort((a, b) => rank(b) - rank(a)),
   ];
@@ -55,10 +83,51 @@ export const toPendingEntries = (
     .map(({ id, displayName }) => ({ id, name: displayName, status: { type: 'pending' as const } })),
 ];
 
-/** The name above the results of a tablet or a wider window: 搜尋結果 while they are searched. */
-export const toolbarName = ({ id, name, status }: BookstoreEntry) =>
-  id === allBookstores && status.type === 'pending' ? '搜尋結果' : name;
+/**
+ * The bookstores of a search without a record: one that could not run, or a shared link whose
+ * record is gone, which would have searched all of them. Nothing is known about them, so none has a
+ * number, and they cannot be chosen.
+ */
+export const toUnknownEntries = (
+  selection: BookstoreSelection,
+  bookstores: Bookstore[],
+): BookstoreEntry[] => [
+  { id: allBookstores, name: '全部書店', status: { type: 'unknown' } },
+  ...listOptions(selection, bookstores)
+    .filter(({ isSelected }) => isSelected)
+    .map(({ id, displayName }) => ({ id, name: displayName, status: { type: 'unknown' as const } })),
+];
 
-/** Whether the search has its record, which can be shared: none of its bookstores is searched. */
+/** A bookstore without an answer cannot be chosen. 全部書店 always can. */
+export const canChoose = ({ id, status }: BookstoreEntry) =>
+  id === allBookstores || status.type !== 'unknown';
+
+/**
+ * The name in the header: the chosen bookstore, or 搜尋結果 while the whole search is searched or
+ * has nothing to show (`loading`, `empty`, `error` and `expired` of the prototype).
+ */
+export const headerName = (
+  { id, name, status }: BookstoreEntry,
+  outcome: SearchOutcome | undefined,
+) =>
+  id === allBookstores &&
+  (status.type === 'pending' || outcome === 'empty' || outcome === 'error' || outcome === 'expired')
+    ? '搜尋結果'
+    : name;
+
+/**
+ * Whether the search has its record, which can be shared: none of its bookstores is searched, and
+ * it is not a search without a record, whose bookstores have no answer at all.
+ */
 export const hasRecord = (entries: BookstoreEntry[] | undefined) =>
-  Boolean(entries) && !entries?.some(({ status }) => status.type === 'pending');
+  Boolean(entries) &&
+  !entries?.some(({ status }) => status.type === 'pending') &&
+  !entries?.every(({ status }) => status.type === 'unknown');
+
+/** The number of books in the header, which leaves out a bookstore without books. */
+export const headerCount = ({ status }: BookstoreEntry) =>
+  status.type === 'found' && status.count > 0 ? status.count : undefined;
+
+/** The prototype dims the bookstores while the whole search has failed or has no record. */
+export const isListDimmed = (outcome: SearchOutcome | undefined) =>
+  outcome === 'error' || outcome === 'expired';

@@ -2,12 +2,11 @@ import {
   createRootRoute,
   createRoute,
   createRouter,
-  type ErrorComponentProps,
   lazyRouteComponent,
   redirect,
 } from '@tanstack/react-router';
 import { bookstoresQuery } from '@/api/bookstores';
-import { newSearchQuery, SearchRecordNotFoundError, searchRecordQuery } from '@/api/searches';
+import { newSearchQuery, searchRecordQuery } from '@/api/searches';
 import { filterParameters, orderName, track } from '@/lib/analytics';
 import { isOrderChange } from '@/lib/orderChange';
 import { queryClient } from '@/lib/queryClient';
@@ -19,7 +18,6 @@ import {
 } from '@/lib/searchParams';
 import HomePage from '@/pages/home/HomePage';
 import SearchLoading from '@/pages/results/SearchLoading';
-import SearchNotice from '@/pages/results/SearchNotice';
 import RootLayout from '@/pages/RootLayout';
 
 const ResultsLayout = lazyRouteComponent(() => import('@/pages/results/ResultsLayout'));
@@ -46,12 +44,10 @@ const resultsRoute = createRoute({
 
 const resultsOptions = {
   pendingComponent: SearchLoading,
-  errorComponent: ({ error }: ErrorComponentProps) => (
-    <SearchNotice>
-      {error instanceof SearchRecordNotFoundError
-        ? '找不到該紀錄，請重新搜尋。'
-        : 'oops！搜尋出了點問題，請稍後再試。'}
-    </SearchNotice>
+  // Loads with the results, so that the code of the home page does not grow.
+  errorComponent: lazyRouteComponent(
+    () => import('@/pages/results/ResultsMessage'),
+    'FailedSearch',
   ),
 };
 

@@ -161,12 +161,12 @@ test.describe('搜尋紀錄頁的每個狀態都加上 noindex', () => {
       },
     },
     {
-      name: '查無資料',
+      name: '查無結果',
       open: async (page, api) => {
         const { id, results } = api.addRecord('小王子');
         for (const result of results) result.books = [];
         await page.goto(`/searches/${id}`);
-        await expect(page.getByText('查無資料')).toBeVisible();
+        await expect(page.getByText('查無搜尋結果')).toBeVisible();
       },
     },
     {
@@ -175,14 +175,14 @@ test.describe('搜尋紀錄頁的每個狀態都加上 noindex', () => {
         const { id } = api.addRecord('小王子');
         await page.route(`**/v1/searches/${id}`, (route) => route.fulfill({ status: 500 }));
         await page.goto(`/searches/${id}`);
-        await expect(page.getByText('oops！搜尋出了點問題，請稍後再試。')).toBeVisible();
+        await expect(page.getByText('暫時無法取得搜尋結果，請稍後再試。')).toBeVisible();
       },
     },
     {
       name: '找不到紀錄',
       open: async (page) => {
         await page.goto('/searches/doesNotExist');
-        await expect(page.getByText('找不到該紀錄，請重新搜尋。')).toBeVisible();
+        await expect(page.getByText('分享連結可能已失效，請重新搜尋。')).toBeVisible();
       },
     },
   ];

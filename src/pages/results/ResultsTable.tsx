@@ -3,6 +3,7 @@ import { type Book, hasPrice } from '@/api/searches';
 import { ExternalIcon } from '@/components/icons';
 import { bookstoreLogo } from '@/lib/bookstoreLogo';
 import { byline, formatPrice } from './bookText';
+import Cover from './Cover';
 
 /** The rows that fill the first screen of the table. Their covers load at once. */
 const firstScreenRows = 8;
@@ -51,13 +52,12 @@ const ResultsTable = ({ rows, onOpen }: ResultsTableProps) => (
           >
             <td className="pr-(--gap)">
               {/* The size is fixed, so that a cover that loads does not move the rows. */}
-              <img
+              <Cover
                 src={book.thumbnail}
-                alt=""
                 width={54}
                 height={78}
                 loading={index < firstScreenRows ? 'eager' : 'lazy'}
-                className="results-cover h-[calc(var(--row)-20px)] w-(--cover) rounded-[3px] object-contain"
+                className="h-[calc(var(--row)-20px)] w-(--cover) rounded-[3px] object-contain"
               />
             </td>
             <td className="pr-(--gap)">
