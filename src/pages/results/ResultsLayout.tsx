@@ -65,6 +65,8 @@ const ResultsLayout = () => {
   const failure = useChildMatches({
     select: (matches) => (matches[0]?.status === 'error' ? matches[0].error : undefined),
   });
+  // The loading message of a search, in the place of its results.
+  const isPending = useChildMatches({ select: (matches) => matches[0]?.status === 'pending' });
   const { data: bookstores } = useBookstores();
   let outcome: SearchOutcome | undefined;
   let entries: BookstoreEntry[] | undefined;
@@ -95,7 +97,14 @@ const ResultsLayout = () => {
     outcome,
     notice,
     heading,
-    children: <Outlet />,
+    // The bookstores of a running search control the panel of 全部書店, which holds its message.
+    children: isPending ? (
+      <Tabs.Content value={allBookstores}>
+        <Outlet />
+      </Tabs.Content>
+    ) : (
+      <Outlet />
+    ),
   };
 
   return (
