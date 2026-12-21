@@ -25,6 +25,7 @@ const PhoneSwitcher = ({ entries, children, triggerClassName }: PhoneSwitcherPro
   const [isOpen, setIsOpen] = useState(false);
   const { selectView } = useResultsView();
   const bookstores = entries.filter(({ id }) => id !== allBookstores);
+  const isSearching = bookstores.some(({ status }) => status.type === 'pending');
 
   return (
     <Dialog.Root
@@ -54,7 +55,7 @@ const PhoneSwitcher = ({ entries, children, triggerClassName }: PhoneSwitcherPro
             <div className="min-w-0">
               <Dialog.Title className="text-[19px] leading-[1.3] font-[650]">切換書店</Dialog.Title>
               <Dialog.Description className="mt-[4px] text-[14px] leading-[1.4] text-popup-text-muted">
-                查看單一書店的搜尋結果
+                {isSearching ? '正在查詢各書店' : '查看單一書店的搜尋結果'}
               </Dialog.Description>
             </div>
             <Dialog.Close

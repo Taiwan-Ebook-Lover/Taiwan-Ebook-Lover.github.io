@@ -5,7 +5,7 @@ import { track } from '@/lib/analytics';
 import { useIsScrolledPast } from '@/lib/layout';
 import { ToolbarBackToTop } from './BackToTop';
 import BookstoreList from './BookstoreList';
-import type { BookstoreEntry } from './bookstoreEntries';
+import { type BookstoreEntry, hasRecord, toolbarName } from './bookstoreEntries';
 import BookstoreSwitcher from './BookstoreSwitcher';
 import type { useCurrentSearch } from './currentSearch';
 import LogoLink from './LogoLink';
@@ -64,7 +64,18 @@ const WideLayout = ({
           <p aria-hidden="true" className="mx-[14px] my-[10px] text-[14px] text-sidebar-caption">
             書店
           </p>
-          {entries && <BookstoreList entries={entries} />}
+          {entries && (
+            <BookstoreList
+              entries={entries}
+              // The mini spines are wider than a number: the rows of the prototype make room for
+              // them while the bookstores are searched (#198).
+              itemClassName={
+                entries.some(({ status }) => status.type === 'pending')
+                  ? 'h-[49px] gap-[5px]! px-[6px] xl:h-[46px] xl:gap-[7px]! xl:px-[12px]'
+                  : undefined
+              }
+            />
+          )}
         </div>
       )}
       <div className={hasSidebar ? 'pl-(--rail)' : ''}>
@@ -95,10 +106,10 @@ const WideLayout = ({
                       triggerClassName="min-w-0 cursor-pointer truncate rounded-[8px] outline-offset-2 outline-focus hover:opacity-80 focus-visible:outline-2"
                     >
                       <span className="sr-only">切換書店：</span>
-                      {current.name}
+                      {toolbarName(current)}
                     </BookstoreSwitcher>
                   ) : (
-                    <span className="truncate">{current.name}</span>
+                    <span className="truncate">{toolbarName(current)}</span>
                   )}
                 </h2>
                 {current.status.type === 'found' && (
@@ -114,7 +125,7 @@ const WideLayout = ({
               onConfirmBookstores={() => search.search('results_bar')}
               order={order}
               onOrderChange={changeOrder}
-              canShare={Boolean(entries)}
+              canShare={hasRecord(entries)}
             />
             <div className="w-(--field) shrink">
               <KeywordForm

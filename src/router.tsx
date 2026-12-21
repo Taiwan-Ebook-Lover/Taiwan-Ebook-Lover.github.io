@@ -18,7 +18,7 @@ import {
   validateSearchSettings,
 } from '@/lib/searchParams';
 import HomePage from '@/pages/home/HomePage';
-import BooksLoading from '@/pages/results/BooksLoading';
+import SearchLoading from '@/pages/results/SearchLoading';
 import SearchNotice from '@/pages/results/SearchNotice';
 import RootLayout from '@/pages/RootLayout';
 
@@ -45,7 +45,7 @@ const resultsRoute = createRoute({
 });
 
 const resultsOptions = {
-  pendingComponent: BooksLoading,
+  pendingComponent: SearchLoading,
   errorComponent: ({ error }: ErrorComponentProps) => (
     <SearchNotice>
       {error instanceof SearchRecordNotFoundError

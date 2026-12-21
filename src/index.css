@@ -439,73 +439,6 @@
   }
 }
 
-/* The loading animation of the results page. */
-@theme {
-  --animate-book-travel: book-travel 2500ms linear infinite;
-  --animate-shelf-move: shelf-move 250ms linear infinite;
-
-  @keyframes book-travel {
-    0% {
-      opacity: 0;
-      transform: translateX(300px) rotateZ(0deg) scaleY(1);
-    }
-    6.5% {
-      transform: translateX(279.5px) rotateZ(0deg) scaleY(1.1);
-    }
-    8.8% {
-      transform: translateX(273.6px) rotateZ(0deg) scaleY(1);
-    }
-    10% {
-      opacity: 1;
-      transform: translateX(270px) rotateZ(0deg);
-    }
-    17.6% {
-      transform: translateX(247.2px) rotateZ(-30deg);
-    }
-    45% {
-      transform: translateX(165px) rotateZ(-30deg);
-    }
-    49.5% {
-      transform: translateX(151.5px) rotateZ(-45deg);
-    }
-    61.5% {
-      transform: translateX(115.5px) rotateZ(-45deg);
-    }
-    67% {
-      transform: translateX(99px) rotateZ(-60deg);
-    }
-    76% {
-      transform: translateX(72px) rotateZ(-60deg);
-    }
-    83.5% {
-      opacity: 1;
-      transform: translateX(49.5px) rotateZ(-90deg);
-    }
-    90% {
-      opacity: 0;
-    }
-    100% {
-      opacity: 0;
-      transform: translateX(0) rotateZ(-90deg);
-    }
-  }
-
-  @keyframes shelf-move {
-    to {
-      background-position-x: 10px;
-    }
-  }
-}
-
-@utility bg-shelf-dots {
-  background-image: radial-gradient(
-    color-mix(in srgb, var(--color-primary) 50%, transparent) 30%,
-    transparent 0
-  );
-  background-position: 0 -2.5px;
-  background-size: 10px 10px;
-}
-
 /*
  * The appearance menu of the home page (#189), and its three options, which the panel of more
  * actions on the results page also shows. Every value is the one of the prototype, also the
@@ -1351,4 +1284,60 @@
 :root:not(.results-painted) .results-phone.shelf-backdrop {
   --shelf-avif: var(--shelf-preview);
   --shelf-webp: var(--shelf-preview);
+}
+
+/*
+ * The loading animations (#198, docs/redesign-spec.md 2.4): the lines of Book Street and of the mini
+ * spines, which the SVG files read from `--book-street-color`, and the message of a running search.
+ * From a tablet up, the dark look puts the message in a glass card; the light look and a phone have
+ * none.
+ */
+@theme {
+  --color-loading-art: #007669;
+  /* Behind the spines of the chosen bookstore, whose green would hide them in the light look. */
+  --color-loading-art-backdrop: #eefff8;
+  --color-loading-text: #30251e;
+  --color-loading-title: #30251e;
+}
+
+@layer theme {
+  :root {
+    --fill-loading-card: none;
+    --loading-card-border: 0px;
+    --loading-card-edge: transparent;
+    --loading-card-edge-top: transparent;
+    --loading-card-shadow: none;
+    --loading-card-blur: none;
+
+    @variant dark {
+      --color-loading-art: #78ead3;
+      --color-loading-art-backdrop: transparent;
+      --color-loading-text: #efe2d7;
+      --color-loading-title: #fff;
+      --fill-loading-card: linear-gradient(120deg, #483628a8, #140f0de0 90%);
+      --loading-card-border: 1px;
+      --loading-card-edge: #fff4;
+      --loading-card-edge-top: #ffffff70;
+      --loading-card-shadow: inset 0 1px 1px #ffffff1a, 0 8px 18px #15080033;
+      --loading-card-blur: blur(26px) saturate(116%);
+    }
+  }
+}
+
+@utility loading-art {
+  --book-street-color: var(--color-loading-art);
+}
+
+@utility loading-card {
+  border-radius: 23px;
+  color: var(--color-loading-text);
+
+  @variant md {
+    border: var(--loading-card-border) solid var(--loading-card-edge);
+    border-top-color: var(--loading-card-edge-top);
+    background: var(--fill-loading-card);
+    box-shadow: var(--loading-card-shadow);
+    -webkit-backdrop-filter: var(--loading-card-blur);
+    backdrop-filter: var(--loading-card-blur);
+  }
 }

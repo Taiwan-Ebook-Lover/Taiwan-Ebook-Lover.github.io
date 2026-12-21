@@ -174,7 +174,7 @@ test('等待搜尋結果時顯示載入中，只採用最後一次搜尋', async
   });
   await page.goto('/');
   await searchFor(page, '小王子');
-  await expect(page.getByText('搜尋中')).toBeVisible();
+  await expect(page.getByText('正在查詢各書店的電子書與價格。')).toBeVisible();
   await expect(keywordInput(page)).toHaveValue('小王子');
 
   await searchFor(page, '哈利波特');
@@ -183,12 +183,12 @@ test('等待搜尋結果時顯示載入中，只採用最後一次搜尋', async
   const firstAnswer = page.waitForResponse(/\/v1\/searches\?/);
   answers[0]();
   await firstAnswer;
-  await expect(page.getByText('搜尋中')).toBeVisible();
+  await expect(page.getByText('正在查詢各書店的電子書與價格。')).toBeVisible();
   await expect(bookTitles(page)).toHaveCount(0);
 
   answers[1]();
   await expectResultsPage(page);
-  await expect(page.getByText('搜尋中')).toBeHidden();
+  await expect(page.getByText('正在查詢各書店的電子書與價格。')).toBeHidden();
   await expect(keywordInput(page)).toHaveValue('哈利波特');
 });
 

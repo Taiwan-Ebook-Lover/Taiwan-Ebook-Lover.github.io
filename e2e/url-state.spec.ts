@@ -337,7 +337,7 @@ test('等待結果時改排序，不重複搜尋，結果用新的排序', async
   });
   await page.goto('/');
   await searchFor(page, '小王子');
-  await expect(page.getByText('搜尋中')).toBeVisible();
+  await expect(page.getByText('正在查詢各書店的電子書與價格。')).toBeVisible();
   await changeOrder(page, '綜合排序', '價格由低至高');
   answer();
 
@@ -351,7 +351,7 @@ test('網址裡的書店都已下線時，等待結果時的篩選是全部書�
   // Never answered, because the record of the search would replace the bookstores of the URL.
   await page.route('**/v1/searches?*', () => {});
   await page.goto(`/searches?q=123&bookstores=${offline.id}`);
-  await expect(page.getByText('搜尋中')).toBeVisible();
+  await expect(page.getByText('正在查詢各書店的電子書與價格。')).toBeVisible();
 
   await expectSelected(page, [readmoo, kobo, pubu, failing]);
   await page.getByRole('button', { name: '篩選書店' }).click();

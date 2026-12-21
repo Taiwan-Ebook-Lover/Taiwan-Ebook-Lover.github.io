@@ -197,7 +197,7 @@ test('搜尋進行中沒有分享按鈕，有結果才出現', async ({ page }) 
     await route.fallback();
   });
   await searchFor(page, '哈利波特');
-  await expect(page.getByText('搜尋中')).toBeVisible();
+  await expect(page.getByText('正在查詢各書店的電子書與價格。')).toBeVisible();
   await expect(shareButton).toHaveCount(0);
 
   answer();

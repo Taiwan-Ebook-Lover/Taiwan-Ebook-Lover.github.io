@@ -5,7 +5,7 @@ import { ChevronDownIcon, FilterIcon, MoreIcon, SearchIcon } from '@/components/
 import KeywordForm from '@/components/KeywordForm';
 import { useIsScrolledPast } from '@/lib/layout';
 import { backToTopFrom, PhoneBackToTop } from './BackToTop';
-import type { BookstoreEntry } from './bookstoreEntries';
+import { type BookstoreEntry, hasRecord } from './bookstoreEntries';
 import type { useCurrentSearch } from './currentSearch';
 import LogoLink from './LogoLink';
 import PhoneSwitcher from './PhoneSwitcher';
@@ -173,7 +173,7 @@ const PhoneLayout = ({ search, entries, current, heading, children }: PhoneLayou
         </div>
         {isPainted ? (
           <Suspense fallback={morePlaceholder}>
-            <PhoneMoreMenu look="phone" canShare={Boolean(entries)} />
+            <PhoneMoreMenu look="phone" canShare={hasRecord(entries)} />
           </Suspense>
         ) : (
           morePlaceholder
