@@ -250,7 +250,7 @@ test.describe('手機的底部工具列', () => {
     await expect(keywordInput(page)).toBeFocused();
     await expect(keywordInput(page)).toHaveValue('小王子');
     await expect(backToTop).toBeHidden();
-    await keywordInput(page).blur();
+    await page.getByRole('button', { name: '取消' }).click();
     await expect(magnifier).toBeVisible();
     expect(await page.evaluate(() => window.scrollY)).toBe(1500);
     expect(api.receivedSearches).toEqual([]);

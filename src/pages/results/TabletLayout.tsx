@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useRef } from 'react';
 import { ChevronDownIcon } from '@/components/icons';
-import KeywordForm from '@/components/KeywordForm';
+import { useSearchShortcut } from '@/hooks/useSearchShortcut';
 import { useIsScrolledPast } from '@/lib/layout';
 import { ToolbarBackToTop } from './BackToTop';
 import {
@@ -12,9 +12,11 @@ import {
 } from './bookstoreEntries';
 import BookstoreSwitcher from './BookstoreSwitcher';
 import type { useCurrentSearch } from './currentSearch';
+import { editField, useKeywordEditing } from './keywordEditing';
 import LogoLink from './LogoLink';
 import { FilterMenu, MoreMenu } from './NarrowTools';
 import { currentBookstoreHeadingId } from './resultsView';
+import SearchField from './SearchField';
 
 interface TabletLayoutProps {
   search: ReturnType<typeof useCurrentSearch>;
@@ -45,6 +47,9 @@ const TabletLayout = ({
 }: TabletLayoutProps) => {
   const isScrolled = useIsScrolledPast(1);
   const { keyword, setKeyword, bookstores, setBookstores, order, changeOrder } = search;
+  const editing = useKeywordEditing(search);
+  const fieldRef = useRef<HTMLInputElement>(null);
+  useSearchShortcut(() => editField(fieldRef.current, editing));
 
   return (
     <div className="shelf-backdrop results-shelf results-tablet min-h-dvh text-text">
@@ -80,30 +85,36 @@ const TabletLayout = ({
             </>
           )}
           <div className="flex-1" />
-          <ToolbarBackToTop />
-          <div className="glass-toolbar flex h-[44px] shrink-0 items-center rounded-[30px] px-[1px]">
-            <FilterMenu
-              look="tablet"
-              bookstores={bookstores}
-              onBookstoresChange={setBookstores}
-              onConfirmBookstores={() => search.search('results_bar')}
-              order={order}
-              onOrderChange={changeOrder}
-              isApplied={Boolean(order || search.searchedBookstores)}
-            />
-            <MoreMenu look="tablet" canShare={hasRecord(entries)} />
-          </div>
-          <div className="w-[290px] min-w-0 shrink">
-            <KeywordForm
+          {/* While the keyword is edited, the field is wider with 取消, and the tools are hidden. */}
+          {!editing.isEditing && (
+            <>
+              <ToolbarBackToTop />
+              <div className="glass-toolbar flex h-[44px] shrink-0 items-center rounded-[30px] px-[1px]">
+                <FilterMenu
+                  look="tablet"
+                  bookstores={bookstores}
+                  onBookstoresChange={setBookstores}
+                  onConfirmBookstores={() => search.search('results_bar')}
+                  order={order}
+                  onOrderChange={changeOrder}
+                  isApplied={Boolean(order || search.searchedBookstores)}
+                />
+                <MoreMenu look="tablet" canShare={hasRecord(entries)} />
+              </div>
+            </>
+          )}
+          <div className={`flex min-w-0 shrink ${editing.isEditing ? 'w-[460px]' : 'w-[290px]'}`}>
+            <SearchField
               look="toolbar"
+              inputRef={fieldRef}
               value={keyword}
               onChange={setKeyword}
-              onSearch={() => search.search('results_bar')}
+              editing={editing}
             />
           </div>
         </div>
       </header>
-      <main className="overflow-x-clip px-[26px]">
+      <main className={`overflow-x-clip px-[26px] ${editing.isEditing ? 'opacity-55' : ''}`}>
         {heading}
         {notice && <div className="mt-[11px] mb-[16px]">{notice}</div>}
         {children}

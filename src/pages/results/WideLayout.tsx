@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useRef } from 'react';
 import { SidebarIcon } from '@/components/icons';
-import KeywordForm from '@/components/KeywordForm';
+import { useSearchShortcut } from '@/hooks/useSearchShortcut';
 import { track } from '@/lib/analytics';
 import { useIsScrolledPast } from '@/lib/layout';
 import { ToolbarBackToTop } from './BackToTop';
@@ -15,7 +15,9 @@ import {
 } from './bookstoreEntries';
 import BookstoreSwitcher from './BookstoreSwitcher';
 import type { useCurrentSearch } from './currentSearch';
+import { editField, useKeywordEditing } from './keywordEditing';
 import LogoLink from './LogoLink';
+import SearchField from './SearchField';
 import ToolbarTools from './ToolbarTools';
 
 /*
@@ -62,6 +64,12 @@ const WideLayout = ({
   const hasSidebar = !isCollapsed;
   const count = current && headerCount(current);
   const hasTable = count !== undefined;
+  const editing = useKeywordEditing(search);
+  const fieldRef = useRef<HTMLInputElement>(null);
+  useSearchShortcut(() => editField(fieldRef.current, editing));
+  // While the keyword is edited, the field is wider with 取消 beside it (170px, the 124px of the
+  // prototype and 取消), the other tools are hidden, and the results dim.
+  const dimClassName = editing.isEditing ? 'opacity-55' : '';
 
   return (
     <div className={`shelf-backdrop results-shelf min-h-dvh text-text ${sizes}`}>
@@ -133,21 +141,29 @@ const WideLayout = ({
               </>
             )}
             <div className="flex-1" />
-            <ToolbarBackToTop />
-            <ToolbarTools
-              bookstores={bookstores}
-              onBookstoresChange={setBookstores}
-              onConfirmBookstores={() => search.search('results_bar')}
-              order={order}
-              onOrderChange={changeOrder}
-              canShare={hasRecord(entries)}
-            />
-            <div className="w-(--field) shrink">
-              <KeywordForm
+            {!editing.isEditing && (
+              <>
+                <ToolbarBackToTop />
+                <ToolbarTools
+                  bookstores={bookstores}
+                  onBookstoresChange={setBookstores}
+                  onConfirmBookstores={() => search.search('results_bar')}
+                  order={order}
+                  onOrderChange={changeOrder}
+                  canShare={hasRecord(entries)}
+                />
+              </>
+            )}
+            <div
+              className={`flex shrink ${editing.isEditing ? 'w-[calc(var(--field)+170px)]' : 'w-(--field)'}`}
+            >
+              <SearchField
                 look="toolbar"
+                hasKeyHints
+                inputRef={fieldRef}
                 value={keyword}
                 onChange={setKeyword}
-                onSearch={() => search.search('results_bar')}
+                editing={editing}
               />
             </div>
           </div>
@@ -155,7 +171,7 @@ const WideLayout = ({
           {hasTable && (
             <div
               aria-hidden="true"
-              className="grid h-[35px] grid-cols-[var(--cover)_minmax(0,1fr)_var(--seller)_var(--price)] items-center gap-x-(--gap) border-b border-results-rule-strong text-[14px] text-text-muted"
+              className={`grid h-[35px] grid-cols-[var(--cover)_minmax(0,1fr)_var(--seller)_var(--price)] items-center gap-x-(--gap) border-b border-results-rule-strong text-[14px] text-text-muted ${dimClassName}`}
             >
               <span className="col-span-2">書名與作者</span>
               <span>書店</span>
@@ -163,7 +179,7 @@ const WideLayout = ({
             </div>
           )}
         </header>
-        <main className={hasSidebar ? 'px-(--pad)' : 'px-[5vw]'}>
+        <main className={`${hasSidebar ? 'px-(--pad)' : 'px-[5vw]'} ${dimClassName}`}>
           {heading}
           {children}
         </main>

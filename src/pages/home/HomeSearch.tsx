@@ -1,6 +1,8 @@
 import type { FormEvent } from 'react';
 import { SearchIcon } from '@/components/icons';
-import { keywordHint } from '@/components/KeywordForm';
+
+/** The hint of the search field of the home page (docs/redesign-spec.md 1.1). */
+const keywordHint = '輸入書名、關鍵字或 ISBN';
 
 interface HomeSearchProps {
   value: string;

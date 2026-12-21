@@ -89,8 +89,11 @@ export const test = base.extend<Options & Fixtures>({
 
 export { expect };
 
+/** The search field of the home page, or the one of the results page (搜尋書名或 ISBN). */
 export const keywordInput = (page: Page) =>
-  page.getByPlaceholder('輸入書名、關鍵字或 ISBN').filter({ visible: true });
+  page
+    .getByRole('textbox', { name: /^(輸入書名、關鍵字或 ISBN|搜尋書名或 ISBN)$/ })
+    .filter({ visible: true });
 
 // The current site puts a space between the two characters of this button.
 export const confirmButton = (page: Page) => page.getByRole('button', { name: /^確\s?認$/ });

@@ -237,10 +237,10 @@ test('視窗在四種版型之間變換時，保留搜尋設定、正在看的�
   await openRecord(page, api, [readmoo.id, kobo.id], '?order=priceDesc');
   await tab(page, kobo.displayName).click();
   await keywordInput(page).fill('哈利');
-  const expectKept = async (switcherText: string, titles: string[]) => {
+  const expectKept = async (switcherText: string, titles: string[], keyword = '哈利') => {
     await expect(page.getByRole('heading', { level: 2 })).toContainText(switcherText);
     await expect(bookTitles(page)).toHaveText(titles);
-    await expect(keywordInput(page)).toHaveValue('哈利');
+    await expect(keywordInput(page)).toHaveValue(keyword);
     expect(new URL(page.url()).searchParams.get('order')).toBe('priceDesc');
   };
 
@@ -254,9 +254,10 @@ test('視窗在四種版型之間變換時，保留搜尋設定、正在看的�
   await page.getByRole('button', { name: /^切換書店：/ }).click();
   await switcher(page).getByRole('tab', { name: readmoo.displayName }).click();
 
-  // The phone: the same.
+  // The phone: the same. Its field shows only a hint until it is edited; the larger layouts
+  // below show that the draft is still there.
   await page.setViewportSize({ width: 390, height: 844 });
-  await expectKept(readmoo.displayName, ['測試書乙', '測試書甲']);
+  await expectKept(readmoo.displayName, ['測試書乙', '測試書甲'], '');
   await page.getByRole('button', { name: '篩選與排序' }).click();
   await expect(page.getByRole('checkbox', { name: pubu.displayName })).not.toBeChecked();
   await expect(page.getByRole('checkbox', { name: readmoo.displayName })).toBeChecked();
