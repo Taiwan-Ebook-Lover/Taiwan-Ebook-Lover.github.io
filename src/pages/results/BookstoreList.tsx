@@ -1,15 +1,16 @@
 import { Tabs } from 'radix-ui';
-import { StoreIcon } from '@/components/icons';
+import { StoreIcon, WarningIcon } from '@/components/icons';
 import { useKeyboardOutline } from '@/hooks/useKeyboardOutline';
 import { bookstoreLogo } from '@/lib/bookstoreLogo';
-import type { BookstoreEntry, BookstoreStatus } from './bookstoreEntries';
+import { type BookstoreEntry, type BookstoreStatus, canChoose } from './bookstoreEntries';
 import { MiniSpines } from './LoadingArt';
 import { allBookstores } from './resultsView';
 
 /**
- * The number of books, with the word for a screen reader, or the mini spines while the bookstore is
- * searched. The space before it keeps the name of the tab apart from the number; the start of a line
- * drops it on the screen.
+ * The number of books, with the word for a screen reader; the mini spines while the bookstore is
+ * searched; or the warning of a bookstore that failed (docs/redesign-spec.md 3.2). The space before
+ * them keeps the name of the tab apart; the start of a line drops it on the screen. A bookstore
+ * without an answer shows nothing.
  */
 const BookCount = ({ status }: { status: BookstoreStatus }) => {
   if (status.type === 'pending') {
@@ -20,13 +21,24 @@ const BookCount = ({ status }: { status: BookstoreStatus }) => {
       </>
     );
   }
-  return status.type === 'found' ? (
-    <>
-      {' '}
-      {status.count}
-      <span className="sr-only"> 筆</span>
-    </>
-  ) : null;
+  if (status.type === 'found') {
+    return (
+      <>
+        {' '}
+        {status.count}
+        <span className="sr-only"> 筆</span>
+      </>
+    );
+  }
+  if (status.type === 'failed') {
+    return (
+      <>
+        {' '}
+        <WarningIcon label="查詢失敗" className="size-[19px] warning-mark" />
+      </>
+    );
+  }
+  return null;
 };
 
 export const BookstoreIcon = ({ id, className }: { id: string; className: string }) =>
@@ -85,21 +97,22 @@ const BookstoreList = ({
       onMouseDown={(event) => event.preventDefault()}
       className={`flex flex-col ${classNames.list}`}
     >
-      {entries.map(({ id, name, status }) => (
+      {entries.map((entry) => (
         <Tabs.Trigger
-          key={id}
-          value={id}
+          key={entry.id}
+          value={entry.id}
+          disabled={!canChoose(entry)}
           // The results page finds the tab with this, to move the focus to it.
-          data-tab={id}
+          data-tab={entry.id}
           onClick={onChoose}
-          className={`bookstore-tab flex w-full shrink-0 cursor-pointer items-center text-left transition-colors hover:bg-glass-hover data-[state=active]:choice-selected ${classNames.item} ${look === 'glass' ? itemClassName : ''} ${outlineClassName}`}
+          className={`bookstore-tab flex w-full shrink-0 cursor-pointer items-center text-left transition-colors enabled:hover:bg-glass-hover disabled:cursor-default data-[state=active]:choice-selected ${classNames.item} ${look === 'glass' ? itemClassName : ''} ${outlineClassName}`}
         >
-          <BookstoreIcon id={id} className={`shrink-0 ${classNames.icon}`} />
-          <span className="min-w-0 flex-1 truncate">{name}</span>
+          <BookstoreIcon id={entry.id} className={`shrink-0 ${classNames.icon}`} />
+          <span className="min-w-0 flex-1 truncate">{entry.name}</span>
           <span
-            className={`shrink-0 text-[14px] tabular-nums in-data-[state=active]:text-inherit ${classNames.count}`}
+            className={`flex shrink-0 items-center text-[14px] tabular-nums in-data-[state=active]:text-inherit ${classNames.count}`}
           >
-            <BookCount status={status} />
+            <BookCount status={entry.status} />
           </span>
         </Tabs.Trigger>
       ))}

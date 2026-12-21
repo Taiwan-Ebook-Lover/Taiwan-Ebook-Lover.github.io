@@ -44,12 +44,14 @@ const measureFirstBook = (page: Page) =>
         const { left, right, top, bottom } = element.getBoundingClientRect();
         return { left, right, top, bottom };
       };
-      const [cover, logo] = item.querySelectorAll('img');
+      // A cover that does not load leaves a placeholder of the same size in its place.
+      const cover = item.firstElementChild;
+      const logo = [...item.querySelectorAll('img')].at(-1);
       return {
         cover: box(cover),
         title: box(item.querySelector('h3')),
         author: box([...item.querySelectorAll('p')].find((p) => p.textContent?.includes('測試作者'))),
-        seller: box(logo.parentElement),
+        seller: box(logo?.parentElement),
         price: box([...item.querySelectorAll('span')].find((span) => /NT\$/.test(span.textContent ?? ''))),
       };
     });
@@ -65,7 +67,7 @@ for (const layout of ['tablet', 'phone'] as const) {
       api,
     }) => {
       const { id } = await openRecord(page, api, [readmoo.id, kobo.id, pubu.id], '?order=priceAsc');
-      await expect(bookstoreSwitcher(page)).toContainText(layout === 'phone' ? '全部書店 · 5 筆' : '全部書店');
+      await expect(bookstoreSwitcher(page)).toContainText(layout === 'phone' ? '全部結果 · 5 筆' : '全部結果');
       await page.evaluate(() => window.scrollTo(0, 200));
 
       await switchBookstore(page, kobo.displayName);
@@ -167,7 +169,8 @@ test.describe('手機的切換書店', () => {
       await expect(sheet).toBeVisible();
       // The rest of the page is hidden from screen readers while the sheet is open.
       await expect(page.getByRole('link', { name: '回首頁' })).toHaveCount(0);
-      await expect(sheet).toHaveAccessibleDescription('查看單一書店的搜尋結果');
+      // The search has three of the bookstores, as in `limited` of the prototype.
+      await expect(sheet).toHaveAccessibleDescription('已選 3 間書店');
       // The bookstore with the most books gets the focus first.
       await expect(tab(page, readmoo.displayName)).toBeFocused();
       // At the bottom of the window, above its safe area.
@@ -192,7 +195,7 @@ test.describe('手機的切換書店', () => {
     expect(api.receivedSearches).toEqual([]);
   });
 
-  test('查看全部結果回到全部書店', async ({ page, api }) => {
+  test('查看全部結果回到這次範圍內的全部結果', async ({ page, api }) => {
     await openRecord(page, api, [readmoo.id, kobo.id]);
     await switchBookstore(page, readmoo.displayName);
     await expect(bookTitles(page)).toHaveText(booksByStore[readmoo.id].map(({ title }) => title));
@@ -203,15 +206,15 @@ test.describe('手機的切換書店', () => {
     await switcher(page).getByRole('button', { name: '查看全部結果' }).click();
     await expect(switcher(page)).toBeHidden();
     await expect(bookTitles(page)).toHaveCount(4);
-    await expect(bookstoreSwitcher(page)).toContainText('全部書店 · 4 筆');
+    await expect(bookstoreSwitcher(page)).toContainText('全部結果 · 4 筆');
     expect(api.receivedSearches).toEqual([]);
   });
 
-  test('失敗的書店只顯示名稱，選了說明暫時無法搜尋', async ({ page, api }) => {
+  test('失敗的書店只顯示名稱，選了說明那家查詢失敗', async ({ page, api }) => {
     await openRecord(page, api, [readmoo.id, failing.id]);
     await switchBookstore(page, failing.displayName);
     await expect(bookstoreSwitcher(page)).toHaveText(`切換書店：${failing.displayName}`);
-    await expect(page.getByText(`${failing.displayName} 暫時無法搜尋，請稍後再試。`)).toBeVisible();
+    await expect(page.getByRole('heading', { name: `${failing.displayName} 查詢失敗` })).toBeVisible();
   });
 });
 
@@ -395,7 +398,7 @@ test('手機的玻璃和寬版用同一組值：搜尋欄如工具列，切換�
   await page.keyboard.press('Escape');
 
   await page.setViewportSize(layouts.phone.viewport);
-  await expect(bookstoreSwitcher(page)).toContainText('全部書店');
+  await expect(bookstoreSwitcher(page)).toContainText('全部結果');
   const phoneField = await glassOf(page.getByRole('search'));
   await bookstoreSwitcher(page).click();
   const phoneSheet = await glassOf(switcher(page));

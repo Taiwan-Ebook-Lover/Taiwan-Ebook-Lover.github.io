@@ -5,7 +5,12 @@ import { ChevronDownIcon, FilterIcon, MoreIcon, SearchIcon } from '@/components/
 import KeywordForm from '@/components/KeywordForm';
 import { useIsScrolledPast } from '@/lib/layout';
 import { backToTopFrom, PhoneBackToTop } from './BackToTop';
-import { type BookstoreEntry, hasRecord } from './bookstoreEntries';
+import {
+  type BookstoreEntry,
+  hasRecord,
+  headerCount,
+  type SearchOutcome,
+} from './bookstoreEntries';
 import type { useCurrentSearch } from './currentSearch';
 import LogoLink from './LogoLink';
 import PhoneSwitcher from './PhoneSwitcher';
@@ -25,6 +30,9 @@ interface PhoneLayoutProps {
   /** The bookstores of the search, once it has results. */
   entries: BookstoreEntry[] | undefined;
   current: BookstoreEntry | undefined;
+  outcome: SearchOutcome | undefined;
+  /** The notice of a partial failure, below the header. */
+  notice: ReactNode;
   /** The heading of the page, for screen readers. */
   heading: ReactNode;
   children: ReactNode;
@@ -52,9 +60,11 @@ const filterPlaceholder = (isApplied: boolean) => (
   </button>
 );
 
-/** `全部書店 · 56 筆`, or only the name when the bookstore has no number. */
-const describe = ({ name, status }: BookstoreEntry) =>
-  status.type === 'found' ? `${name} · ${status.count} 筆` : name;
+/** `全部書店 · 56 筆`, or only the name when the bookstore has no books. */
+const describe = (entry: BookstoreEntry) => {
+  const count = headerCount(entry);
+  return count === undefined ? entry.name : `${entry.name} · ${count} 筆`;
+};
 
 /**
  * The bar at the bottom: the search field and 篩選與排序. Once the page is scrolled, 回到頁首 shows
@@ -133,7 +143,15 @@ const PhoneBar = ({ search }: Pick<PhoneLayoutProps, 'search'>) => {
  * keyword, and the bookstore with its number of books, which opens 切換書店; ⋯ on its right; and
  * the bar at the bottom. The window scrolls, and the header and the bar stay.
  */
-const PhoneLayout = ({ search, entries, current, heading, children }: PhoneLayoutProps) => {
+const PhoneLayout = ({
+  search,
+  entries,
+  current,
+  outcome,
+  notice,
+  heading,
+  children,
+}: PhoneLayoutProps) => {
   const isScrolled = useIsScrolledPast(1);
   const isPainted = useIsResultsPainted();
 
@@ -156,12 +174,13 @@ const PhoneLayout = ({ search, entries, current, heading, children }: PhoneLayou
             aria-hidden="true"
             className="truncate text-[21px] leading-[1.4] font-[650] tracking-[0.02em] text-heading"
           >
-            {search.searchedKeyword}
+            {outcome === 'expired' ? '搜尋結果' : search.searchedKeyword}
           </p>
           {current && entries && (
             <h2 id={currentBookstoreHeadingId} className="mt-px flex">
               <PhoneSwitcher
                 entries={entries}
+                limitedTo={search.searchedBookstores?.length}
                 triggerClassName="flex min-w-0 cursor-pointer items-center gap-[4px] rounded-[6px] text-[13px] leading-[18px] font-medium tracking-[0.02em] text-sidebar-caption outline-offset-2 outline-focus focus-visible:outline-2"
               >
                 <span className="sr-only">切換書店：</span>
@@ -182,6 +201,7 @@ const PhoneLayout = ({ search, entries, current, heading, children }: PhoneLayou
       {/* The space at the bottom keeps the last book above the bar. */}
       <main className="overflow-x-clip px-[17px] pb-[calc(96px+env(safe-area-inset-bottom))]">
         {heading}
+        {notice && <div className="mt-[10px]">{notice}</div>}
         {children}
       </main>
       <PhoneBar search={search} />

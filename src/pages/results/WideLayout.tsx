@@ -5,7 +5,14 @@ import { track } from '@/lib/analytics';
 import { useIsScrolledPast } from '@/lib/layout';
 import { ToolbarBackToTop } from './BackToTop';
 import BookstoreList from './BookstoreList';
-import { type BookstoreEntry, hasRecord, toolbarName } from './bookstoreEntries';
+import {
+  type BookstoreEntry,
+  hasRecord,
+  headerCount,
+  headerName,
+  isListDimmed,
+  type SearchOutcome,
+} from './bookstoreEntries';
 import BookstoreSwitcher from './BookstoreSwitcher';
 import type { useCurrentSearch } from './currentSearch';
 import LogoLink from './LogoLink';
@@ -24,6 +31,9 @@ interface WideLayoutProps {
   /** The bookstores of the search, once it has results. */
   entries: BookstoreEntry[] | undefined;
   current: BookstoreEntry | undefined;
+  outcome: SearchOutcome | undefined;
+  /** The notice of a partial failure, above the names of the columns. */
+  notice: ReactNode;
   isCollapsed: boolean;
   onCollapsedChange: (isCollapsed: boolean) => void;
   /** The heading of the page, for screen readers. */
@@ -40,6 +50,8 @@ const WideLayout = ({
   search,
   entries,
   current,
+  outcome,
+  notice,
   isCollapsed,
   onCollapsedChange,
   heading,
@@ -48,7 +60,8 @@ const WideLayout = ({
   const isScrolled = useIsScrolledPast(1);
   const { keyword, setKeyword, bookstores, setBookstores, order, changeOrder } = search;
   const hasSidebar = !isCollapsed;
-  const hasTable = current?.status.type === 'found' && current.status.count > 0;
+  const count = current && headerCount(current);
+  const hasTable = count !== undefined;
 
   return (
     <div className={`shelf-backdrop results-shelf min-h-dvh text-text ${sizes}`}>
@@ -65,16 +78,18 @@ const WideLayout = ({
             書店
           </p>
           {entries && (
-            <BookstoreList
-              entries={entries}
-              // The mini spines are wider than a number: the rows of the prototype make room for
-              // them while the bookstores are searched (#198).
-              itemClassName={
-                entries.some(({ status }) => status.type === 'pending')
-                  ? 'h-[49px] gap-[5px]! px-[6px] xl:h-[46px] xl:gap-[7px]! xl:px-[12px]'
-                  : undefined
-              }
-            />
+            <div className={isListDimmed(outcome) ? 'results-dimmed' : ''}>
+              <BookstoreList
+                entries={entries}
+                // The mini spines are wider than a number: the rows of the prototype make room for
+                // them while the bookstores are searched (#198).
+                itemClassName={
+                  entries.some(({ status }) => status.type === 'pending')
+                    ? 'h-[49px] gap-[5px]! px-[6px] xl:h-[46px] xl:gap-[7px]! xl:px-[12px]'
+                    : undefined
+                }
+              />
+            </div>
           )}
         </div>
       )}
@@ -106,14 +121,14 @@ const WideLayout = ({
                       triggerClassName="min-w-0 cursor-pointer truncate rounded-[8px] outline-offset-2 outline-focus hover:opacity-80 focus-visible:outline-2"
                     >
                       <span className="sr-only">切換書店：</span>
-                      {toolbarName(current)}
+                      {headerName(current, outcome)}
                     </BookstoreSwitcher>
                   ) : (
-                    <span className="truncate">{toolbarName(current)}</span>
+                    <span className="truncate">{headerName(current, outcome)}</span>
                   )}
                 </h2>
-                {current.status.type === 'found' && (
-                  <p className="shrink-0 text-[15px] text-text-muted">{current.status.count} 筆</p>
+                {count !== undefined && (
+                  <p className="shrink-0 text-[15px] text-text-muted">{count} 筆</p>
                 )}
               </>
             )}
@@ -136,6 +151,7 @@ const WideLayout = ({
               />
             </div>
           </div>
+          {notice && <div className="mt-[12px] mb-[14px]">{notice}</div>}
           {hasTable && (
             <div
               aria-hidden="true"

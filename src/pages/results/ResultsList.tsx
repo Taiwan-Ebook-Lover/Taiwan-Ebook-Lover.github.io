@@ -2,6 +2,7 @@ import { hasPrice } from '@/api/searches';
 import { ExternalIcon } from '@/components/icons';
 import { bookstoreLogo } from '@/lib/bookstoreLogo';
 import { bylineParts, formatPrice } from './bookText';
+import Cover from './Cover';
 import type { TableRow } from './ResultsTable';
 
 /** About as many books as fit on the first screen of a phone. Their covers load at once. */
@@ -32,13 +33,12 @@ const ResultsList = ({ rows, onOpen }: ResultsListProps) => (
           className="relative flex h-[128px] items-center gap-[15px] border-b border-results-rule md:grid md:h-[134px] md:grid-cols-[76px_minmax(0,1fr)_146px] md:grid-rows-[78px_1fr] md:gap-x-[18px] md:gap-y-[9px]"
         >
           {/* The size is fixed, so that a cover that loads does not move the rows. */}
-          <img
+          <Cover
             src={book.thumbnail}
-            alt=""
             width={73}
             height={104}
             loading={index < firstScreenBooks ? 'eager' : 'lazy'}
-            className="results-cover h-[104px] w-[73px] shrink-0 rounded-[4px] object-contain md:row-span-2 md:h-[114px] md:w-[76px] md:rounded-[3px]"
+            className="h-[104px] w-[73px] shrink-0 rounded-[4px] object-contain md:row-span-2 md:h-[114px] md:w-[76px] md:rounded-[3px]"
           />
           {/* On a tablet the parts of the book are cells of the row. */}
           <div className="min-w-0 flex-1 md:contents">

@@ -98,6 +98,13 @@ const expectFailure = (page: Page, message: string) =>
     await expect(page.getByText(message)).toBeVisible({ timeout: 100 });
   }).toPass();
 
+/** Looks at one bookstore: in the sidebar of the wide layout, or in 切換書店 of the others. */
+const chooseBookstore = async (page: Page, name: string) => {
+  if (!(await page.getByRole('tab', { name }).isVisible())) await bookstoreSwitcher(page).click();
+  await page.getByRole('tab', { name }).click();
+  await expect(page.getByRole('dialog', { name: '切換書店' })).toBeHidden();
+};
+
 const openDialog = async (page: Page, button: string, dialog = button) => {
   await page.getByRole('button', { name: button }).click();
   await expect(page.getByRole('dialog', { name: dialog })).toBeVisible();
@@ -251,22 +258,47 @@ const definitions: StateDefinition[] = [
   },
   {
     page: '結果頁',
-    detail: '查無資料',
-    layouts: ['phone'],
+    detail: '查無結果',
+    layouts: ['desktop', 'tablet', 'phone'],
     open: async (page, api) => {
       await openBooks(page, api, []);
-      await expect(page.getByText('查無資料')).toBeVisible();
+      await expect(page.getByText('試著縮短關鍵字，或改用 ISBN 搜尋。')).toBeVisible();
     },
   },
   {
     page: '結果頁',
-    detail: '有書店失敗',
-    layouts: ['phone'],
+    detail: '單店無結果',
+    layouts: ['desktop', 'phone'],
+    open: async (page, api) => {
+      const { id, results } = api.addRecord('小王子', [readmoo.id, kobo.id]);
+      results[1].books = [];
+      await page.goto(`/searches/${id}`);
+      await expect(bookTitles(page).first()).toBeVisible();
+      await expectToolsReady(page);
+      await chooseBookstore(page, kobo.displayName);
+      await expect(page.getByText('其他書店共有 2 筆搜尋結果。')).toBeVisible();
+    },
+  },
+  {
+    page: '結果頁',
+    detail: '單店失敗',
+    layouts: ['desktop', 'tablet', 'phone'],
     open: async (page) => {
       await openResults(page);
-      await bookstoreSwitcher(page).click();
-      await page.getByRole('tab', { name: failing.displayName }).click();
-      await expect(page.getByText('暫時無法搜尋，請稍後再試。')).toBeVisible();
+      await chooseBookstore(page, failing.displayName);
+      await expect(page.getByText('無法取得這間書店的資料，請稍後重試。')).toBeVisible();
+    },
+  },
+  {
+    page: '結果頁',
+    detail: '全部書店失敗',
+    layouts: ['desktop', 'tablet', 'phone'],
+    open: async (page, api) => {
+      const { id, results } = api.addRecord('小王子', [readmoo.id, kobo.id]);
+      for (const result of results) Object.assign(result, { isOkay: false, books: [] });
+      await page.goto(`/searches/${id}`);
+      await expect(page.getByText('暫時無法取得搜尋結果，請稍後再試。')).toBeVisible();
+      await expectToolsReady(page);
     },
   },
   {
@@ -278,18 +310,18 @@ const definitions: StateDefinition[] = [
       await page.clock.install();
       await openHome(page);
       await searchFor(page, '小王子');
-      await expectFailure(page, 'oops！搜尋出了點問題，請稍後再試。');
+      await expectFailure(page, '暫時無法取得搜尋結果，請稍後再試。');
       await expectToolsReady(page);
     },
   },
   {
     page: '結果頁',
-    detail: '找不到紀錄',
-    layouts: ['phone'],
+    detail: '分享連結失效',
+    layouts: ['desktop', 'tablet', 'phone'],
     open: async (page) => {
       await page.clock.install();
       await page.goto('/searches/unknown');
-      await expectFailure(page, '找不到該紀錄，請重新搜尋。');
+      await expectFailure(page, '分享連結可能已失效，請重新搜尋。');
       await expectToolsReady(page);
     },
   },

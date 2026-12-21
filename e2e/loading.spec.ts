@@ -161,7 +161,7 @@ test('改詞重查與全部失敗後重試都顯示載入動畫，結束後動�
   await page.goto('/');
   api.isSearchDown = true;
   await searchFor(page, '小王子');
-  await expect(page.getByText('oops！搜尋出了點問題，請稍後再試。')).toBeVisible();
+  await expect(page.getByText('暫時無法取得搜尋結果，請稍後再試。')).toBeVisible();
   await expect(art(page)).toHaveCount(0);
 
   api.isSearchDown = false;

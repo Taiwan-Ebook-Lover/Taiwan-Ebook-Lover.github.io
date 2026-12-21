@@ -31,17 +31,19 @@ test('側欄只列這次搜尋的書店與實際筆數，總數不算失敗的�
   );
   // The most books first, then a bookstore without books, then the one that failed.
   await expect(page.getByRole('tab')).toHaveText([
-    '全部書店 2 筆',
+    '全部結果 2 筆',
     `${readmoo.displayName} 2 筆`,
     `${kobo.displayName} 0 筆`,
     failing.displayName,
   ]);
   await expect(tab(page, pubu.displayName)).toHaveCount(0);
-  await expect(toolbar(page)).toContainText('全部書店2 筆');
+  await expect(toolbar(page)).toContainText('全部結果2 筆');
 
   await tab(page, kobo.displayName).click();
-  await expect(toolbar(page)).toContainText(`${kobo.displayName}0 筆`);
-  await expect(page.getByText('查無資料')).toBeVisible();
+  // The toolbar gives no number for a bookstore without books, as in the prototype.
+  await expect(toolbar(page).getByRole('heading', { name: kobo.displayName })).toBeVisible();
+  await expect(toolbar(page)).not.toContainText('0 筆');
+  await expect(page.getByRole('heading', { name: `${kobo.displayName} 查無結果` })).toBeVisible();
 });
 
 test('切換書店只改正在看的結果：不再搜尋，排序與書店選取不變', async ({ page, api }) => {

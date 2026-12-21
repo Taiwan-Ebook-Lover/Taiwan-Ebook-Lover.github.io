@@ -98,7 +98,7 @@ test.describe('頁面瀏覽', () => {
     api.isSearchDown = true;
     await openHome(page);
     await searchFor(page, '小王子');
-    await expect(page.getByText('oops！搜尋出了點問題，請稍後再試。')).toBeVisible();
+    await expect(page.getByText('暫時無法取得搜尋結果，請稍後再試。')).toBeVisible();
 
     await expect.poll(() => pagePaths(page)).toEqual(['/', '/searches']);
     await expectEvents(page, 'search_error', [{ search_term: '小王子' }]);

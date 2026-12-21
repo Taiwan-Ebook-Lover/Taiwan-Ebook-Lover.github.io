@@ -162,7 +162,7 @@ test.describe('在結果頁再次搜尋', () => {
   });
 
   test('搜尋失敗後改排序不重新搜尋，按 Enter 才重試', async ({ page, api }) => {
-    const failed = page.getByText('oops！搜尋出了點問題，請稍後再試。');
+    const failed = page.getByText('暫時無法取得搜尋結果，請稍後再試。');
     api.isSearchDown = true;
     await page.goto('/searches?q=123');
     await expect(failed).toBeVisible();
@@ -186,7 +186,7 @@ test.describe('在結果頁再次搜尋', () => {
     await expect(bookTitles(page)).toHaveCount(2);
     api.isSearchDown = true;
     await searchFor(page, '哈利波特');
-    await expect(page.getByText('oops！搜尋出了點問題，請稍後再試。')).toBeVisible();
+    await expect(page.getByText('暫時無法取得搜尋結果，請稍後再試。')).toBeVisible();
 
     await expect(keywordInput(page)).toHaveValue('哈利波特');
     await expect(orderSelect(page)).toHaveText('價格由高至低');

@@ -163,7 +163,7 @@ const switchBookstoreInSidebar = async (page: Page) => {
   await expect(tab('全部')).toBeFocused();
   await page.keyboard.press('ArrowUp');
   await expect(tab(failing.displayName)).toBeFocused();
-  await expect(page.getByText('暫時無法搜尋，請稍後再試。')).toBeVisible();
+  await expect(page.getByText('無法取得這間書店的資料，請稍後重試。')).toBeVisible();
   await page.keyboard.press('Home');
   await expect(tab('全部')).toBeFocused();
   await page.keyboard.press('End');
