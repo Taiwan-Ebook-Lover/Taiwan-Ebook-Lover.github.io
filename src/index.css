@@ -649,7 +649,7 @@
  * src/components/GlassDialog.tsx and its contents.
  */
 @theme {
-  /* The notice above the options, 重設, and the padlock of a bookstore out of service. */
+  /* The notice above the options, 取消全選, and the padlock of a bookstore out of service. */
   --color-popup-note: #574334;
   /* What is typed in the search field of the home page, in both themes. */
   --color-field-value: #201b18;

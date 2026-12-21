@@ -25,7 +25,7 @@ interface FilterDialogProps {
 
 /**
  * 篩選書店: a draft of the selection, which only 套用篩選 commits. Closing the dialog in any other
- * way drops the draft. 全選 selects every bookstore that is in service, 重設 clears the draft.
+ * way drops the draft. 全選 selects every bookstore that is in service, 取消全選 clears the draft.
  */
 const FilterDialog = ({ value, onApply, trigger }: FilterDialogProps) => {
   const { data: bookstores = [] } = useBookstores();
@@ -76,7 +76,7 @@ const FilterDialog = ({ value, onApply, trigger }: FilterDialogProps) => {
             全選
           </button>
           <button type="button" onClick={() => changeDraft([])} className={popupTextActionClassName}>
-            重設
+            取消全選
           </button>
         </>
       }
