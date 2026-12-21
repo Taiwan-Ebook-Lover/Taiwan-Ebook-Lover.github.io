@@ -9,6 +9,7 @@ import {
   expectHomePage,
   expectResultsPage,
   expectToolsReady,
+  keywordInput,
   searchFor,
 } from './test';
 
@@ -210,6 +211,16 @@ const definitions: StateDefinition[] = [
       );
       await page.evaluate(() => window.scrollTo(0, 600));
       await expect(page.getByRole('button', { name: '回到頁首' })).toBeVisible();
+    },
+  },
+  {
+    page: '結果頁',
+    detail: '編輯關鍵字',
+    layouts: ['desktop', 'tablet', 'phone'],
+    open: async (page) => {
+      await openResults(page);
+      await keywordInput(page).click();
+      await expect(page.getByRole('button', { name: '取消' })).toBeVisible();
     },
   },
   {

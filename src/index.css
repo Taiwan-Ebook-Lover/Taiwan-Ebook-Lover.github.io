@@ -1003,9 +1003,9 @@
 
 /* The search field of the results page: the toolbar glass with the border of ADR 0014. */
 @utility glass-search-field {
-  border: 1px solid var(--color-search-border);
+  border: 1px solid var(--search-field-edge, var(--color-search-border));
   background: var(--fill-results-toolbar);
-  box-shadow: var(--toolbar-shadow);
+  box-shadow: var(--search-field-shadow, var(--toolbar-shadow));
   color: var(--color-text);
   -webkit-backdrop-filter: var(--toolbar-blur);
   backdrop-filter: var(--toolbar-blur);
@@ -1418,4 +1418,90 @@
  */
 :root:not([data-contrast='more']) .results-dimmed {
   opacity: 0.6;
+}
+
+/*
+ * The search field of the results page while its keyword is edited (#195): the selected keyword,
+ * 清除, the keys that the wide toolbar shows (⌘ K and ↵), and on a phone the band of the field above
+ * the keyboard. In the light look, and on a phone, the prototype keeps the border of the field;
+ * 提高對比 shows the focus there.
+ */
+@theme {
+  --color-search-selection: #abdcff;
+  --color-on-search-selection: #142c36;
+}
+
+@layer theme {
+  :root {
+    --search-editing-edge: var(--color-search-border);
+    --search-editing-shadow: var(--toolbar-shadow);
+    --fill-search-clear: #48362315;
+    --fill-search-key: #48362315;
+    --search-key-edge: #fff3;
+    --fill-phone-editing: #e4e0dbef;
+    --phone-editing-outline: none;
+    /* How much the results dim while the keyword is edited, as `.editing .lines` of the prototype. */
+    --editing-results-opacity: 0.55;
+
+    @variant dark {
+      --color-search-selection: #2587bc;
+      --color-on-search-selection: #fff;
+      --search-editing-edge: #83e9d5;
+      --search-editing-shadow: 0 0 0 3px #20bfab45, inset 0 1px 3px #fff3;
+      --fill-search-clear: #fff9;
+      --fill-search-key: #0003;
+      --fill-phone-editing: #1d1917aa;
+    }
+  }
+
+  :root[data-contrast='more'][data-theme='light'] {
+    --search-editing-edge: var(--color-focus);
+  }
+
+  /* The dimmed results would be below WCAG AA, and their links still work. */
+  :root[data-contrast='more'] {
+    --phone-editing-outline: 2px solid var(--color-focus);
+    --editing-results-opacity: 1;
+  }
+}
+
+/*
+ * With `glass-search-field`. Variables, not the properties themselves: the order of the two
+ * utilities in the built CSS is not the order of this file.
+ */
+@utility search-field-editing {
+  --search-field-edge: var(--search-editing-edge);
+  --search-field-shadow: var(--search-editing-shadow);
+}
+
+@utility editing-dimmed {
+  opacity: var(--editing-results-opacity);
+}
+
+@utility search-clear {
+  background: var(--fill-search-clear);
+  color: #33291f;
+}
+
+@utility search-key {
+  border: 1px solid var(--search-key-edge);
+  border-radius: 6px;
+  padding: 2px 6px;
+  background: var(--fill-search-key);
+  color: var(--color-text-muted);
+  font-family: system-ui, sans-serif;
+  font-size: 13px;
+}
+
+/*
+ * The field of a phone while it is edited and has the focus. The prototype shows nothing more;
+ * 提高對比 shows the focus outline, as on the field that is not edited.
+ */
+@utility phone-field-editing {
+  outline: var(--phone-editing-outline);
+  outline-offset: 2px;
+}
+
+@utility phone-editing-bar {
+  background: var(--fill-phone-editing);
 }

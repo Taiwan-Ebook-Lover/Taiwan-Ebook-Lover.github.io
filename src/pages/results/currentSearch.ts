@@ -56,7 +56,7 @@ export const useCurrentSearch = () => {
     if (!isSameSelection(bookstores, current.bookstores)) {
       track('filter_bookstores', filterParameters(bookstores));
     }
-    startSearch({ q: keyword, bookstores, order }, origin);
+    return startSearch({ q: keyword, bookstores, order }, origin);
   };
 
   return {
@@ -79,10 +79,8 @@ export const useCurrentSearch = () => {
       });
     },
     // The results of an unchanged search are already here. Without a record, the search is
-    // still running or has failed, and then this tries it again.
-    search: (origin: SearchOrigin) => {
-      if (!searchId || isEdited) start(origin);
-    },
+    // still running or has failed, and then this tries it again. Returns whether it started.
+    search: (origin: SearchOrigin) => (!searchId || isEdited) && start(origin),
     searchIfEdited: (origin: SearchOrigin) => {
       if (isEdited) start(origin);
     },

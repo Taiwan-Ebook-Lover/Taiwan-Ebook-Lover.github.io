@@ -1,8 +1,8 @@
-import { lazy, type ReactNode, Suspense, useRef, useState } from 'react';
+import { lazy, type ReactNode, Suspense, useRef } from 'react';
 import { flushSync } from 'react-dom';
 import { phoneCircleClassName } from '@/components/glass';
 import { ChevronDownIcon, FilterIcon, MoreIcon, SearchIcon } from '@/components/icons';
-import KeywordForm from '@/components/KeywordForm';
+import { useSearchShortcut } from '@/hooks/useSearchShortcut';
 import { useIsScrolledPast } from '@/lib/layout';
 import { backToTopFrom, PhoneBackToTop } from './BackToTop';
 import {
@@ -12,10 +12,17 @@ import {
   type SearchOutcome,
 } from './bookstoreEntries';
 import type { useCurrentSearch } from './currentSearch';
+import {
+  editField,
+  type KeywordEditing,
+  useKeyboardInset,
+  useKeywordEditing,
+} from './keywordEditing';
 import LogoLink from './LogoLink';
 import PhoneSwitcher from './PhoneSwitcher';
 import { limitResultsPaintWait, useIsResultsPainted } from './resultsPaint';
 import { allBookstores, currentBookstoreHeadingId, useResultsView } from './resultsView';
+import SearchField from './SearchField';
 
 // The menus of the transition load after the results are painted (#196, #197).
 const PhoneMoreMenu = lazy(() =>
@@ -66,15 +73,24 @@ const describe = (entry: BookstoreEntry) => {
   return count === undefined ? entry.name : `${entry.name} · ${count} 筆`;
 };
 
+/** The hint of the field at the bottom, which shows no keyword: the header has it. */
+const phoneFieldHint = '搜尋書名或 ISBN';
+
+interface PhoneBarProps extends Pick<PhoneLayoutProps, 'search'> {
+  editing: KeywordEditing;
+}
+
 /**
  * The bar at the bottom: the search field and 篩選與排序. Once the page is scrolled, 回到頁首 shows
- * on the left and the field becomes a button with a magnifier, which opens the field again.
+ * on the left and the field becomes a button with a magnifier. While the keyword is edited, the
+ * field is above the keyboard of the system, with 取消 in place of 篩選與排序.
  */
-const PhoneBar = ({ search }: Pick<PhoneLayoutProps, 'search'>) => {
+const PhoneBar = ({ search, editing }: PhoneBarProps) => {
   const isScrolled = useIsScrolledPast(backToTopFrom);
-  const [isEditing, setIsEditing] = useState(false);
+  const keyboardInset = useKeyboardInset();
   const inputRef = useRef<HTMLInputElement>(null);
   const { keyword, setKeyword, bookstores, setBookstores, order, changeOrder } = search;
+  const { isEditing } = editing;
   const hasField = !isScrolled || isEditing;
   const isPainted = useIsResultsPainted();
   const { view } = useResultsView();
@@ -82,30 +98,32 @@ const PhoneBar = ({ search }: Pick<PhoneLayoutProps, 'search'>) => {
   // bookstore is applied (#210): one bookstore, a filter, or an order other than 綜合排序.
   const isApplied = Boolean(order || search.searchedBookstores) || view !== allBookstores;
 
+  // The field shows up in the same press, so that a phone opens its keyboard for it.
   const openField = () => {
-    flushSync(() => setIsEditing(true));
-    inputRef.current?.focus();
+    flushSync(() => editing.begin());
+    editField(inputRef.current, editing);
   };
+  useSearchShortcut(() => (hasField ? editField(inputRef.current, editing) : openField()));
 
+  // Only the buttons take taps: the shade above them lets them through to the books.
   return (
-    // Only the buttons take taps: the shade above them lets them through to the books.
-    <div className="phone-bar pointer-events-none fixed inset-x-0 bottom-0 z-10 flex items-center gap-[10px] px-[17px] pt-[20px] pb-[calc(24px+env(safe-area-inset-bottom))] *:pointer-events-auto">
+    <div
+      style={isEditing ? { bottom: keyboardInset } : undefined}
+      className={`fixed inset-x-0 bottom-0 flex items-center *:pointer-events-auto ${
+        isEditing
+          ? 'phone-editing-bar z-30 px-[14px] pt-[10px] pb-[max(10px,env(safe-area-inset-bottom))]'
+          : 'phone-bar pointer-events-none z-10 gap-[10px] px-[17px] pt-[20px] pb-[calc(24px+env(safe-area-inset-bottom))]'
+      }`}
+    >
       {hasField ? (
-        <div
-          className="min-w-0 flex-1"
-          onFocus={() => setIsEditing(true)}
-          onBlur={({ currentTarget, relatedTarget }) => {
-            if (!currentTarget.contains(relatedTarget)) setIsEditing(false);
-          }}
-        >
-          <KeywordForm
-            look="phone"
-            inputRef={inputRef}
-            value={keyword}
-            onChange={setKeyword}
-            onSearch={() => search.search('results_bar')}
-          />
-        </div>
+        <SearchField
+          look="phone"
+          inputRef={inputRef}
+          value={isEditing ? keyword : ''}
+          placeholder={isEditing ? undefined : phoneFieldHint}
+          onChange={setKeyword}
+          editing={editing}
+        />
       ) : (
         <>
           <PhoneBackToTop className={`${phoneCircleClassName} mr-auto size-[52px]`} />
@@ -119,24 +137,37 @@ const PhoneBar = ({ search }: Pick<PhoneLayoutProps, 'search'>) => {
           </button>
         </>
       )}
-      {isPainted ? (
-        <Suspense fallback={filterPlaceholder(isApplied)}>
-          <PhoneFilterMenu
-            look="phone"
-            bookstores={bookstores}
-            onBookstoresChange={setBookstores}
-            onConfirmBookstores={() => search.search('results_bar')}
-            order={order}
-            onOrderChange={changeOrder}
-            isApplied={isApplied}
-          />
-        </Suspense>
-      ) : (
-        filterPlaceholder(isApplied)
-      )}
+      {!isEditing &&
+        (isPainted ? (
+          <Suspense fallback={filterPlaceholder(isApplied)}>
+            <PhoneFilterMenu
+              look="phone"
+              bookstores={bookstores}
+              onBookstoresChange={setBookstores}
+              onConfirmBookstores={() => search.search('results_bar')}
+              order={order}
+              onOrderChange={changeOrder}
+              isApplied={isApplied}
+            />
+          </Suspense>
+        ) : (
+          filterPlaceholder(isApplied)
+        ))}
     </div>
   );
 };
+
+/** Over the page while the keyword is edited: what the field is for. The page stays where it was. */
+const EditingGuide = () => (
+  <div className="fixed inset-0 z-20 text-heading">
+    <h2 className="px-[20px] pt-[23px] pb-[14px] text-[27px] leading-[1.3] font-[650]">搜尋</h2>
+    <div className="mx-auto mt-[123px] px-[20px] text-center text-[14px] text-sidebar-caption">
+      <SearchIcon className="mx-auto size-[42px] text-accent" />
+      <p className="mt-[14px] mb-[8px] text-[21px] font-semibold text-heading">搜尋電子書</p>
+      <p>輸入書名或 ISBN，按鍵盤的「搜尋」送出。</p>
+    </div>
+  </div>
+);
 
 /**
  * The results page below `md` (#193), the `mobile` of the prototype: a header with the logo, the
@@ -154,6 +185,9 @@ const PhoneLayout = ({
 }: PhoneLayoutProps) => {
   const isScrolled = useIsScrolledPast(1);
   const isPainted = useIsResultsPainted();
+  const editing = useKeywordEditing(search, { isPhone: true });
+  // While the keyword is edited, the guide takes the place of the page, which keeps its scrolling.
+  const pageClassName = editing.isEditing ? 'invisible' : '';
 
   return (
     <div
@@ -165,7 +199,7 @@ const PhoneLayout = ({
         className="results-scrim pointer-events-none fixed inset-0 -z-1"
       />
       <header
-        className={`sticky top-0 z-10 flex h-[78px] items-center gap-[12px] px-[17px] py-[8px] ${isScrolled ? 'phone-header-scrolled' : ''}`}
+        className={`sticky top-0 z-10 flex h-[78px] items-center gap-[12px] px-[17px] py-[8px] ${isScrolled ? 'phone-header-scrolled' : ''} ${pageClassName}`}
       >
         <LogoLink className="w-[44px]" />
         <div className="min-w-0 flex-1">
@@ -199,12 +233,15 @@ const PhoneLayout = ({
         )}
       </header>
       {/* The space at the bottom keeps the last book above the bar. */}
-      <main className="overflow-x-clip px-[17px] pb-[calc(96px+env(safe-area-inset-bottom))]">
+      <main
+        className={`overflow-x-clip px-[17px] pb-[calc(96px+env(safe-area-inset-bottom))] ${pageClassName}`}
+      >
         {heading}
         {notice && <div className="mt-[10px]">{notice}</div>}
         {children}
       </main>
-      <PhoneBar search={search} />
+      {editing.isEditing && <EditingGuide />}
+      <PhoneBar search={search} editing={editing} />
     </div>
   );
 };
