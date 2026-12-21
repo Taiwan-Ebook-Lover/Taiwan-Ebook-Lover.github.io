@@ -26,6 +26,7 @@ const clearButton = (page: Page) => page.getByRole('button', { name: '清除' })
 const magnifier = (page: Page) => page.getByRole('button', { name: '搜尋', exact: true });
 const filterTool = (page: Page) =>
   page.getByRole('button', { name: /^(篩選書店|篩選與排序)$/ }).first();
+const loadingMessage = (page: Page) => page.getByText('正在查詢各書店的電子書與價格。');
 const scrollTop = (page: Page) => page.evaluate(() => window.scrollY);
 
 /** A search of two bookstores, with enough books in 樂天 kobo to scroll. Sends no search. */
@@ -234,7 +235,7 @@ for (const [size, { label, viewport }] of Object.entries(sizes) as Array<
         await startEditing(page);
         await page.keyboard.type(keyword);
         await page.keyboard.press('Enter');
-        await expect(page.getByText('搜尋中')).toBeVisible();
+        await expect(loadingMessage(page)).toBeVisible();
       }
       await expect.poll(() => answers.map(({ keyword }) => keyword)).toEqual(['哈利波特', '魔戒']);
       answers[1].answer();
@@ -247,7 +248,45 @@ for (const [size, { label, viewport }] of Object.entries(sizes) as Array<
       await expectSentKeyword(page, size, '魔戒');
       await expect(page).toHaveURL(/\/searches\/e2eRecord2$/);
       await expect(bookTitles(page)).toHaveCount(4);
-      await expect(page.getByText('搜尋中')).toBeHidden();
+      await expect(loadingMessage(page)).toBeHidden();
+    });
+
+    test('查詢中也能編輯：取消不查詢、仍在等原本的搜尋；送出新詞只採用新詞', async ({ page }) => {
+      const answers: Array<() => void> = [];
+      await page.route('**/v1/searches?*', async (route) => {
+        await new Promise<void>((resolve) => answers.push(resolve));
+        await route.fallback();
+      });
+      await page.goto('/searches?q=小王子');
+      await expect(loadingMessage(page)).toBeVisible();
+      await expect.poll(() => answers.length).toBe(1);
+      if (size === 'phone') {
+        await expect(keywordInput(page)).toHaveAttribute('placeholder', '搜尋書名或 ISBN');
+        await expect(keywordInput(page)).toHaveValue('');
+      }
+
+      await startEditing(page);
+      await expect(keywordInput(page)).toHaveValue('小王子');
+      await expectSelected(page, '小王子');
+      await page.keyboard.type('哈利');
+      await cancelButton(page).click();
+      await expect(cancelButton(page)).toBeHidden();
+      await expect(loadingMessage(page)).toBeVisible();
+      await nextFrames(page);
+      expect(answers).toHaveLength(1);
+      if (size !== 'phone') await expect(keywordInput(page)).toHaveValue('小王子');
+
+      await startEditing(page);
+      await page.keyboard.type('哈利波特');
+      await page.keyboard.press('Enter');
+      await expect.poll(() => answers.length).toBe(2);
+      answers[1]();
+      await expectSentKeyword(page, size, '哈利波特');
+      answers[0]();
+      await expect(bookTitles(page).first()).toBeVisible();
+      await nextFrames(page);
+      await expectSentKeyword(page, size, '哈利波特');
+      await expect(loadingMessage(page)).toBeHidden();
     });
 
     test('⌘ K（Windows 是 Ctrl K）聚焦搜尋欄並選取原詞', async ({ page, api }) => {
