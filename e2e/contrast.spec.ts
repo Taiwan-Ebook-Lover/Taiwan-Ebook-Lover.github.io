@@ -4,6 +4,7 @@ import {
   applyHomeFilter,
   expect,
   expectHomePage,
+  expectResultsPage,
   keywordInput,
   searchFor,
   test,
@@ -229,3 +230,90 @@ test('切換提高對比不搜尋，不清掉輸入中的字，也不改書店�
   await expect.poll(() => api.receivedSearches).toHaveLength(1);
   expect(api.receivedSearches[0].bookstoreIds).toEqual([kobo.id, pubu.id]);
 });
+
+/**
+ * How well the track of the switch shows while it is off: the contrast between the same pixels
+ * with and without the track, its knob hidden in both. Returns the contrast that 2% of the pixels
+ * reach, which is about the edge of the track.
+ */
+const offTrackContrast = async (page: Page) => {
+  const track = contrastSwitch(page);
+  const box = await track.boundingBox();
+  if (!box) throw new Error('The switch is not on the page.');
+  const clip = { x: box.x - 4, y: box.y - 4, width: box.width + 8, height: box.height + 8 };
+  const style = (value: string) =>
+    track.evaluate((element, css) => {
+      if (!(element instanceof HTMLElement)) return;
+      element.style.cssText = css;
+      element.querySelector('span')?.style.setProperty('visibility', 'hidden');
+    }, value);
+
+  await page.mouse.move(0, 0);
+  await style('');
+  const withTrack = (await page.screenshot({ clip })).toString('base64');
+  await style('background: none; box-shadow: none;');
+  const withoutTrack = (await page.screenshot({ clip })).toString('base64');
+  await style('');
+  await track.evaluate((element) => element.querySelector('span')?.style.removeProperty('visibility'));
+
+  return page.evaluate(async (screenshots) => {
+    const [first, second] = await Promise.all(
+      screenshots.map(async (png) => {
+        const image = new Image();
+        image.src = `data:image/png;base64,${png}`;
+        await image.decode();
+        const canvas = document.createElement('canvas');
+        canvas.width = image.width;
+        canvas.height = image.height;
+        const context = canvas.getContext('2d');
+        if (!context) throw new Error('The browser has no canvas.');
+        context.drawImage(image, 0, 0);
+        return context.getImageData(0, 0, image.width, image.height).data;
+      }),
+    );
+    const channel = (value: number) =>
+      value / 255 <= 0.04045 ? value / 255 / 12.92 : ((value / 255 + 0.055) / 1.055) ** 2.4;
+    const luminance = (data: Uint8ClampedArray, index: number) =>
+      0.2126 * channel(data[index]) + 0.7152 * channel(data[index + 1]) + 0.0722 * channel(data[index + 2]);
+    const contrasts: number[] = [];
+    for (let index = 0; index < first.length; index += 4) {
+      const [a, b] = [luminance(first, index), luminance(second, index)];
+      contrasts.push((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05));
+    }
+    contrasts.sort((a, b) => b - a);
+    return contrasts[Math.floor(contrasts.length * 0.02)];
+  }, [withTrack, withoutTrack]);
+};
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test.describe(`提高對比的開關（${colorScheme === 'light' ? '淺色' : '深色'}）`, () => {
+    test.use({ colorScheme, contextOptions: { reducedMotion: 'no-preference' } });
+
+    test('關閉時看得到軌道的邊，首頁與手機結果頁都是；打開時和選中的外觀同色', async ({
+      page,
+    }) => {
+      await page.goto('/');
+      await expectHomePage(page);
+      await appearanceButton(page).click();
+      await expect(contrastSwitch(page)).not.toBeChecked();
+      expect(await offTrackContrast(page)).toBeGreaterThanOrEqual(3);
+
+      await contrastSwitch(page).click();
+      await expect(contrastSwitch(page)).toBeChecked();
+      // The knob moves to the right end, and the track turns the green of the chosen option.
+      const chosen = page.getByRole('radio', { checked: true });
+      const background = (element: ReturnType<Page['getByRole']>) =>
+        element.evaluate((node) => getComputedStyle(node).backgroundImage);
+      await expect.poll(() => background(contrastSwitch(page))).toBe(await background(chosen));
+      await contrastSwitch(page).click();
+      await page.keyboard.press('Escape');
+
+      await page.setViewportSize({ width: 390, height: 844 });
+      await searchFor(page, '小王子');
+      await expectResultsPage(page);
+      await page.getByRole('button', { name: '更多操作' }).click();
+      await expect(contrastSwitch(page)).not.toBeChecked();
+      expect(await offTrackContrast(page)).toBeGreaterThanOrEqual(3);
+    });
+  });
+}

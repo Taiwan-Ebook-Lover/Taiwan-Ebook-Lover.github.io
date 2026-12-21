@@ -527,6 +527,9 @@
     --solid-menu: #fff8ec;
     /* The line above 提高對比, the one of the prototype's panel of more actions. */
     --menu-divider: #613a182b;
+    /* The track of 提高對比 while it is off (#210): darker than the track of the options, with an edge. */
+    --switch-track: #4f35201f;
+    --switch-track-edge: #58351b8c;
 
     @variant dark {
       --menu-edge: #ffffff70;
@@ -538,6 +541,8 @@
       --appearance-set-shadow: none;
       --solid-menu: #2b2118;
       --menu-divider: #fff3;
+      --switch-track: #0000004d;
+      --switch-track-edge: #ffffff66;
     }
   }
 
@@ -613,13 +618,13 @@
 }
 
 /*
- * The switch of 提高對比, made of the parts of the options: off, the track of the options with a
- * knob in the color of the text; on, the green of the chosen option with a white knob. The knob
- * tells the state and has 3:1 to what is around it in both looks (WCAG 1.4.11).
+ * The switch of 提高對比: off, a darker track with an edge and a knob in the color of the text; on,
+ * the green of the chosen option with a white knob. The knob tells the state and has 3:1 to what is
+ * around it in both looks (WCAG 1.4.11); the edge shows the size of the switch while it is off.
  */
 @utility contrast-switch {
-  background: var(--fill-appearance-set);
-  box-shadow: var(--appearance-set-shadow);
+  background: var(--switch-track);
+  box-shadow: inset 0 0 0 1px var(--switch-track-edge);
 
   &[data-state='checked'] {
     background: var(--fill-appearance-chosen);
