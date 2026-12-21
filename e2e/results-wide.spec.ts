@@ -291,3 +291,42 @@ test('書架照片只下載一張，結果列不用霧面玻璃', async ({ page,
   );
   expect(blurred).toBe(0);
 });
+
+test.describe('記住側欄收合（#210）', () => {
+  test.use({ contextOptions: { reducedMotion: 'no-preference' } });
+
+  const expectCollapsed = async (page: Page, isCollapsed: boolean) => {
+    await expect(sidebarButton(page)).toHaveAttribute('aria-expanded', String(!isCollapsed));
+    await expect(page.getByRole('tablist')).toBeVisible({ visible: !isCollapsed });
+  };
+
+  test('收合後重新整理、再次搜尋、回首頁再回來都維持收合，展開亦然', async ({ page, api }) => {
+    await openRecord(page, api, [readmoo.id, kobo.id]);
+    await expectCollapsed(page, false);
+    await sidebarButton(page).click();
+    await expectCollapsed(page, true);
+
+    await page.reload();
+    await expect(bookTitles(page).first()).toBeVisible();
+    await expectCollapsed(page, true);
+
+    await keywordInput(page).fill('哈利波特');
+    await keywordInput(page).press('Enter');
+    await expect.poll(() => api.receivedSearches.map(({ keyword }) => keyword)).toEqual(['哈利波特']);
+    await expect(bookTitles(page).first()).toBeVisible();
+    await expectCollapsed(page, true);
+
+    await toolbar(page).getByRole('link', { name: '回首頁' }).click();
+    await expectHomePage(page);
+    await keywordInput(page).fill('小王子');
+    await keywordInput(page).press('Enter');
+    await expect(bookTitles(page).first()).toBeVisible();
+    await expectCollapsed(page, true);
+
+    await sidebarButton(page).click();
+    await expectCollapsed(page, false);
+    await page.reload();
+    await expect(bookTitles(page).first()).toBeVisible();
+    await expectCollapsed(page, false);
+  });
+});

@@ -6,6 +6,7 @@ import { searchRecordQuery } from '@/api/searches';
 import { track } from '@/lib/analytics';
 import { useResultsLayout } from '@/lib/layout';
 import { scrollToTop } from '@/lib/scroll';
+import { setSidebarCollapsed, useIsSidebarCollapsed } from '@/lib/sidebar';
 import { resultsHeadingId } from './BackToTop';
 import { toBookstoreEntries } from './bookstoreEntries';
 import { useCurrentSearch } from './currentSearch';
@@ -27,7 +28,7 @@ const ResultsLayout = () => {
   // The route loader fetches the record. This only reads it from the cache.
   const { data: record } = useQuery({ ...searchRecordQuery(searchId ?? ''), enabled: false });
   const layout = useResultsLayout();
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  const isCollapsed = useIsSidebarCollapsed();
 
   // A new search starts with all of its bookstores.
   const [chosen, setChosen] = useState({ searchId, view: allBookstores });
@@ -78,7 +79,7 @@ const ResultsLayout = () => {
             <WideLayout
               {...layoutProps}
               isCollapsed={isCollapsed}
-              onCollapsedChange={setIsCollapsed}
+              onCollapsedChange={setSidebarCollapsed}
             />
           </Suspense>
         )}
