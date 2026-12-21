@@ -289,6 +289,33 @@ for (const [size, { label, viewport }] of Object.entries(sizes) as Array<
       await expect(loadingMessage(page)).toBeHidden();
     });
 
+    test('查無結果的「修改搜尋條件」進入編輯並選取原詞，取消後回到查無結果', async ({
+      page,
+      api,
+    }) => {
+      const { id, results } = api.addRecord('小王子', [readmoo.id, kobo.id]);
+      for (const result of results) result.books = [];
+      await page.goto(`/searches/${id}`);
+      const message = page.getByRole('heading', { name: '查無搜尋結果' });
+      await expect(message).toBeVisible();
+
+      await page.getByRole('button', { name: '修改搜尋條件' }).click();
+      await expect(cancelButton(page)).toBeVisible();
+      await expect(keywordInput(page)).toBeFocused();
+      await expect(keywordInput(page)).toHaveValue('小王子');
+      await expectSelected(page, '小王子');
+      await expect(filterTool(page)).toBeHidden();
+      if (size === 'phone') await expect(message).toBeHidden();
+      await page.keyboard.type('哈利');
+
+      await cancelButton(page).click();
+      await expect(cancelButton(page)).toBeHidden();
+      await expect(message).toBeVisible();
+      await expect(page.getByRole('button', { name: '修改搜尋條件' })).toBeVisible();
+      await expectSentKeyword(page, size, '小王子');
+      expect(api.receivedSearches).toEqual([]);
+    });
+
     test('⌘ K（Windows 是 Ctrl K）聚焦搜尋欄並選取原詞', async ({ page, api }) => {
       await openRecord(page, api);
       await page.evaluate(() => {
@@ -380,6 +407,17 @@ test.describe('手機的搜尋欄', () => {
     await expect(keywordInput(page)).toHaveValue('');
     await expect(keywordInput(page)).toHaveAttribute('placeholder', '搜尋書名或 ISBN');
     await expect(page.getByRole('banner')).toContainText('小王子');
+  });
+
+  test('分享連結失效時，底部欄也顯示「搜尋書名或 ISBN」', async ({ page }) => {
+    await page.clock.install();
+    await page.goto('/searches/unknown');
+    await expect(async () => {
+      await page.clock.fastForward(5000);
+      await expect(page.getByText('找不到這筆搜尋紀錄')).toBeVisible({ timeout: 100 });
+    }).toPass();
+    await expect(keywordInput(page)).toHaveAttribute('placeholder', '搜尋書名或 ISBN');
+    await expect(keywordInput(page)).toHaveValue('');
   });
 
   test('編輯時搜尋欄在系統鍵盤上方', async ({ page, api }) => {

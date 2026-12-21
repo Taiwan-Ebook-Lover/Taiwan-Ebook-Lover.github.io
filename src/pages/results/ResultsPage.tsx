@@ -3,6 +3,7 @@ import { useParams } from '@tanstack/react-router';
 import { Tabs } from 'radix-ui';
 import { lazy, Suspense } from 'react';
 import { type Book, hasPrice, type SearchRecord, searchRecordQuery } from '@/api/searches';
+import { requestKeywordEdit } from '@/hooks/useSearchShortcut';
 import { outbound, track } from '@/lib/analytics';
 import { useIsWideLayout } from '@/lib/layout';
 import type { Order } from '@/lib/searchParams';
@@ -23,13 +24,6 @@ const compareByPrice = (order: Order) => (a: Book, b: Book) => {
   return order === 'priceAsc' ? a.price - b.price : b.price - a.price;
 };
 
-/** 修改搜尋條件 of `empty`: the search field gets the focus, with the keyword selected. */
-const editSearch = () => {
-  const field = document.querySelector<HTMLInputElement>('[role=search] input');
-  field?.focus();
-  field?.select();
-};
-
 /**
  * Takes the place of the books when the view has none (docs/redesign-spec.md 4.1). A bookstore is
  * a view of the results, so the whole search can have books while the chosen bookstore has none.
@@ -37,7 +31,7 @@ const editSearch = () => {
 const NoBooks = ({ results }: Pick<SearchRecord, 'results'>) => {
   const { view } = useResultsView();
   if (view === allBookstores) {
-    return toOutcome(results) === 'error' ? <SearchFailed /> : <NoResults onEdit={editSearch} />;
+    return toOutcome(results) === 'error' ? <SearchFailed /> : <NoResults onEdit={requestKeywordEdit} />;
   }
   const result = results.find(({ bookstore }) => bookstore.id === view);
   if (!result) return null;
