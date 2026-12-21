@@ -341,6 +341,38 @@ for (const [size, { label, viewport }] of Object.entries(sizes) as Array<
   });
 }
 
+test.describe('深色編輯中的搜尋欄', () => {
+  test.use({ colorScheme: 'dark' });
+
+  // The prototype: `.editing .field{border-color:#83e9d5;box-shadow:0 0 0 3px #20bfab45,…}` on the
+  // wide and tablet toolbars; the field of a phone keeps its border.
+  for (const size of ['desktop', 'landscape', 'tablet', 'phone'] as const) {
+    test(`${sizes[size].label}${size === 'phone' ? '沒有' : '有'}青綠色的框`, async ({
+      page,
+      api,
+    }) => {
+      await page.setViewportSize(sizes[size].viewport);
+      await openRecord(page, api);
+      const look = () =>
+        page.getByRole('search').evaluate((form) => {
+          const style = getComputedStyle(form);
+          return { border: style.borderTopColor, shadow: style.boxShadow };
+        });
+      const idle = await look();
+      expect(idle.border).not.toBe('rgb(131, 233, 213)');
+
+      await startEditing(page);
+      const edited = await look();
+      if (size === 'phone') {
+        expect(edited.border).toBe(idle.border);
+      } else {
+        expect(edited.border).toBe('rgb(131, 233, 213)');
+        expect(edited.shadow).toContain('rgba(32, 191, 171, 0.27) 0px 0px 0px 3px');
+      }
+    });
+  }
+});
+
 test.describe('桌面的按鍵提示', () => {
   test.use({ viewport: sizes.desktop.viewport });
 
