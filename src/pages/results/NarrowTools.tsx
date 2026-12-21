@@ -78,7 +78,7 @@ interface FilterMenuProps {
   onConfirmBookstores: () => void;
   order: Order | undefined;
   onOrderChange: (value: Order | undefined) => void;
-  /** Whether the search has a filter or an order, which the button shows. */
+  /** Whether the button shows that the visitor does not look at everything in the default order. */
   isApplied: boolean;
 }
 

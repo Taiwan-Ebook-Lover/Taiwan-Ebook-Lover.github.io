@@ -29,7 +29,7 @@ const ResultsList = ({ rows, onOpen }: ResultsListProps) => (
         <li
           // Some bookstores give several books the same broken link.
           key={`${index} ${book.link}`}
-          className="relative flex h-[128px] items-center gap-[15px] border-b border-phone-rule md:grid md:h-[134px] md:grid-cols-[76px_minmax(0,1fr)_146px] md:grid-rows-[78px_1fr] md:gap-x-[18px] md:gap-y-[9px] md:border-results-rule"
+          className="relative flex h-[128px] items-center gap-[15px] border-b border-results-rule md:grid md:h-[134px] md:grid-cols-[76px_minmax(0,1fr)_146px] md:grid-rows-[78px_1fr] md:gap-x-[18px] md:gap-y-[9px]"
         >
           {/* The size is fixed, so that a cover that loads does not move the rows. */}
           <img
@@ -73,7 +73,7 @@ const ResultsList = ({ rows, onOpen }: ResultsListProps) => (
               )}
             </div>
             <div className="mt-[9px] flex items-center gap-[6px] md:contents">
-              <span className="flex min-w-0 items-center gap-[6px] text-[13px] text-phone-seller md:col-start-2 md:row-start-2 md:gap-[8px] md:self-start md:text-[15px] md:text-results-seller">
+              <span className="flex min-w-0 items-center gap-[6px] text-[13px] text-results-seller md:col-start-2 md:row-start-2 md:gap-[8px] md:self-start md:text-[15px]">
                 <img
                   src={bookstoreLogo(bookstore.id)}
                   alt=""

@@ -2,13 +2,18 @@ import type { Page } from '@playwright/test';
 import { booksByStore, failing, kobo, type MockApi, pubu, readmoo } from './support/mockApi';
 import { layouts } from './support/pageStates';
 import {
+  applyHomeFilter,
   bookstoreSwitcher,
   bookTitles,
+  changeOrder,
   clickOutsideDialog,
   expect,
   expectBookstoreTabs,
   expectHomePage,
+  expectResultsPage,
+  expectToolsReady,
   keywordInput,
+  searchFor,
   switchBookstore,
   test,
 } from './support/test';
@@ -268,6 +273,8 @@ test.describe('手機的底部工具列', () => {
 
   test('最後一本書捲得到工具列上方', async ({ page, api }) => {
     await openRecord(page, api, [readmoo.id, kobo.id]);
+    // The button takes the place of its placeholder once the menus load.
+    await expectToolsReady(page);
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     const last = await bookTitles(page).last().boundingBox();
     const bar = await page.getByRole('button', { name: '篩選與排序' }).boundingBox();
@@ -300,4 +307,99 @@ test('手機的書架照片等結果畫出來後才下載', async ({ page, api }
   await expect.poll(() => requests.filter((url) => url !== 'cover')).toHaveLength(1);
   // The covers come with the results, before the photo.
   expect(requests.indexOf('cover')).toBeLessThan(requests.findIndex((url) => url !== 'cover'));
+});
+
+test.describe('手機的篩選鈕：不是看全部就是綠色（#210）', () => {
+  test.use({
+    viewport: layouts.phone.viewport,
+    colorScheme: 'light',
+    contextOptions: { reducedMotion: 'no-preference' },
+  });
+
+  const filterButton = (page: Page) => page.getByRole('button', { name: '篩選與排序' });
+
+  /** The green of the prototype: #006757 in the light look. */
+  const isGreen = (page: Page) =>
+    filterButton(page).evaluate((button) =>
+      getComputedStyle(button).backgroundImage.includes('rgb(0, 103, 87)'),
+    );
+
+  test('看單一書店是綠色，回到全部書店就不是', async ({ page, api }) => {
+    await openRecord(page, api, []);
+    await expectToolsReady(page);
+    await expect.poll(() => isGreen(page)).toBe(false);
+
+    await switchBookstore(page, pubu.displayName);
+    await expect.poll(() => isGreen(page)).toBe(true);
+
+    await bookstoreSwitcher(page).click();
+    await switcher(page).getByRole('button', { name: '查看全部結果' }).click();
+    await expect(switcher(page)).toBeHidden();
+    await expect.poll(() => isGreen(page)).toBe(false);
+  });
+
+  test('排序不是綜合排序就是綠色，改回綜合排序就不是', async ({ page, api }) => {
+    await openRecord(page, api, []);
+    await expectToolsReady(page);
+
+    await filterButton(page).click();
+    await changeOrder(page, '綜合排序', '價格由低至高');
+    await page.keyboard.press('Escape');
+    await expect.poll(() => isGreen(page)).toBe(true);
+
+    await filterButton(page).click();
+    await changeOrder(page, '價格由低至高', '綜合排序');
+    await page.keyboard.press('Escape');
+    await expect.poll(() => isGreen(page)).toBe(false);
+  });
+
+  test('首頁只選一家書店搜尋，到了結果頁仍是綠色；全選搜尋則不是', async ({ page }) => {
+    await page.goto('/');
+    await applyHomeFilter(page, [pubu.displayName]);
+    await searchFor(page, '小王子');
+    await expectResultsPage(page);
+    await expect.poll(() => isGreen(page)).toBe(true);
+
+    await page.getByRole('link', { name: '回首頁' }).click();
+    await expectHomePage(page);
+    await applyHomeFilter(page, 'all');
+    await searchFor(page, '小王子');
+    await expectResultsPage(page);
+    await expect.poll(() => isGreen(page)).toBe(false);
+  });
+});
+
+test('手機的玻璃和寬版用同一組值：搜尋欄如工具列，切換書店如浮層（#210）', async ({
+  page,
+  api,
+}) => {
+  const glassOf = (element: ReturnType<Page['getByRole']>) =>
+    element.evaluate((node) => {
+      const style = getComputedStyle(node);
+      return {
+        border: style.borderColor,
+        borderTop: style.borderTopColor,
+        shadow: style.boxShadow,
+        blur: style.backdropFilter,
+        fill: style.backgroundImage,
+      };
+    });
+
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openRecord(page, api, [readmoo.id, kobo.id]);
+  const wideField = await glassOf(page.getByRole('search'));
+  await page.getByRole('button', { name: '書店側欄' }).click();
+  await bookstoreSwitcher(page).click();
+  const widePopover = await glassOf(switcher(page));
+  await page.keyboard.press('Escape');
+
+  await page.setViewportSize(layouts.phone.viewport);
+  await expect(bookstoreSwitcher(page)).toContainText('全部書店');
+  const phoneField = await glassOf(page.getByRole('search'));
+  await bookstoreSwitcher(page).click();
+  const phoneSheet = await glassOf(switcher(page));
+
+  expect(phoneField).toEqual(wideField);
+  expect(phoneSheet).toEqual(widePopover);
 });

@@ -10,7 +10,7 @@ import type { useCurrentSearch } from './currentSearch';
 import LogoLink from './LogoLink';
 import PhoneSwitcher from './PhoneSwitcher';
 import { limitResultsPaintWait, useIsResultsPainted } from './resultsPaint';
-import { currentBookstoreHeadingId } from './resultsView';
+import { allBookstores, currentBookstoreHeadingId, useResultsView } from './resultsView';
 
 // The menus of the transition load after the results are painted (#196, #197).
 const PhoneMoreMenu = lazy(() =>
@@ -41,12 +41,12 @@ const morePlaceholder = (
     <MoreIcon className="size-[1.22em]" />
   </button>
 );
-const filterPlaceholder = (
+const filterPlaceholder = (isApplied: boolean) => (
   <button
     type="button"
     disabled
     aria-label="篩選與排序"
-    className={`${phoneCircleClassName} size-[52px]`}
+    className={`${phoneCircleClassName} size-[52px] ${isApplied ? 'phone-chosen' : ''}`}
   >
     <FilterIcon className="size-[1.22em]" />
   </button>
@@ -67,6 +67,10 @@ const PhoneBar = ({ search }: Pick<PhoneLayoutProps, 'search'>) => {
   const { keyword, setKeyword, bookstores, setBookstores, order, changeOrder } = search;
   const hasField = !isScrolled || isEditing;
   const isPainted = useIsResultsPainted();
+  const { view } = useResultsView();
+  // Green whenever the visitor does not look at everything, as on the home page once a single
+  // bookstore is applied (#210): one bookstore, a filter, or an order other than 綜合排序.
+  const isApplied = Boolean(order || search.searchedBookstores) || view !== allBookstores;
 
   const openField = () => {
     flushSync(() => setIsEditing(true));
@@ -106,19 +110,19 @@ const PhoneBar = ({ search }: Pick<PhoneLayoutProps, 'search'>) => {
         </>
       )}
       {isPainted ? (
-        <Suspense fallback={filterPlaceholder}>
+        <Suspense fallback={filterPlaceholder(isApplied)}>
           <PhoneFilterMenu
-          look="phone"
-          bookstores={bookstores}
-          onBookstoresChange={setBookstores}
-          onConfirmBookstores={() => search.search('results_bar')}
-          order={order}
-          onOrderChange={changeOrder}
-          isApplied={Boolean(order || search.searchedBookstores)}
+            look="phone"
+            bookstores={bookstores}
+            onBookstoresChange={setBookstores}
+            onConfirmBookstores={() => search.search('results_bar')}
+            order={order}
+            onOrderChange={changeOrder}
+            isApplied={isApplied}
           />
         </Suspense>
       ) : (
-        filterPlaceholder
+        filterPlaceholder(isApplied)
       )}
     </div>
   );
@@ -158,7 +162,7 @@ const PhoneLayout = ({ search, entries, current, heading, children }: PhoneLayou
             <h2 id={currentBookstoreHeadingId} className="mt-px flex">
               <PhoneSwitcher
                 entries={entries}
-                triggerClassName="flex min-w-0 cursor-pointer items-center gap-[4px] rounded-[6px] text-[13px] leading-[18px] font-medium tracking-[0.02em] text-phone-subtitle outline-offset-2 outline-focus focus-visible:outline-2"
+                triggerClassName="flex min-w-0 cursor-pointer items-center gap-[4px] rounded-[6px] text-[13px] leading-[18px] font-medium tracking-[0.02em] text-sidebar-caption outline-offset-2 outline-focus focus-visible:outline-2"
               >
                 <span className="sr-only">切換書店：</span>
                 <span className="truncate">{describe(current)}</span>

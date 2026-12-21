@@ -137,11 +137,11 @@ test.describe('搜尋', () => {
     await applyHomeFilter(page, 'all');
     await applyHomeOrder(page, '綜合排序');
     await homeFilterButton(page).click();
-    await page.getByRole('button', { name: '重設' }).click();
+    await page.getByRole('button', { name: '取消全選' }).click();
     await page.keyboard.press('Escape');
     await homeOrderButton(page).click();
     await page.getByRole('radio', { name: '價格由低至高' }).check();
-    await page.getByRole('button', { name: '取消' }).click();
+    await page.getByRole('button', { name: '取消', exact: true }).click();
     await searchFor(page, '小王子');
     await expectResultsPage(page);
 

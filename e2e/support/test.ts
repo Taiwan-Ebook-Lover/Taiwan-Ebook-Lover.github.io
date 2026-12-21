@@ -118,7 +118,7 @@ export const homeOrderButton = (page: Page) => page.getByRole('button', { name: 
 export const applyHomeFilter = async (page: Page, names: string[] | 'all') => {
   await homeFilterButton(page).click();
   const dialog = page.getByRole('dialog', { name: '篩選書店' });
-  await dialog.getByRole('button', { name: names === 'all' ? '全選' : '重設' }).click();
+  await dialog.getByRole('button', { name: names === 'all' ? '全選' : '取消全選', exact: true }).click();
   if (names !== 'all') {
     for (const name of names) await dialog.getByRole('checkbox', { name }).check();
   }

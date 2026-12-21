@@ -27,7 +27,7 @@ const checkbox = (page: Page, name: string) => filterDialog(page).getByRole('che
 const dismissals = {
   取消或關閉: async (page: Page) => {
     const dialog = page.getByRole('dialog');
-    const cancel = dialog.getByRole('button', { name: '取消' });
+    const cancel = dialog.getByRole('button', { name: '取消', exact: true });
     await ((await cancel.count()) ? cancel : dialog.getByRole('button', { name: '關閉' })).click();
   },
   Esc: (page: Page) => page.keyboard.press('Escape'),
@@ -165,15 +165,17 @@ test('全部書店都在服務時，提示仍在，和原型一樣', async ({ pa
   await expect(filterDialog(page).getByText('無法勾選的書店目前暫停服務。')).toBeVisible();
 });
 
-test('「重設」清空草稿，「全選」只選服務中的書店', async ({ page }) => {
+test('「取消全選」清空草稿，「全選」只選服務中的書店', async ({ page }) => {
   await homeFilterButton(page).click();
   const dialog = filterDialog(page);
 
-  await dialog.getByRole('button', { name: '重設' }).click();
+  // The prototype says 重設; the button clears every check, so it says so (#210).
+  await expect(dialog.getByRole('button', { name: '重設' })).toHaveCount(0);
+  await dialog.getByRole('button', { name: '取消全選' }).click();
   await expect(dialog.getByText(`已選 0 間書店，共 ${bookstores.length} 間`)).toBeVisible();
   for (const { displayName } of online) await expect(checkbox(page, displayName)).not.toBeChecked();
 
-  await dialog.getByRole('button', { name: '全選' }).click();
+  await dialog.getByRole('button', { name: '全選', exact: true }).click();
   await expect(dialog.getByText(`已選 4 間書店，共 ${bookstores.length} 間`)).toBeVisible();
   for (const { displayName } of online) await expect(checkbox(page, displayName)).toBeChecked();
   await expect(checkbox(page, offline.displayName)).not.toBeChecked();
@@ -183,7 +185,7 @@ test('一家都沒選時不能套用：提示並留在彈窗，已套用的設�
   await applyHomeFilter(page, [kobo.displayName]);
   await homeFilterButton(page).click();
   const dialog = filterDialog(page);
-  await dialog.getByRole('button', { name: '重設' }).click();
+  await dialog.getByRole('button', { name: '取消全選' }).click();
   await dialog.getByRole('button', { name: '套用篩選' }).click();
 
   await expect(dialog.getByRole('alert')).toHaveText('請選擇至少一家書店。');

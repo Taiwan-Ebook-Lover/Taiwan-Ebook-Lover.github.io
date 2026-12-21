@@ -38,7 +38,7 @@ const TabletLayout = ({ search, entries, current, heading, children }: TabletLay
       <header
         className={`sticky top-0 z-10 px-[26px] ${isScrolled ? 'results-header-scrolled' : ''}`}
       >
-        <div className="flex h-[84px] items-center gap-[11px] border-b border-tablet-header-rule whitespace-nowrap">
+        <div className="flex h-[84px] items-center gap-[11px] border-b border-results-rule-strong whitespace-nowrap">
           <LogoLink className="w-[42px]" />
           {current && entries && (
             <>
