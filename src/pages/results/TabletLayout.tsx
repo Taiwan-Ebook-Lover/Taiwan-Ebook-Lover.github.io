@@ -114,7 +114,7 @@ const TabletLayout = ({
           </div>
         </div>
       </header>
-      <main className={`overflow-x-clip px-[26px] ${editing.isEditing ? 'opacity-55' : ''}`}>
+      <main className={`overflow-x-clip px-[26px] ${editing.isEditing ? 'editing-dimmed' : ''}`}>
         {heading}
         {notice && <div className="mt-[11px] mb-[16px]">{notice}</div>}
         {children}

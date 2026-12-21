@@ -1440,6 +1440,8 @@
     --search-key-edge: #fff3;
     --fill-phone-editing: #e4e0dbef;
     --phone-editing-outline: none;
+    /* How much the results dim while the keyword is edited, as `.editing .lines` of the prototype. */
+    --editing-results-opacity: 0.55;
 
     @variant dark {
       --color-search-selection: #2587bc;
@@ -1456,14 +1458,20 @@
     --search-editing-edge: var(--color-focus);
   }
 
+  /* The dimmed results would be below WCAG AA, and their links still work. */
   :root[data-contrast='more'] {
     --phone-editing-outline: 2px solid var(--color-focus);
+    --editing-results-opacity: 1;
   }
 }
 
 @utility search-field-editing {
   border-color: var(--search-editing-edge);
   box-shadow: var(--search-editing-shadow);
+}
+
+@utility editing-dimmed {
+  opacity: var(--editing-results-opacity);
 }
 
 @utility search-clear {

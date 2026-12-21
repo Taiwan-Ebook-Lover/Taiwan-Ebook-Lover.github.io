@@ -69,7 +69,7 @@ const WideLayout = ({
   useSearchShortcut(() => editField(fieldRef.current, editing));
   // While the keyword is edited, the field is wider with 取消 beside it (170px, the 124px of the
   // prototype and 取消), the other tools are hidden, and the results dim.
-  const dimClassName = editing.isEditing ? 'opacity-55' : '';
+  const dimClassName = editing.isEditing ? 'editing-dimmed' : '';
 
   return (
     <div className={`shelf-backdrop results-shelf min-h-dvh text-text ${sizes}`}>

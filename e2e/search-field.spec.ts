@@ -314,6 +314,16 @@ test.describe('桌面的按鍵提示', () => {
     expect(api.receivedSearches).toEqual([]);
   });
 
+  test('編輯時結果變暗如原型；提高對比時不變暗，維持 WCAG AA', async ({ page, api }) => {
+    const opacity = () => page.getByRole('main').evaluate((main) => getComputedStyle(main).opacity);
+    await openRecord(page, api);
+    await startEditing(page);
+    expect(await opacity()).toBe('0.55');
+    await page.emulateMedia({ contrast: 'more' });
+    await expect(page.locator('html')).toHaveAttribute('data-contrast', 'more');
+    expect(await opacity()).toBe('1');
+  });
+
   test('平板直向不顯示按鍵提示', async ({ page, api }) => {
     await page.setViewportSize(sizes.tablet.viewport);
     await openRecord(page, api);
