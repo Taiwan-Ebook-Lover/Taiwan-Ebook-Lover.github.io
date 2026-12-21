@@ -191,8 +191,12 @@ export const switchBookstore = async (page: Page, name: string) => {
 export const expectToolsReady = (page: Page) =>
   expect(page.getByRole('button', { name: /^(更多操作|篩選與排序)$/, disabled: true })).toHaveCount(0);
 
-/** The results are on the page: the heading of the current bookstore shows in every layout. */
+/**
+ * The results are on the page: the search has ended, and the heading of the current bookstore
+ * shows in every layout.
+ */
 export const expectResultsPage = async (page: Page) => {
+  await expect(page.locator('[data-loading-art]')).toHaveCount(0);
   await expect(page.getByRole('heading', { level: 2 }).first()).toBeVisible();
   await expect(page).toHaveURL((url) => /^\/searches(\/|$)/.test(url.pathname));
   await expectToolsReady(page);

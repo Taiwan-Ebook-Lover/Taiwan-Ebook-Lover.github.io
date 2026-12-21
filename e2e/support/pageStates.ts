@@ -244,7 +244,7 @@ const definitions: StateDefinition[] = [
       await page.route('**/v1/searches?*', () => {}); // Never answered.
       await openHome(page);
       await searchFor(page, '小王子');
-      await expect(page.getByText('搜尋中')).toBeVisible();
+      await expect(page.getByText('正在查詢各書店的電子書與價格。')).toBeVisible();
       await expect(page.getByRole('banner')).toBeVisible();
       await expectToolsReady(page);
     },

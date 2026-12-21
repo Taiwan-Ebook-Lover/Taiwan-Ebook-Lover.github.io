@@ -3,20 +3,31 @@ import { StoreIcon } from '@/components/icons';
 import { useKeyboardOutline } from '@/hooks/useKeyboardOutline';
 import { bookstoreLogo } from '@/lib/bookstoreLogo';
 import type { BookstoreEntry, BookstoreStatus } from './bookstoreEntries';
+import { MiniSpines } from './LoadingArt';
 import { allBookstores } from './resultsView';
 
 /**
- * The number of books, with the word for a screen reader. The space before it keeps the name of
- * the tab apart from the number; the start of a line drops it on the screen.
+ * The number of books, with the word for a screen reader, or the mini spines while the bookstore is
+ * searched. The space before it keeps the name of the tab apart from the number; the start of a line
+ * drops it on the screen.
  */
-const BookCount = ({ status }: { status: BookstoreStatus }) =>
-  status.type === 'found' ? (
+const BookCount = ({ status }: { status: BookstoreStatus }) => {
+  if (status.type === 'pending') {
+    return (
+      <>
+        <span className="sr-only"> 查詢中</span>
+        <MiniSpines className="rounded-[15px] in-data-[state=active]:bg-loading-art-backdrop" />
+      </>
+    );
+  }
+  return status.type === 'found' ? (
     <>
       {' '}
       {status.count}
       <span className="sr-only"> 筆</span>
     </>
   ) : null;
+};
 
 export const BookstoreIcon = ({ id, className }: { id: string; className: string }) =>
   id === allBookstores ? (

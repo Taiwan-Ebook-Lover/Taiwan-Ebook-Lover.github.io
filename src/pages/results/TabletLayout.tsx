@@ -3,7 +3,7 @@ import { ChevronDownIcon } from '@/components/icons';
 import KeywordForm from '@/components/KeywordForm';
 import { useIsScrolledPast } from '@/lib/layout';
 import { ToolbarBackToTop } from './BackToTop';
-import type { BookstoreEntry } from './bookstoreEntries';
+import { type BookstoreEntry, hasRecord, toolbarName } from './bookstoreEntries';
 import BookstoreSwitcher from './BookstoreSwitcher';
 import type { useCurrentSearch } from './currentSearch';
 import LogoLink from './LogoLink';
@@ -53,7 +53,7 @@ const TabletLayout = ({ search, entries, current, heading, children }: TabletLay
                   triggerClassName="flex min-w-0 cursor-pointer items-center gap-[6px] rounded-[8px] outline-offset-2 outline-focus hover:opacity-80 focus-visible:outline-2"
                 >
                   <span className="sr-only">切換書店：</span>
-                  <span className="truncate">{current.name}</span>
+                  <span className="truncate">{toolbarName(current)}</span>
                   <ChevronDownIcon className="h-[1.22em] w-[17px] shrink-0" />
                 </BookstoreSwitcher>
               </h2>
@@ -74,7 +74,7 @@ const TabletLayout = ({ search, entries, current, heading, children }: TabletLay
               onOrderChange={changeOrder}
               isApplied={Boolean(order || search.searchedBookstores)}
             />
-            <MoreMenu look="tablet" canShare={Boolean(entries)} />
+            <MoreMenu look="tablet" canShare={hasRecord(entries)} />
           </div>
           <div className="w-[290px] min-w-0 shrink">
             <KeywordForm

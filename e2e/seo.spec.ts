@@ -157,7 +157,7 @@ test.describe('搜尋紀錄頁的每個狀態都加上 noindex', () => {
         const { id } = api.addRecord('小王子');
         await page.route(`**/v1/searches/${id}`, () => new Promise(() => {}));
         await page.goto(`/searches/${id}`);
-        await expect(page.getByText('搜尋中')).toBeVisible();
+        await expect(page.getByText('正在開啟搜尋結果')).toBeVisible();
       },
     },
     {

@@ -1,14 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
-import { Outlet, useParams } from '@tanstack/react-router';
+import { Outlet, useParams, useRouterState } from '@tanstack/react-router';
 import { Tabs } from 'radix-ui';
 import { lazy, Suspense, useRef, useState } from 'react';
+import { useBookstores } from '@/api/bookstores';
 import { searchRecordQuery } from '@/api/searches';
 import { track } from '@/lib/analytics';
 import { useResultsLayout } from '@/lib/layout';
 import { scrollToTop } from '@/lib/scroll';
 import { setSidebarCollapsed, useIsSidebarCollapsed } from '@/lib/sidebar';
 import { resultsHeadingId } from './BackToTop';
-import { toBookstoreEntries } from './bookstoreEntries';
+import { toBookstoreEntries, toPendingEntries } from './bookstoreEntries';
 import { useCurrentSearch } from './currentSearch';
 import PhoneLayout from './PhoneLayout';
 import { allBookstores, ResultsViewContext } from './resultsView';
@@ -48,7 +49,16 @@ const ResultsLayout = () => {
     scrollToTop();
   };
 
-  const entries = results && toBookstoreEntries(results);
+  // A search that runs lists the bookstores it includes, each one still searched (`busy`).
+  const isSearching = useRouterState({
+    select: ({ matches }) => matches.some(({ status }) => status === 'pending'),
+  });
+  const { data: bookstores } = useBookstores();
+  const pendingEntries =
+    !searchId && isSearching && bookstores
+      ? toPendingEntries(search.searchedBookstores, bookstores)
+      : undefined;
+  const entries = results ? toBookstoreEntries(results) : pendingEntries;
   const current = entries?.find(({ id }) => id === view);
   const heading = (
     // 回到頁首 moves the focus here, at the start of the results.
