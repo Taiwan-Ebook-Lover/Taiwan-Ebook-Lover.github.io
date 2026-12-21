@@ -368,3 +368,38 @@ test.describe('手機的篩選鈕：不是看全部就是綠色（#210）', () =
     await expect.poll(() => isGreen(page)).toBe(false);
   });
 });
+
+test('手機的玻璃和寬版用同一組值：搜尋欄如工具列，切換書店如浮層（#210）', async ({
+  page,
+  api,
+}) => {
+  const glassOf = (element: ReturnType<Page['getByRole']>) =>
+    element.evaluate((node) => {
+      const style = getComputedStyle(node);
+      return {
+        border: style.borderColor,
+        borderTop: style.borderTopColor,
+        shadow: style.boxShadow,
+        blur: style.backdropFilter,
+        fill: style.backgroundImage,
+      };
+    });
+
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openRecord(page, api, [readmoo.id, kobo.id]);
+  const wideField = await glassOf(page.getByRole('search'));
+  await page.getByRole('button', { name: '書店側欄' }).click();
+  await bookstoreSwitcher(page).click();
+  const widePopover = await glassOf(switcher(page));
+  await page.keyboard.press('Escape');
+
+  await page.setViewportSize(layouts.phone.viewport);
+  await expect(bookstoreSwitcher(page)).toContainText('全部書店');
+  const phoneField = await glassOf(page.getByRole('search'));
+  await bookstoreSwitcher(page).click();
+  const phoneSheet = await glassOf(switcher(page));
+
+  expect(phoneField).toEqual(wideField);
+  expect(phoneSheet).toEqual(widePopover);
+});

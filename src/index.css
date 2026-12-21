@@ -1191,83 +1191,49 @@
 /*
  * The results page below `lg` (#193): the tablet from `md`, and the phone. The tablet reuses the
  * toolbar, the switcher and the scrim of the wide layout (#192) with the scrim of its own prototype;
- * the phone has the glass, the bar and the bottom sheet of the mobile prototype. A color that ADR
- * 0014 lists is its variable; every other value is the one of the prototype's CSS. The mobile
- * prototype has its own values for several roles of the ADR, such as its glass and its sheet; those
- * keep the prototype's values here, under their own names.
+ * the phone has the glass, the bar and the bottom sheet of the mobile prototype, with the values of
+ * the wide layout where the mobile prototype is the same or nearly (#210): its glass is the toolbar,
+ * its sheet the popover, its lines and texts those of the table and the sidebar. What stays here is
+ * what the mobile prototype draws on purpose in another way.
  */
 @theme {
-  /* The line under the header of a tablet. */
-  --color-tablet-header-rule: #6e51362e;
   /* 篩選與排序 in the capsule of a tablet, once a filter or an order is applied. */
   --color-tablet-tool-applied: #006857;
-  /* The line between the books of a phone. */
-  --color-phone-rule: #6e51362e;
-  /* The bookstore and the number of books below the keyword of a phone. */
-  --color-phone-subtitle: #594738;
-  /* The bookstore of a book on a phone. */
-  --color-phone-seller: #30251e;
   /* What is typed in the search field of a phone, and its hint. */
   --color-phone-field-text: #30251e;
-  /* The lines of the bottom sheet, and of its rows. */
-  --color-phone-sheet-rule: #6e51362e;
   /* The number of books of a bookstore in the bottom sheet. */
   --color-phone-sheet-count: #594738;
 }
 
 @layer theme {
   :root {
-    --fill-tablet-scrim: linear-gradient(128deg, #fff9eeea, #f8f1e6f2);
-    --fill-phone-glass: linear-gradient(145deg, #ffffffed, #fffaf2a8);
-    --phone-glass-edge: #fffe;
-    --phone-glass-edge-top: #fffe;
-    --phone-glass-shadow: inset 0 1px 3px #fff, 0 2px 8px #4b2a121e;
-    --phone-glass-blur: blur(20px) saturate(1.35);
-    /* 篩選與排序 once a filter or an order is applied. */
+    /* The glass of the toolbar. In the dark look the mobile prototype puts a dark base under it. */
+    --fill-phone-glass: var(--fill-results-toolbar);
+    /* 篩選與排序 once the visitor does not look at everything (#210). */
     --fill-phone-chosen: linear-gradient(#006757, #006757);
     --phone-chosen-text: #fff;
     /* The shade behind the bar at the bottom. */
     --fill-phone-bar: linear-gradient(transparent, #faf2e5ea 63%);
     /*
      * The header once the books scroll under it. The prototype has no picture of it; this is the
-     * scrim of the page, as on the wide layout.
+     * scrim of the page, as on the wide layout, and in the dark look the shade of a phone.
      */
-    --fill-phone-header: linear-gradient(128deg, #fff9eeea, #f8f1e6f2);
-    --fill-phone-sheet: linear-gradient(130deg, #fffdf6f7, #f9eddbed);
-    --phone-sheet-edge: #fff;
-    --phone-sheet-edge-top: #fff;
-    --phone-sheet-shadow: 0 12px 44px #45230038, inset 0 1px 4px #fff;
-    --phone-sheet-blur: blur(36px) saturate(1.35);
-    --phone-sheet-row: transparent;
-    --phone-sheet-scrim: #110d0842;
+    --fill-phone-header: var(--fill-results-scrim);
     --phone-sheet-scrim-blur: blur(9px);
-    --phone-cover-shadow: drop-shadow(0 3px 5px #0006);
 
     @variant dark {
-      --color-tablet-header-rule: #fff3;
       --color-tablet-tool-applied: #96f4df;
-      --color-phone-rule: #ffffff24;
-      --color-phone-subtitle: #e6ddd4;
-      --color-phone-seller: #eee7df;
       --color-phone-field-text: #eee9e4;
-      --color-phone-sheet-rule: #fff4;
       --color-phone-sheet-count: #fffd;
 
+      /* The scrim of a tablet, darker at the bottom. The light one is the scrim of the page. */
       --fill-tablet-scrim: linear-gradient(#211308a1, #191512e0 17%, #0d0a09df);
       --fill-phone-glass: linear-gradient(145deg, #fffbef32, #ffebd00d 55%, #faf6eb24), #231c16a8;
-      --phone-glass-edge: #ffffff60;
-      --phone-glass-edge-top: #ffffff9c;
-      --phone-glass-shadow: inset 0 1px 2px #ffffff40, inset 0 -1px 2px #ffffff38, 0 5px 14px #0004;
       --fill-phone-chosen:
         linear-gradient(145deg, #fffbef32, #ffebd00d 55%, #faf6eb24), #005a51b8;
       --phone-chosen-text: #9bf6e3;
       --fill-phone-bar: linear-gradient(transparent, #150f0ac9 52%, #191511f5);
       --fill-phone-header: linear-gradient(#110f0dec, #15110eee);
-      --fill-phone-sheet: linear-gradient(130deg, #87664da8, #36241bec), #57392299;
-      --phone-sheet-edge: #ffffff8c;
-      --phone-sheet-edge-top: #ffffffdb;
-      --phone-sheet-shadow: 0 15px 60px #1a080739, inset 0 0 12px #fff1;
-      --phone-sheet-row: #321c101e;
     }
   }
 
@@ -1275,22 +1241,19 @@
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     :root {
       --fill-phone-glass: var(--solid-toolbar);
-      --fill-phone-sheet: var(--solid-popup);
     }
   }
   @media (prefers-reduced-transparency: reduce) {
     :root {
       --fill-phone-glass: var(--solid-toolbar);
-      --fill-phone-sheet: var(--solid-popup);
     }
   }
 }
 
 /* With `results-shelf` and `results-scrim`: the scrim of a tablet, which is darker at the bottom. */
 @utility results-tablet {
-  --fill-results-scrim: var(--fill-tablet-scrim);
-
   @variant dark {
+    --fill-results-scrim: var(--fill-tablet-scrim);
     --results-scrim-blur: blur(5px);
   }
 }
@@ -1300,8 +1263,6 @@
  * and lays a light tint over it, without the blur of the larger layouts.
  */
 @utility results-phone {
-  --results-cover-shadow: var(--phone-cover-shadow);
-
   @variant dark {
     --results-shade: linear-gradient(#18120e99, #110f0dec 19%, #15110eee 79%, #1c130c94);
     --fill-results-scrim: linear-gradient(#0d0c0b22, #0d0b094d);
@@ -1318,15 +1279,15 @@
 /* The round buttons of a phone. */
 @utility glass-phone {
   --glass-tint: transparent;
-  border: 1px solid var(--phone-glass-edge);
-  border-top-color: var(--phone-glass-edge-top);
+  border: 1px solid var(--toolbar-edge);
+  border-top-color: var(--toolbar-edge-top);
   background:
     linear-gradient(var(--glass-tint), var(--glass-tint)),
     var(--phone-glass-fill, var(--fill-phone-glass));
-  box-shadow: var(--phone-glass-shadow);
+  box-shadow: var(--toolbar-shadow);
   color: var(--phone-glass-text, var(--color-text));
-  -webkit-backdrop-filter: var(--phone-glass-blur);
-  backdrop-filter: var(--phone-glass-blur);
+  -webkit-backdrop-filter: var(--toolbar-blur);
+  backdrop-filter: var(--toolbar-blur);
 
   &:is(button):not(:disabled):hover {
     --glass-tint: var(--color-glass-hover);
@@ -1337,12 +1298,12 @@
 @utility phone-field {
   border: 1px solid var(--color-search-border);
   background: var(--fill-phone-glass);
-  box-shadow: var(--phone-glass-shadow);
-  -webkit-backdrop-filter: var(--phone-glass-blur);
-  backdrop-filter: var(--phone-glass-blur);
+  box-shadow: var(--toolbar-shadow);
+  -webkit-backdrop-filter: var(--toolbar-blur);
+  backdrop-filter: var(--toolbar-blur);
 }
 
-/* With `glass-phone`: 篩選與排序 once a filter or an order is applied. */
+/* With `glass-phone`: 篩選與排序 once the visitor does not look at everything (#210). */
 @utility phone-chosen {
   --phone-glass-fill: var(--fill-phone-chosen);
   --phone-glass-text: var(--phone-chosen-text);
@@ -1354,25 +1315,25 @@
 
 /* The bottom sheet of a phone, and what is behind it. */
 @utility glass-sheet-phone {
-  border: 1px solid var(--phone-sheet-edge);
-  border-top-color: var(--phone-sheet-edge-top);
-  background: var(--fill-phone-sheet);
-  box-shadow: var(--phone-sheet-shadow);
+  border: 1px solid var(--results-popup-edge);
+  border-top-color: var(--results-popup-edge-top);
+  background: var(--fill-results-popup);
+  box-shadow: var(--results-popup-shadow);
   color: var(--color-results-popup-text);
   text-shadow: var(--popup-text-shadow);
-  -webkit-backdrop-filter: var(--phone-sheet-blur);
-  backdrop-filter: var(--phone-sheet-blur);
+  -webkit-backdrop-filter: var(--results-popup-blur);
+  backdrop-filter: var(--results-popup-blur);
 }
 
 @utility phone-sheet-scrim {
-  background: var(--phone-sheet-scrim);
+  background: var(--color-scrim-results);
   -webkit-backdrop-filter: var(--phone-sheet-scrim-blur);
   backdrop-filter: var(--phone-sheet-scrim-blur);
 }
 
 @utility phone-sheet-row {
-  border: 1px solid var(--color-phone-sheet-rule);
-  background: var(--phone-sheet-row);
+  border: 1px solid var(--color-results-rule-strong);
+  background: var(--color-popup-row);
 }
 
 /*

@@ -49,7 +49,7 @@ const PhoneSwitcher = ({ entries, children, triggerClassName }: PhoneSwitcherPro
           }}
           className="glass-sheet-phone fixed inset-x-[12px] bottom-[calc(14px+env(safe-area-inset-bottom))] z-40 flex max-h-[calc(100dvh-28px-env(safe-area-inset-top)-env(safe-area-inset-bottom))] flex-col rounded-[26px] outline-none"
         >
-          <header className="flex shrink-0 items-center gap-[12px] border-b border-phone-sheet-rule px-[14px] py-[10px]">
+          <header className="flex shrink-0 items-center gap-[12px] border-b border-results-rule-strong px-[14px] py-[10px]">
             <StoreIcon className="size-[27px] shrink-0" />
             <div className="min-w-0">
               <Dialog.Title className="text-[19px] leading-[1.3] font-[650]">切換書店</Dialog.Title>
@@ -68,7 +68,7 @@ const PhoneSwitcher = ({ entries, children, triggerClassName }: PhoneSwitcherPro
           <div className="min-h-0 overflow-y-auto p-[14px]">
             <BookstoreList entries={bookstores} look="sheet" onChoose={() => setIsOpen(false)} />
           </div>
-          <footer className="flex shrink-0 justify-end border-t border-phone-sheet-rule px-[14px] py-[13px]">
+          <footer className="flex shrink-0 justify-end border-t border-results-rule-strong px-[14px] py-[13px]">
             <Dialog.Close
               onClick={() => selectView(allBookstores)}
               className={popupPrimaryActionClassName}

@@ -162,7 +162,7 @@ const PhoneLayout = ({ search, entries, current, heading, children }: PhoneLayou
             <h2 id={currentBookstoreHeadingId} className="mt-px flex">
               <PhoneSwitcher
                 entries={entries}
-                triggerClassName="flex min-w-0 cursor-pointer items-center gap-[4px] rounded-[6px] text-[13px] leading-[18px] font-medium tracking-[0.02em] text-phone-subtitle outline-offset-2 outline-focus focus-visible:outline-2"
+                triggerClassName="flex min-w-0 cursor-pointer items-center gap-[4px] rounded-[6px] text-[13px] leading-[18px] font-medium tracking-[0.02em] text-sidebar-caption outline-offset-2 outline-focus focus-visible:outline-2"
               >
                 <span className="sr-only">切換書店：</span>
                 <span className="truncate">{describe(current)}</span>
