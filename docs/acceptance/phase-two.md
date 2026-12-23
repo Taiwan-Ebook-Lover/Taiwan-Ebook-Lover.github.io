@@ -11,19 +11,19 @@
 | 轉移 | 測試 | 尺寸 | 來源 |
 |---|---|---|---|
 | 開始 → Home | `home.spec.ts`「只用鍵盤走過首頁的每個控制項，並用搜尋鍵送出」 | 桌 | 原有 |
-| Home → Loading | `loading.spec.ts`「首次搜尋：Book Street 在搜尋提示上方，側欄的書店顯示迷你書脊，回應後一起換成筆數」「平板：搜尋中打開，等待中的店顯示迷你書脊；同頁多個動畫的 SVG id 不互相衝突」「搜尋中打開底部面板，副標說正在查詢，等待中的店顯示迷你書脊」 | 桌、直、手 | 原有 |
+| Home → Loading | `loading.spec.ts`「首次搜尋：Book Street 在搜尋提示上方，側欄的書店顯示迷你書脊，回應後一起換成筆數」「平板：搜尋中打開，等待中的店顯示迷你書脊；同頁多個動畫的 SVG id 不互相衝突」「搜尋中打開底部面板，副標說正在查詢，等待中的店顯示迷你書脊」；同一個關鍵字再搜尋：`search-again.spec.ts`「回首頁再搜尋：重新查詢並顯示載入中，不沿用失敗的書店」 | 桌、直、手 | 補強（#220） |
 | Home → Expired | `result-states.spec.ts`「分享連結失效：找不到紀錄，回首頁搜尋回到首頁，不顯示成查到 0 筆」 | 桌、直、手 | 原有 |
 | Expired → Home | 同上 | 桌、直、手 | 原有 |
 | Loading → Ready | `filter-sort-menu.spec.ts`「驗收路徑 A：首頁選三店、低價優先、送出，兩個條件都保留」；`loading.spec.ts`「Loading → Ready：有結果且全部完成，沒有失敗的提示」 | 桌、橫、直、手 | 原有 |
 | Loading → Empty | `loading.spec.ts`「Loading → Empty：全部成功且合計為零」 | 桌、直、手 | 新增 |
 | Loading → Partial | `loading.spec.ts`「Loading → Partial：有結果、0 筆與失敗的書店各自更新」 | 桌、直、手 | 新增 |
 | Loading → Error | `loading.spec.ts`「Loading → Error：全部失敗，不說查無結果」；請求本身失敗是 `result-states.spec.ts`「搜尋無法執行：顯示搜尋失敗」 | 桌、直、手 | 新增 |
-| Error → Loading | `retry.spec.ts`「Error → Loading：全部失敗後重試，用同一份關鍵字與書店，網址不變」「搜尋的請求失敗後重試：整筆重查同一份搜尋設定，不用搜尋欄裡還沒送出的字」 | 桌、直、手 | 原有 |
+| Error → Loading | `retry.spec.ts`「Error → Loading：全部失敗後重試，用同一份關鍵字與書店，網址不變」「搜尋的請求失敗後重試：整筆重查同一份搜尋設定，不用搜尋欄裡還沒送出的字」；離線：`search-again.spec.ts`「整筆搜尋：顯示搜尋失敗，重試也會回到失敗，連線後可以再重試」（桌） | 桌、直、手 | 補強（#220） |
 | Empty → Editing | `search-field.spec.ts`「查無結果的「修改搜尋條件」進入編輯並選取原詞，取消後回到查無結果」 | 桌、橫、直、手 | 原有 |
 | Ready → Editing | `search-field.spec.ts`「點搜尋欄選取原詞；編輯時藏起其他工具，出現取消」 | 桌、橫、直、手 | 原有 |
 | Partial → Editing | `search-field.spec.ts`「部分失敗時點搜尋：取消後結果與失敗的提示都在，不查詢」 | 桌、橫、直、手 | 新增 |
 | Editing → Previous | `search-field.spec.ts`「捲動、編輯、清空、輸入後按取消：不查詢，還原關鍵字、正在看的書店與捲動位置」「捲動、編輯、清空、輸入後按Esc：不查詢，還原關鍵字、正在看的書店與捲動位置」 | 桌、橫、直、手 | 原有 |
-| Editing → Loading | `search-field.spec.ts`「送出 A 後馬上送出 B，A 較晚回來時只顯示 B」「送出新的關鍵字：只查詢一次，收起編輯，新清單從頂端顯示」 | 桌、橫、直、手 | 原有 |
+| Editing → Loading | `search-field.spec.ts`「送出 A 後馬上送出 B，A 較晚回來時只顯示 B」「送出新的關鍵字：只查詢一次，收起編輯，新清單從頂端顯示」；換回搜過的關鍵字：`search-again.spec.ts`「結果頁搜尋 A、B、再 A：第三次也查詢，得到新的紀錄」（桌、直、手） | 桌、橫、直、手 | 補強（#220） |
 | Ready → Loading | `loading.spec.ts`「Ready → Loading：套用新範圍，沒選過的書店加入查詢，移除的不再列出」 | 桌、直、手 | 新增 |
 | Partial → Loading | `loading.spec.ts`「結果頁套用新範圍時重新查詢，期間顯示載入動畫；只改排序不重查，也沒有動畫」（桌）「Partial → Loading：套用新範圍，失敗的提示跟著舊結果移除」 | 桌、直、手 | 補強 |
 | Partial → Partial | `retry.spec.ts`「Partial → Partial：重試後仍有失敗的書店，可以再重試」 | 桌、直、手 | 原有 |
@@ -52,11 +52,11 @@
 | Excluded → Pending | `loading.spec.ts`「首次搜尋：Book Street 在搜尋提示上方，側欄的書店顯示迷你書脊，回應後一起換成筆數」（桌）「Ready → Loading：套用新範圍，沒選過的書店加入查詢，移除的不再列出」 | 桌、直、手 | 補強 |
 | Pending → Positive | `retry.spec.ts`「驗收路徑 E：單店重試只查 Kobo，中央是 Book Street，成功後顯示它的書」；首次查詢：`loading.spec.ts`「Loading → Partial：有結果、0 筆與失敗的書店各自更新」 | 桌、直、手 | 原有 |
 | Pending → Zero | `retry.spec.ts`「單店重試成功但 0 筆：查詢完成的畫面，查看全部結果回到全部」；首次查詢同上 | 桌、直、手 | 原有 |
-| Pending → Failed | `retry.spec.ts`「單店重試再次失敗：回到該店的失敗畫面，可以再重試」；首次查詢同上 | 桌、直、手 | 原有 |
+| Pending → Failed | `retry.spec.ts`「單店重試再次失敗：回到該店的失敗畫面，可以再重試」；離線：`search-again.spec.ts`「重試失敗的書店：回到查詢失敗，連線後可以再重試」「只重試一家：等待時頁面還在，回到那家的失敗畫面，連線後可以再重試」（桌）；首次查詢同上 | 桌、直、手 | 補強（#220） |
 | Failed → Pending | `retry.spec.ts`「驗收路徑 E：單店重試只查 Kobo，中央是 Book Street，成功後顯示它的書」（只查該店，其他店的狀態不變） | 桌、直、手 | 原有 |
 | Positive → Pending | `loading.spec.ts`「結果頁套用新範圍時重新查詢，期間顯示載入動畫；只改排序不重查，也沒有動畫」（桌）「新一輪搜尋：有結果、0 筆與失敗的書店都重新查詢」 | 桌、直、手 | 補強 |
 | Zero → Pending | `loading.spec.ts`「新一輪搜尋：有結果、0 筆與失敗的書店都重新查詢」 | 桌、直、手 | 新增 |
-| Pending → Excluded | 範圍移除：`retry.spec.ts`「重試中從範圍移除那家書店：不再列出，晚到的回應也不會帶回來」。停服：`retry.spec.ts`「書店停服後：重試仍列為失敗，下一次搜尋才不再列出」（桌） | 桌、直、手 | 新增 |
+| Pending → Excluded | 範圍移除：`retry.spec.ts`「重試中從範圍移除那家書店：不再列出，晚到的回應也不會帶回來」。停服：`retry.spec.ts`「書店停服後：重試仍列為失敗，下一次搜尋才不再列出」「書店停服後回首頁搜尋同一個關鍵字：重新判斷資格，不再列出」（桌） | 桌、直、手 | 新增 |
 
 停服的書店在重試後仍是失敗，下一次搜尋才離開清單，這是 [ADR 0014](../adr/0014-liquid-glass-phase-two.md#尚待確認的結論) 的結論。
 

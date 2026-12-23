@@ -21,8 +21,8 @@
 
 | 事件 | 什麼時候送 | 參數 |
 |---|---|---|
-| `search` | 開始一次搜尋 | `search_term`、`search_origin`、`bookstore_filter`（`all`／`some`）、`bookstore_count`（有篩選時）、`order` |
-| `view_search_results` | 搜尋完成 | `search_term`、`result_count`、`bookstore_count`、`failed_bookstore_count` |
+| `search` | 開始一次搜尋。每次送出都重新查詢，同一個關鍵字再搜尋一次也算另一次；按上一頁回到還在跑或失敗的搜尋不算 | `search_term`、`search_origin`、`bookstore_filter`（`all`／`some`）、`bookstore_count`（有篩選時）、`order` |
+| `view_search_results` | 搜尋完成，訪客看到結果。等待時離開或改搜別的，結果沒有顯示過就不送；按上一頁回來看到時才送 | `search_term`、`result_count`、`bookstore_count`、`failed_bookstore_count` |
 | `search_error` | 整個搜尋失敗 | `search_term` |
 | `retry_bookstores` | 在有搜尋紀錄的結果頁按「重試」，只再查失敗的書店。不另外送 `search` 與 `view_search_results`；重試中再按不送 | `tab`（只重試一間時是書店 id，重試所有失敗的書店時是 `all`）、`bookstore_count`（這次重試幾間） |
 | `click_book` | 點一本書，前往書店（導流） | `bookstore_id`、`bookstore_name`、`position`、`tab`、`has_price`、`link_url`、`link_domain` |

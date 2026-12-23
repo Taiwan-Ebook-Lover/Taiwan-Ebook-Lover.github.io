@@ -39,12 +39,20 @@ export const MiniSpines = ({ className = '' }: { className?: string }) => (
 /**
  * The large file of Book Street loads on its own, once the page with its place is painted: the
  * largest content of a page that opens with a search does not wait for it, and a search that ends
- * before that never loads it.
+ * before that never loads it. Its place stays empty when the file cannot load, such as without a
+ * connection: a picture is no reason to lose the page.
  */
 const BookStreetArt = lazy(() =>
-  import('@/assets/loading/book-street.svg?raw').then(({ default: svg }) => ({
-    default: ({ className }: { className: string }) => <ShadowSvg svg={svg} className={className} />,
-  })),
+  import('@/assets/loading/book-street.svg?raw').then(
+    ({ default: svg }) => ({
+      default: ({ className }: { className: string }) => (
+        <ShadowSvg svg={svg} className={className} />
+      ),
+    }),
+    () => ({
+      default: ({ className }: { className: string }) => <span className={`block ${className}`} />,
+    }),
+  ),
 );
 
 /** Book Street: a street of bookstores that a book flies over, in a loop of 6 seconds. */

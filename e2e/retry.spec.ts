@@ -578,6 +578,24 @@ test.describe('重試的請求', () => {
     await expect(failureNotice(page, 1)).toHaveCount(0);
   });
 
+  test('書店停服後回首頁搜尋同一個關鍵字：重新判斷資格，不再列出', async ({ page, api }) => {
+    await page.goto('/');
+    api.answers[kobo.id] = 'failed';
+    await searchFor(page, '小王子');
+    await expect(failureNotice(page, 2)).toBeVisible();
+    api.bookstores = api.bookstores.map((store) =>
+      store.id === kobo.id ? { ...store, isOnline: false, status: 'Inactive' } : store,
+    );
+    await page.getByRole('link', { name: '回首頁' }).click();
+    await expectHomePage(page);
+
+    await searchFor(page, '小王子');
+    await expect(failureNotice(page, 1)).toBeVisible();
+    await expect(tab(page, readmoo.displayName)).toHaveAccessibleName(`${readmoo.displayName} 2 筆`);
+    await expect(tab(page, kobo.displayName)).toHaveCount(0);
+    expect(api.receivedSearches).toHaveLength(2);
+  });
+
   test('開啟紀錄的請求失敗：重試再讀同一筆紀錄，不另外搜尋', async ({ page, api }) => {
     const { id } = api.addRecord('小王子', [readmoo.id]);
     let isDown = true;

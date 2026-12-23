@@ -5,8 +5,8 @@ import { useBookstores } from '@/api/bookstores';
 import { searchRecordQuery } from '@/api/searches';
 import { filterParameters, orderName, type SearchOrigin, track } from '@/lib/analytics';
 import { type BookstoreSelection, createSelection, isSameSelection } from '@/lib/bookstoreSelection';
-import { orderChange } from '@/lib/orderChange';
 import type { Order, SearchSettings } from '@/lib/searchParams';
+import { sameRun } from '@/lib/searchRun';
 import { useStartSearch } from '@/lib/useStartSearch';
 
 /** The order is always in the URL, because a search record has none (ADR 0005). */
@@ -78,7 +78,7 @@ export const useCurrentSearch = () => {
       navigate({
         to: '.',
         search: (previous) => ({ ...previous, order: next }),
-        state: orderChange,
+        state: sameRun,
         // The address of a running search is temporary, so it gets only one history entry.
         replace: !searchId,
       });

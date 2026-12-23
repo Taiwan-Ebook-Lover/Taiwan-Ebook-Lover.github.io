@@ -94,13 +94,21 @@ export const searchRecordQuery = (id: string) =>
     staleTime: 'static',
   });
 
-/** Runs a search and resolves to its id. The results are cached under `searchRecordQuery`. */
-export const newSearchQuery = (input: SearchInput) =>
+/**
+ * Runs a search and resolves to its id. The results are cached under `searchRecordQuery`. Each
+ * `run` asks the bookstores again (#220), and never more than once, however often a visitor goes
+ * back to it.
+ */
+export const newSearchQuery = (input: SearchInput, run?: number) =>
   queryOptions({
-    queryKey: ['newSearch', input],
+    queryKey: ['newSearch', input, run],
     queryFn: async ({ client }) => {
       const record = await createSearch(input);
       client.setQueryData(searchRecordQuery(record.id).queryKey, record);
       return record.id;
     },
+    staleTime: 'static',
+    gcTime: Infinity,
+    // Fails without a connection, instead of waiting for one with nothing that the visitor can do.
+    networkMode: 'always',
   });

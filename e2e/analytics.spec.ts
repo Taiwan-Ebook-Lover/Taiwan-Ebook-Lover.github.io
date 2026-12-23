@@ -133,6 +133,68 @@ test.describe('搜尋', () => {
     expect(await pagePaths(page)).toHaveLength(2);
   });
 
+  test('同一個關鍵字再搜尋一次，算另一次搜尋與另一次看到結果', async ({ page, api }) => {
+    await search(page);
+    await page.getByRole('link', { name: '回首頁' }).click();
+    await expectHomePage(page);
+    await searchFor(page, '小王子');
+    await expectResultsPage(page);
+    await expect(page).toHaveURL(/e2eRecord2$/);
+    expect(api.receivedSearches).toHaveLength(2);
+    expect(await events(page, 'search')).toHaveLength(2);
+    expect(await events(page, 'view_search_results')).toHaveLength(2);
+  });
+
+  test('被新的搜尋取代、沒有顯示過的結果，晚到時不算看到結果', async ({ page }) => {
+    await openHome(page);
+    const searches = await holdSearches(page);
+    await searchFor(page, '小王子');
+    await expect(page.getByRole('heading', { name: '正在搜尋「小王子」' })).toBeVisible();
+    await searchFor(page, '國王');
+    await expect.poll(searches.count).toBe(2);
+    await searches.release(1);
+    await expectResultsPage(page);
+    await searches.release();
+    await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 300)));
+
+    expect((await events(page, 'search')).map(({ search_term }) => search_term)).toEqual([
+      '小王子',
+      '國王',
+    ]);
+    await expectEvents(page, 'view_search_results', [{ search_term: '國王' }]);
+  });
+
+  test('等待時離開不算看到結果；按上一頁看到時才算一次，也不算另一次搜尋', async ({ page }) => {
+    await openHome(page);
+    const searches = await holdSearches(page);
+    await searchFor(page, '小王子');
+    await expect(page.getByRole('heading', { name: '正在搜尋「小王子」' })).toBeVisible();
+    await page.getByRole('link', { name: '回首頁' }).click();
+    await expectHomePage(page);
+    await searches.release();
+    await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 300)));
+    await expectHomePage(page);
+    expect(await events(page, 'view_search_results')).toEqual([]);
+
+    await page.goBack();
+    await expectResultsPage(page);
+    await expectEvents(page, 'view_search_results', [{ search_term: '小王子' }]);
+    expect(await events(page, 'search')).toHaveLength(1);
+    expect(searches.count()).toBe(1);
+  });
+
+  test('等待時改排序，看到結果仍只算一次', async ({ page }) => {
+    await openHome(page);
+    const searches = await holdSearches(page);
+    await searchFor(page, '小王子');
+    await expect(page.getByRole('heading', { name: '正在搜尋「小王子」' })).toBeVisible();
+    await applyOrder(page, '價格由低至高');
+    await searches.release();
+    await expectResultsPage(page);
+    await expectEvents(page, 'view_search_results', [{ search_term: '小王子' }]);
+    expect(await events(page, 'search')).toHaveLength(1);
+  });
+
   test('請求失敗後重試是一次新的搜尋，來源是 retry', async ({ page, api }) => {
     api.isSearchDown = true;
     await openHome(page);
