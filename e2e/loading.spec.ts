@@ -102,6 +102,36 @@ test('首次搜尋：Book Street 在搜尋提示上方，側欄的書店顯示�
   expect(api.receivedSearches).toHaveLength(1);
 });
 
+for (const [contrast, opacity] of [
+  ['no-preference', '0.6'],
+  ['more', '1'],
+] as const) {
+  for (const viewport of [
+    { width: 1440, height: 900 },
+    { width: 1194, height: 834 },
+  ]) {
+    test(`首次搜尋時側欄照原型變淡，回應後恢復（prefers-contrast: ${contrast}，寬 ${viewport.width}）`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ contrast });
+      await page.setViewportSize(viewport);
+      const searches = await holdSearches(page);
+      const listOpacity = () =>
+        page
+          .getByRole('tablist')
+          .evaluate((list) => list.parentElement && getComputedStyle(list.parentElement).opacity);
+      await page.goto('/');
+      await searchFor(page, '小王子');
+      await expect(page.getByRole('tab', { name: '全部書店 查詢中' })).toBeVisible();
+      await expect.poll(listOpacity).toBe(opacity);
+
+      await searches.release();
+      await expectResultsPage(page);
+      await expect.poll(listOpacity).toBe('1');
+    });
+  }
+}
+
 test('結果頁套用新範圍時重新查詢，期間顯示載入動畫；只改排序不重查，也沒有動畫', async ({
   page,
   api,

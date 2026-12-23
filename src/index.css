@@ -1402,7 +1402,7 @@
 }
 
 /*
- * The prototype dims the sidebar while the search has failed or has no record. With 提高對比 it
+ * The prototype dims the sidebar while the search runs, has failed or has no record. With 提高對比 it
  * keeps its full contrast.
  */
 :root:not([data-contrast='more']) .results-dimmed {

@@ -120,7 +120,7 @@ const WideLayout = ({
             書店
           </p>
           {entries && (
-            <div className={isListDimmed(outcome) ? 'results-dimmed' : ''}>
+            <div className={isListDimmed(entries, outcome) ? 'results-dimmed' : ''}>
               <BookstoreList
                 entries={entries}
                 // The mini spines are wider than a number: the rows of the prototype make room for
