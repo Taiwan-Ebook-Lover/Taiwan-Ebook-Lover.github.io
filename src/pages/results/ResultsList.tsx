@@ -1,6 +1,6 @@
 import { hasPrice } from '@/api/searches';
+import BookstoreLogo from '@/components/BookstoreLogo';
 import { ExternalIcon } from '@/components/icons';
-import { bookstoreLogo } from '@/lib/bookstoreLogo';
 import { bylineParts, formatPrice } from './bookText';
 import Cover from './Cover';
 import type { TableRow } from './ResultsTable';
@@ -74,10 +74,9 @@ const ResultsList = ({ rows, onOpen }: ResultsListProps) => (
             </div>
             <div className="mt-[9px] flex items-center gap-[6px] md:contents">
               <span className="flex min-w-0 items-center gap-[6px] text-[13px] text-results-seller md:col-start-2 md:row-start-2 md:gap-[8px] md:self-start md:text-[15px]">
-                <img
-                  src={bookstoreLogo(bookstore.id)}
-                  alt=""
-                  className="size-[17px] shrink-0 rounded-[4px] bg-logo-backdrop md:size-[21px] md:rounded-[5px]"
+                <BookstoreLogo
+                  id={bookstore.id}
+                  className="size-[17px] shrink-0 rounded-[4px] md:size-[21px] md:rounded-[5px]"
                 />
                 <span className="truncate">{bookstore.displayName}</span>
               </span>

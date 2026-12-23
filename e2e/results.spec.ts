@@ -5,6 +5,7 @@ import {
   expect,
   expectHomePage,
   expectResultsPage,
+  homeFilterButton,
   keywordInput,
   openedAddress,
   searchFor,
@@ -238,6 +239,37 @@ for (const viewport of [
       expect(isBeside || isBelow, price).toBe(true);
       expect(amount.x + amount.width).toBeLessThanOrEqual(viewport.width);
     }
+  });
+}
+
+for (const layout of ['desktop', 'tablet', 'phone'] as const) {
+  test(`網站還沒有圖示的書店，用通用的書店圖示${layouts[layout].label}`, async ({ page, api }) => {
+    await page.setViewportSize(layouts[layout].viewport);
+    const newStore = { ...readmoo, id: 'newStore', displayName: '新書店' };
+    api.bookstores = [newStore, kobo];
+    const { id, results } = api.addRecord('小王子');
+    results[0].books = [{ ...booksByStore[readmoo.id][0], title: '測試書新' }];
+    // An image without a source is the white square.
+    const emptyImages = page.locator('img:not([src])');
+    const genericIcon = (place: ReturnType<typeof page.locator>) =>
+      place.locator('svg').first().locator('path[d^="M4 13v8h16"]');
+
+    await page.goto(`/searches/${id}`);
+    await expect(bookTitles(page)).toHaveCount(3);
+    const seller = page.getByRole('tabpanel').getByText('新書店', { exact: true }).locator('..');
+    await expect(genericIcon(seller)).toBeVisible();
+    if (layout !== 'desktop') await bookstoreSwitcher(page).click();
+    await expect(genericIcon(page.getByRole('tab', { name: '新書店' }))).toBeVisible();
+    await expect(emptyImages).toHaveCount(0);
+
+    await page.goto('/');
+    await page.getByRole('button', { name: '查看支援書店' }).click();
+    await expect(genericIcon(page.getByRole('link', { name: '新書店' }))).toBeVisible();
+    await expect(emptyImages).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await homeFilterButton(page).click();
+    await expect(genericIcon(page.getByRole('checkbox', { name: '新書店' }))).toBeVisible();
+    await expect(emptyImages).toHaveCount(0);
   });
 }
 

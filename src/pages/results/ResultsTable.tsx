@@ -1,7 +1,7 @@
 import type { Bookstore } from '@/api/bookstores';
 import { type Book, hasPrice } from '@/api/searches';
+import BookstoreLogo from '@/components/BookstoreLogo';
 import { ExternalIcon } from '@/components/icons';
-import { bookstoreLogo } from '@/lib/bookstoreLogo';
 import { byline, formatPrice } from './bookText';
 import Cover from './Cover';
 
@@ -79,10 +79,9 @@ const ResultsTable = ({ rows, onOpen }: ResultsTableProps) => (
             </td>
             <td className="pr-(--gap)">
               <span className="flex items-center gap-[8px] text-[15px] text-results-seller">
-                <img
-                  src={bookstoreLogo(bookstore.id)}
-                  alt=""
-                  className="size-[21px] shrink-0 rounded-[5px] bg-logo-backdrop"
+                <BookstoreLogo
+                  id={bookstore.id}
+                  className="size-[21px] shrink-0 rounded-[5px]"
                 />
                 <span className="truncate">{bookstore.displayName}</span>
               </span>
