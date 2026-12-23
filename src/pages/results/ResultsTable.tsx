@@ -89,8 +89,9 @@ const ResultsTable = ({ rows, onOpen }: ResultsTableProps) => (
             <td>
               <span className="flex items-center justify-end gap-[9px] text-[15px] whitespace-nowrap text-accent">
                 {hasPrice(book) ? (
-                  // A long price goes on below its currency, and not over the name of the bookstore.
-                  <strong className="text-right font-[system-ui] text-[20px] font-semibold whitespace-normal">
+                  // A long price goes on in the next line, after its currency where it can, and never over
+                  // the name of the bookstore. How long it is depends on the font of the system.
+                  <strong className="text-right font-[system-ui] text-[20px] font-semibold wrap-anywhere whitespace-normal">
                     {formatPrice(book.price, book.priceCurrency || undefined)}
                   </strong>
                 ) : (

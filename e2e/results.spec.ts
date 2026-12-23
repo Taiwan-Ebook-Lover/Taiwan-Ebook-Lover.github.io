@@ -225,12 +225,12 @@ for (const viewport of [
     api.bookstores = [{ ...readmoo, id: 'playStore', displayName: 'Google Play 圖書' }];
     const { id, results } = api.addRecord('小王子');
     const [book] = booksByStore[readmoo.id];
-    results[0].books = [123456, 1234567, 12345678].map((price) => ({ ...book, price }));
+    results[0].books = [123456, 1234567, 1234567890].map((price) => ({ ...book, price }));
     await page.goto(`/searches/${id}`);
     await expect(bookTitles(page)).toHaveCount(3);
 
     const books = page.getByRole('tabpanel');
-    for (const [index, price] of ['NT$ 123,456', 'NT$ 1,234,567', 'NT$ 12,345,678'].entries()) {
+    for (const [index, price] of ['NT$ 123,456', 'NT$ 1,234,567', 'NT$ 1,234,567,890'].entries()) {
       const name = await books.getByText('Google Play 圖書', { exact: true }).nth(index).boundingBox();
       const amount = await books.getByText(price, { exact: true }).boundingBox();
       if (!name || !amount) throw new Error('The book misses its bookstore or its price.');
