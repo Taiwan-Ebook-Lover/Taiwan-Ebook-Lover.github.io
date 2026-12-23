@@ -1,24 +1,16 @@
 import { Dialog } from 'radix-ui';
-import { useRef, useState } from 'react';
 import AppearanceOptions from '@/components/AppearanceOptions';
 import { AppBadges } from '@/components/GetApp';
 import { phoneCircleClassName, popupPrimaryActionClassName } from '@/components/glass';
 import { GlassDialogClose, GlassDialogPanel } from '@/components/GlassDialog';
 import { BookIcon, MoreIcon, ShareIcon } from '@/components/icons';
 import { track } from '@/lib/analytics';
+import { closeOverlay, keepFocusInNextOverlay, type OverlayState } from './overlay';
 import SharePanel from './SharePanel';
 import { MenuRow, ToolMenuPanel } from './ToolMenu';
 import { tabletToolClassName, wideToolClassName } from './toolStyles';
 
-export type MoreDialog = 'share' | 'app';
-
-/** The dialog that is open. The page keeps it, because every layout has a menu of its own. */
-export interface MoreMenuState {
-  dialog: MoreDialog | undefined;
-  onDialogChange: (dialog: MoreDialog | undefined) => void;
-}
-
-interface MoreMenuProps extends MoreMenuState {
+interface MoreMenuProps extends OverlayState {
   look: 'wide' | 'tablet' | 'phone';
   /** Without a record there is nothing to share, so the menu leaves it out. */
   canShare: boolean;
@@ -43,47 +35,36 @@ const buttonClassNames = {
  */
 const MoreMenu = ({
   look,
-  dialog,
-  onDialogChange,
+  overlay,
+  onOverlayChange,
   canShare,
   description,
   anchorClassName = '',
 }: MoreMenuProps) => {
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const isPhone = look === 'phone';
-  const shown = dialog ?? (isMenuOpen ? 'options' : undefined);
-
-  const show = (next: MoreDialog | 'options' | undefined) => {
-    setIsMenuOpen(next === 'options');
-    onDialogChange(next === 'options' ? undefined : next);
-  };
-
-  // A panel gives the focus back a moment after it closed, when the next one may have it already.
-  // The button knows whether one is open by then; this function is from before.
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const keepFocusInNextPanel = (event: Event) => {
-    if (triggerRef.current?.dataset.state === 'open') event.preventDefault();
-  };
+  const type = overlay?.type;
+  const isOpen = type === 'more' || type === 'share' || type === 'app';
 
   const dialogLook = isPhone ? 'sheet' : 'results';
 
   return (
     <Dialog.Root
-      open={Boolean(shown)}
-      modal={isPhone || shown !== 'options'}
-      onOpenChange={(isOpen) => show(isOpen ? 'options' : undefined)}
+      open={isOpen}
+      modal={isPhone || type !== 'more'}
+      onOpenChange={(open) =>
+        onOverlayChange(open ? { type: 'more' } : closeOverlay('more', 'share', 'app'))
+      }
     >
       <Dialog.Trigger
-        ref={triggerRef}
         aria-label="更多操作"
         className={buttonClassNames[look]}
       >
         <MoreIcon className={look === 'wide' ? 'size-[20px]' : 'size-[1.22em]'} />
       </Dialog.Trigger>
-      {shown === 'options' && (
+      {type === 'more' && (
         <ToolMenuPanel
           isPhone={isPhone}
-          onCloseAutoFocus={keepFocusInNextPanel}
+          onCloseAutoFocus={keepFocusInNextOverlay}
           Icon={MoreIcon}
           title="更多操作"
           description={description}
@@ -94,7 +75,7 @@ const MoreMenu = ({
               Icon={ShareIcon}
               label="分享搜尋結果"
               isPhone={isPhone}
-              onClick={() => show('share')}
+              onClick={() => onOverlayChange({ type: 'share' })}
             />
           )}
           <MenuRow
@@ -103,7 +84,7 @@ const MoreMenu = ({
             isPhone={isPhone}
             onClick={() => {
               track('open_get_app', {});
-              show('app');
+              onOverlayChange({ type: 'app' });
             }}
           />
           <div
@@ -113,17 +94,17 @@ const MoreMenu = ({
           </div>
         </ToolMenuPanel>
       )}
-      {shown === 'share' && (
+      {type === 'share' && (
         <SharePanel
           look={dialogLook}
-          onCloseAutoFocus={keepFocusInNextPanel}
+          onCloseAutoFocus={keepFocusInNextOverlay}
           description={description}
         />
       )}
-      {shown === 'app' && (
+      {type === 'app' && (
         <GlassDialogPanel
           look={dialogLook}
-          onCloseAutoFocus={keepFocusInNextPanel}
+          onCloseAutoFocus={keepFocusInNextOverlay}
           Icon={BookIcon}
           title="下載 App"
           description="選擇下載平台"

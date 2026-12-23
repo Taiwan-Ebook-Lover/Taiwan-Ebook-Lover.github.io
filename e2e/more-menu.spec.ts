@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { type MockApi, readmoo } from './support/mockApi';
 import {
+  bookstoreSwitcher,
   clickOutsideDialog,
   expect,
   expectApplied,
@@ -237,5 +238,20 @@ test('從 ⋯ 直接點篩選與排序：一次只有一個選單', async ({ pag
   await expect(page.getByRole('dialog')).toHaveCount(1);
   await moreButton(page).click();
   await expect(page.getByRole('dialog', { name: '更多操作' })).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(1);
+});
+
+test('從切換書店直接點篩選與排序再點回來：新的浮層留著，焦點在裡面', async ({ page, api }) => {
+  await page.setViewportSize(sizes.tablet.viewport);
+  await openRecord(page, api);
+  const switcher = page.getByRole('dialog', { name: '切換書店' });
+  const menu = page.getByRole('dialog', { name: '篩選與排序' });
+  await bookstoreSwitcher(page).click();
+  await expect(switcher.getByRole('tab', { name: /^全部/ })).toBeFocused();
+  await filterSortButton(page).click();
+  await expect(menu.getByRole('button', { name: /^篩選書店/ })).toBeFocused();
+  await expect(page.getByRole('dialog')).toHaveCount(1);
+  await bookstoreSwitcher(page).click();
+  await expect(switcher.getByRole('tab', { name: /^全部/ })).toBeFocused();
   await expect(page.getByRole('dialog')).toHaveCount(1);
 });

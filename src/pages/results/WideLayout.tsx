@@ -16,9 +16,10 @@ import {
 import BookstoreSwitcher from './BookstoreSwitcher';
 import type { useCurrentSearch } from './currentSearch';
 import FilterSortMenu from './FilterSortMenu';
-import { editField, useKeywordEditing } from './keywordEditing';
+import { editField, type KeywordEditing } from './keywordEditing';
 import LogoLink from './LogoLink';
-import MoreMenu, { type MoreMenuState } from './MoreMenu';
+import MoreMenu from './MoreMenu';
+import { type OverlayState, switcherState } from './overlay';
 import SearchField from './SearchField';
 import { describeSearch } from './searchSummary';
 
@@ -52,7 +53,8 @@ interface WideLayoutProps {
   entries: BookstoreEntry[] | undefined;
   current: BookstoreEntry | undefined;
   outcome: SearchOutcome | undefined;
-  more: MoreMenuState;
+  overlays: OverlayState;
+  editing: KeywordEditing;
   /** The notice of a partial failure, above the names of the columns. */
   notice: ReactNode;
   isCollapsed: boolean;
@@ -72,7 +74,8 @@ const WideLayout = ({
   entries,
   current,
   outcome,
-  more,
+  overlays,
+  editing,
   notice,
   isCollapsed,
   onCollapsedChange,
@@ -84,8 +87,14 @@ const WideLayout = ({
   const hasSidebar = !isCollapsed;
   const count = current && headerCount(current);
   const hasTable = count !== undefined;
-  const editing = useKeywordEditing(search);
   const fieldRef = useRef<HTMLInputElement>(null);
+  const switcher = switcherState(overlays);
+  // 切換書店 of a narrower layout goes on in the sidebar, which has the same bookstores.
+  const takeOverSwitcher = (sidebar: HTMLDivElement | null) => {
+    if (!sidebar) return;
+    sidebar.querySelector<HTMLElement>('[role=tab][data-state=active]')?.focus();
+    switcher.onOpenChange(false);
+  };
   useSearchShortcut(() => editField(fieldRef.current, editing));
   // Where the menus of the toolbar open, in the portals outside of this layout.
   const menuAnchor = `${sizes} ${hasSidebar ? '[--edge:var(--pad)]' : '[--edge:5vw]'} top-[calc(var(--mh)-11px)] [--menu-right:calc(var(--edge)+var(--field-width,var(--field))+74px)] [--sort-right:calc(var(--edge)+var(--field-width,var(--field))+16px)]`;
@@ -100,7 +109,10 @@ const WideLayout = ({
         className={`results-scrim pointer-events-none fixed inset-y-0 right-0 -z-1 ${hasSidebar ? 'left-(--rail)' : 'left-0'}`}
       />
       {hasSidebar && (
-        <div className="results-sidebar fixed inset-y-0 left-0 z-20 w-(--rail) overflow-y-auto px-[15px] pb-[24px]">
+        <div
+          ref={switcher.isOpen ? takeOverSwitcher : undefined}
+          className="results-sidebar fixed inset-y-0 left-0 z-20 w-(--rail) overflow-y-auto px-[15px] pb-[24px]"
+        >
           <div className="flex h-(--mh) items-center pl-[12px]">
             <LogoLink className="w-[46px]" />
           </div>
@@ -148,6 +160,7 @@ const WideLayout = ({
                   {!hasSidebar && entries ? (
                     <BookstoreSwitcher
                       entries={entries}
+                      {...switcher}
                       triggerClassName="min-w-0 cursor-pointer truncate rounded-[8px] outline-offset-2 outline-focus hover:opacity-80 focus-visible:outline-2"
                     >
                       <span className="sr-only">切換書店：</span>
@@ -169,6 +182,7 @@ const WideLayout = ({
                 <div className="glass-toolbar flex h-[44px] shrink-0 items-center rounded-[30px] px-[1px]">
                   <FilterSortMenu
                     look="wide"
+                    {...overlays}
                     bookstores={bookstores}
                     onApplyBookstores={applyBookstores}
                     order={order}
@@ -177,7 +191,7 @@ const WideLayout = ({
                   />
                   <MoreMenu
                     look="wide"
-                    {...more}
+                    {...overlays}
                     canShare={hasRecord(entries)}
                     description={describeSearch(search.searchedKeyword, entries)}
                     anchorClassName={menuAnchor}

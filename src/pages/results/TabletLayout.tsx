@@ -14,9 +14,10 @@ import {
 import BookstoreSwitcher from './BookstoreSwitcher';
 import type { useCurrentSearch } from './currentSearch';
 import FilterSortMenu from './FilterSortMenu';
-import { editField, useKeywordEditing } from './keywordEditing';
+import { editField, type KeywordEditing } from './keywordEditing';
 import LogoLink from './LogoLink';
-import MoreMenu, { type MoreMenuState } from './MoreMenu';
+import MoreMenu from './MoreMenu';
+import { type OverlayState, switcherState } from './overlay';
 import { currentBookstoreHeadingId } from './resultsView';
 import SearchField from './SearchField';
 import { describeSearch } from './searchSummary';
@@ -30,7 +31,8 @@ interface TabletLayoutProps {
   entries: BookstoreEntry[] | undefined;
   current: BookstoreEntry | undefined;
   outcome: SearchOutcome | undefined;
-  more: MoreMenuState;
+  overlays: OverlayState;
+  editing: KeywordEditing;
   /** The notice of a partial failure, above the books. */
   notice: ReactNode;
   /** The heading of the page, for screen readers. */
@@ -49,14 +51,14 @@ const TabletLayout = ({
   entries,
   current,
   outcome,
-  more,
+  overlays,
+  editing,
   notice,
   heading,
   children,
 }: TabletLayoutProps) => {
   const isScrolled = useIsScrolledPast(1);
   const { keyword, setKeyword, bookstores, applyBookstores, order, applyOrder } = search;
-  const editing = useKeywordEditing(search);
   const fieldRef = useRef<HTMLInputElement>(null);
   const toolRef = useRef<HTMLButtonElement>(null);
   // A token leaves with the focus on it, which goes to where the condition was applied.
@@ -86,6 +88,7 @@ const TabletLayout = ({
               >
                 <BookstoreSwitcher
                   entries={entries}
+                  {...switcherState(overlays)}
                   anchorClassName="top-[73px] left-[56px]"
                   triggerClassName="flex min-w-0 cursor-pointer items-center gap-[6px] rounded-[8px] outline-offset-2 outline-focus hover:opacity-80 focus-visible:outline-2"
                 >
@@ -107,6 +110,7 @@ const TabletLayout = ({
               <div className="glass-toolbar flex h-[44px] shrink-0 items-center rounded-[30px] px-[1px]">
                 <FilterSortMenu
                   look="tablet"
+                  {...overlays}
                   buttonRef={toolRef}
                   bookstores={bookstores}
                   onApplyBookstores={applyBookstores}
@@ -116,7 +120,7 @@ const TabletLayout = ({
                 />
                 <MoreMenu
                   look="tablet"
-                  {...more}
+                  {...overlays}
                   canShare={hasRecord(entries)}
                   description={describeSearch(search.searchedKeyword, entries)}
                   anchorClassName={menuAnchor}

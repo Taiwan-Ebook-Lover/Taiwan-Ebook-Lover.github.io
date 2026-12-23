@@ -1,5 +1,5 @@
 import { Dialog } from 'radix-ui';
-import { type ReactNode, useState } from 'react';
+import type { ReactNode } from 'react';
 import { popupPrimaryActionClassName } from '@/components/glass';
 import { CloseIcon, StoreIcon } from '@/components/icons';
 import { track } from '@/lib/analytics';
@@ -10,6 +10,9 @@ import { allBookstores, useResultsView } from './resultsView';
 interface PhoneSwitcherProps {
   /** 全部書店 and the bookstores of the search. The sheet lists the bookstores only. */
   entries: BookstoreEntry[];
+  /** The page keeps it, for the switcher of the next layout (`Overlay`). */
+  isOpen: boolean;
+  onOpenChange: (isOpen: boolean) => void;
   /** The current bookstore and its number of books, which open the sheet. */
   children: ReactNode;
   triggerClassName: string;
@@ -23,8 +26,14 @@ interface PhoneSwitcherProps {
  * dialog: the focus stays inside, and Escape, the close button or a tap outside closes it and gives
  * the focus back. Choosing a bookstore only changes the books that are shown.
  */
-const PhoneSwitcher = ({ entries, children, triggerClassName, limitedTo }: PhoneSwitcherProps) => {
-  const [isOpen, setIsOpen] = useState(false);
+const PhoneSwitcher = ({
+  entries,
+  isOpen,
+  onOpenChange,
+  children,
+  triggerClassName,
+  limitedTo,
+}: PhoneSwitcherProps) => {
   const { selectView } = useResultsView();
   const bookstores = entries.filter(({ id }) => id !== allBookstores);
   const isSearching = bookstores.some(({ status }) => status.type === 'pending');
@@ -33,7 +42,7 @@ const PhoneSwitcher = ({ entries, children, triggerClassName, limitedTo }: Phone
     <Dialog.Root
       open={isOpen}
       onOpenChange={(open) => {
-        setIsOpen(open);
+        onOpenChange(open);
         if (open) track('open_bookstore_switcher', {});
       }}
     >
@@ -76,7 +85,7 @@ const PhoneSwitcher = ({ entries, children, triggerClassName, limitedTo }: Phone
           </header>
           {/* The padding is also room for the focus outlines, which the scroll area would cut off. */}
           <div className="min-h-0 overflow-y-auto p-[14px]">
-            <BookstoreList entries={bookstores} look="sheet" onChoose={() => setIsOpen(false)} />
+            <BookstoreList entries={bookstores} look="sheet" onChoose={() => onOpenChange(false)} />
           </div>
           <footer className="flex shrink-0 justify-end border-t border-results-rule-strong px-[14px] py-[13px]">
             <Dialog.Close

@@ -11,21 +11,16 @@ import {
   type SearchOutcome,
 } from './bookstoreEntries';
 import type { useCurrentSearch } from './currentSearch';
-import {
-  editField,
-  type KeywordEditing,
-  useKeyboardInset,
-  useKeywordEditing,
-} from './keywordEditing';
+import { editField, type KeywordEditing, useKeyboardInset } from './keywordEditing';
 import LogoLink from './LogoLink';
-import type { MoreMenuState } from './MoreMenu';
+import { type OverlayState, switcherState } from './overlay';
 import PhoneSwitcher from './PhoneSwitcher';
 import { limitResultsPaintWait, useIsResultsPainted } from './resultsPaint';
 import { allBookstores, currentBookstoreHeadingId, useResultsView } from './resultsView';
 import SearchField from './SearchField';
 import { describePhoneView, describeSearch, isAnyApplied } from './searchSummary';
 
-// The menus load after the results are painted.
+// The menus load after the results are painted, unless the page showed another layout before.
 const PhoneMoreMenu = lazy(() => import('./MoreMenu'));
 const PhoneFilterMenu = lazy(() => import('./FilterSortMenu'));
 
@@ -35,11 +30,17 @@ interface PhoneLayoutProps {
   entries: BookstoreEntry[] | undefined;
   current: BookstoreEntry | undefined;
   outcome: SearchOutcome | undefined;
-  more: MoreMenuState;
+  overlays: OverlayState;
+  editing: KeywordEditing;
   /** The notice of a partial failure, below the header. */
   notice: ReactNode;
   /** The heading of the page, for screen readers. */
   heading: ReactNode;
+  /**
+   * Whether the window had another layout before. Its results are painted then, and a menu can be
+   * open, so the menus do not wait, and their code loads while the layout before still shows.
+   */
+  isSwitched: boolean;
   children: ReactNode;
 }
 
@@ -65,26 +66,40 @@ const filterPlaceholder = (isApplied: boolean) => (
   </button>
 );
 
+interface PhoneMenuProps extends Pick<PhoneLayoutProps, 'isSwitched'> {
+  placeholder: ReactNode;
+  children: ReactNode;
+}
+
+/** A menu, or its placeholder until the results are painted and its code is loaded. */
+const PhoneMenu = ({ isSwitched, placeholder, children }: PhoneMenuProps) => {
+  const isPainted = useIsResultsPainted();
+  // Without a boundary of its own, the layout before stays until the menu is there.
+  if (isSwitched) return children;
+  return isPainted ? <Suspense fallback={placeholder}>{children}</Suspense> : placeholder;
+};
+
 /** The hint of the field at the bottom, which shows no keyword: the header has it. */
 const phoneFieldHint = '搜尋書名或 ISBN';
 
-interface PhoneBarProps extends Pick<PhoneLayoutProps, 'search' | 'entries'> {
-  editing: KeywordEditing;
-}
+type PhoneBarProps = Pick<
+  PhoneLayoutProps,
+  'search' | 'entries' | 'overlays' | 'editing' | 'isSwitched'
+>;
 
 /**
  * The bar at the bottom: the search field and 篩選與排序. Once the page is scrolled, 回到頁首 shows
  * on the left and the field becomes a button with a magnifier. While the keyword is edited, the
  * field is above the keyboard of the system, with 取消 in place of 篩選與排序.
  */
-const PhoneBar = ({ search, entries, editing }: PhoneBarProps) => {
+const PhoneBar = ({ search, entries, overlays, editing, isSwitched }: PhoneBarProps) => {
   const isScrolled = useIsScrolledPast(backToTopFrom);
   const keyboardInset = useKeyboardInset();
   const inputRef = useRef<HTMLInputElement>(null);
+  const magnifierRef = useRef<HTMLButtonElement>(null);
   const { keyword, setKeyword, bookstores, applyBookstores, order, applyOrder } = search;
   const { isEditing } = editing;
   const hasField = !isScrolled || isEditing;
-  const isPainted = useIsResultsPainted();
   const { view } = useResultsView();
   // Green whenever the visitor does not look at everything, as on the home page once a single
   // bookstore is applied (#210): one bookstore, a filter, or an order other than 綜合排序.
@@ -111,6 +126,7 @@ const PhoneBar = ({ search, entries, editing }: PhoneBarProps) => {
         <SearchField
           look="phone"
           inputRef={inputRef}
+          collapsedRef={magnifierRef}
           value={isEditing ? keyword : ''}
           placeholder={isEditing ? undefined : phoneFieldHint}
           onChange={setKeyword}
@@ -120,6 +136,7 @@ const PhoneBar = ({ search, entries, editing }: PhoneBarProps) => {
         <>
           <PhoneBackToTop className={`${phoneCircleClassName} mr-auto size-[52px]`} />
           <button
+            ref={magnifierRef}
             type="button"
             aria-label="搜尋"
             onClick={openField}
@@ -129,22 +146,20 @@ const PhoneBar = ({ search, entries, editing }: PhoneBarProps) => {
           </button>
         </>
       )}
-      {!isEditing &&
-        (isPainted ? (
-          <Suspense fallback={filterPlaceholder(isApplied)}>
-            <PhoneFilterMenu
-              look="phone"
-              bookstores={bookstores}
-              onApplyBookstores={applyBookstores}
-              order={order}
-              onApplyOrder={applyOrder}
-              isHighlighted={isApplied}
-              description={describeSearch(search.searchedKeyword, entries)}
-            />
-          </Suspense>
-        ) : (
-          filterPlaceholder(isApplied)
-        ))}
+      {!isEditing && (
+        <PhoneMenu isSwitched={isSwitched} placeholder={filterPlaceholder(isApplied)}>
+          <PhoneFilterMenu
+            look="phone"
+            {...overlays}
+            bookstores={bookstores}
+            onApplyBookstores={applyBookstores}
+            order={order}
+            onApplyOrder={applyOrder}
+            isHighlighted={isApplied}
+            description={describeSearch(search.searchedKeyword, entries)}
+          />
+        </PhoneMenu>
+      )}
     </div>
   );
 };
@@ -171,14 +186,14 @@ const PhoneLayout = ({
   entries,
   current,
   outcome,
-  more,
+  overlays,
+  editing,
+  isSwitched,
   notice,
   heading,
   children,
 }: PhoneLayoutProps) => {
   const isScrolled = useIsScrolledPast(1);
-  const isPainted = useIsResultsPainted();
-  const editing = useKeywordEditing(search, { isPhone: true });
   // While the keyword is edited, the guide takes the place of the page, which keeps its scrolling.
   const pageClassName = editing.isEditing ? 'invisible' : '';
 
@@ -207,6 +222,7 @@ const PhoneLayout = ({
             <h2 id={currentBookstoreHeadingId} className="mt-px flex">
               <PhoneSwitcher
                 entries={entries}
+                {...switcherState(overlays)}
                 limitedTo={search.searchedBookstores?.length}
                 // The line of text is 18px high. `press-area` lets a finger hit more than it.
                 triggerClassName="press-area flex min-w-0 cursor-pointer items-center gap-[4px] rounded-[6px] text-[13px] leading-[18px] font-medium tracking-[0.02em] text-sidebar-caption outline-offset-2 outline-focus focus-visible:outline-2"
@@ -218,18 +234,14 @@ const PhoneLayout = ({
             </h2>
           )}
         </div>
-        {isPainted ? (
-          <Suspense fallback={morePlaceholder}>
-            <PhoneMoreMenu
-              look="phone"
-              {...more}
-              canShare={hasRecord(entries)}
-              description={describeSearch(search.searchedKeyword, entries)}
-            />
-          </Suspense>
-        ) : (
-          morePlaceholder
-        )}
+        <PhoneMenu isSwitched={isSwitched} placeholder={morePlaceholder}>
+          <PhoneMoreMenu
+            look="phone"
+            {...overlays}
+            canShare={hasRecord(entries)}
+            description={describeSearch(search.searchedKeyword, entries)}
+          />
+        </PhoneMenu>
       </header>
       {/* The space at the bottom keeps the last book above the bar. */}
       <main
@@ -240,7 +252,13 @@ const PhoneLayout = ({
         {children}
       </main>
       {editing.isEditing && <EditingGuide />}
-      <PhoneBar search={search} entries={entries} editing={editing} />
+      <PhoneBar
+        search={search}
+        entries={entries}
+        overlays={overlays}
+        editing={editing}
+        isSwitched={isSwitched}
+      />
     </div>
   );
 };

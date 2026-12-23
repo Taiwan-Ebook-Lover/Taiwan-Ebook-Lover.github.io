@@ -1,12 +1,16 @@
 import { Popover } from 'radix-ui';
-import { type ReactNode, useRef, useState } from 'react';
+import { type ReactNode, useRef } from 'react';
 import { CloseIcon, StoreIcon } from '@/components/icons';
 import { track } from '@/lib/analytics';
 import BookstoreList from './BookstoreList';
 import type { BookstoreEntry } from './bookstoreEntries';
+import { keepFocusInNextOverlay } from './overlay';
 
 interface BookstoreSwitcherProps {
   entries: BookstoreEntry[];
+  /** The page keeps it, for the switcher of the next layout (`Overlay`). */
+  isOpen: boolean;
+  onOpenChange: (isOpen: boolean) => void;
   /** The name of the current bookstore, which opens the switcher. */
   children: ReactNode;
   /** The class of the button around `children`. */
@@ -26,18 +30,19 @@ interface BookstoreSwitcherProps {
  */
 const BookstoreSwitcher = ({
   entries,
+  isOpen,
+  onOpenChange,
   children,
   triggerClassName,
   anchorClassName = 'top-[calc(var(--mh)-8px)] left-[25px]',
 }: BookstoreSwitcherProps) => {
-  const [isOpen, setIsOpen] = useState(false);
   const anchorRef = useRef<HTMLSpanElement>(null);
 
   return (
     <Popover.Root
       open={isOpen}
       onOpenChange={(open) => {
-        setIsOpen(open);
+        onOpenChange(open);
         if (open) track('open_bookstore_switcher', {});
       }}
     >
@@ -54,6 +59,7 @@ const BookstoreSwitcher = ({
           side="bottom"
           align="start"
           collisionPadding={16}
+          onCloseAutoFocus={keepFocusInNextOverlay}
           onOpenAutoFocus={(event) => {
             // The chosen bookstore gets the focus, where the arrow keys go on from.
             event.preventDefault();
@@ -78,7 +84,7 @@ const BookstoreSwitcher = ({
             <BookstoreList
               entries={entries}
               itemClassName="h-[46px] px-[14px]"
-              onChoose={() => setIsOpen(false)}
+              onChoose={() => onOpenChange(false)}
             />
           </div>
         </Popover.Content>

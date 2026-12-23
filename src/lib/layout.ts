@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useDeferredValue, useSyncExternalStore } from 'react';
 
 /**
  * The layouts of the results page, from `md` and `lg` in src/index.css (ADR 0014): the phone, the
@@ -25,7 +25,12 @@ const currentLayout = (): ResultsLayoutName => {
   return tablet.matches ? 'tablet' : 'phone';
 };
 
-export const useResultsLayout = () => useSyncExternalStore(subscribe, currentLayout);
+/**
+ * The layout for the width of the window. A switch is deferred: while the code of the next layout
+ * loads, React keeps the one before, in place of an empty page.
+ */
+export const useResultsLayout = () =>
+  useDeferredValue(useSyncExternalStore(subscribe, currentLayout));
 
 export const useIsWideLayout = () => useResultsLayout() === 'wide';
 

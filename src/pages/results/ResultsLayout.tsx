@@ -19,7 +19,8 @@ import {
   toUnknownEntries,
 } from './bookstoreEntries';
 import { useCurrentSearch } from './currentSearch';
-import type { MoreDialog } from './MoreMenu';
+import { useKeywordEditing } from './keywordEditing';
+import type { Overlay } from './overlay';
 import PhoneLayout from './PhoneLayout';
 import { PartialFailureNotice } from './ResultsMessage';
 import { allBookstores, resultsHeadingId, ResultsViewContext } from './resultsView';
@@ -30,8 +31,8 @@ const WideLayout = lazy(() => import('./WideLayout'));
 
 /**
  * The results page around its routes: the search that the visitor can change, the bookstore they
- * look at, and the layout for the width of the window. A window that is resized switches the
- * layout and keeps all of these (ADR 0014).
+ * look at, what is open or edited, and the layout for the width of the window. A window that is
+ * resized switches the layout and keeps all of these (ADR 0014).
  */
 const ResultsLayout = () => {
   const search = useCurrentSearch();
@@ -41,9 +42,11 @@ const ResultsLayout = () => {
   const recordResults = useShownResults(record);
   const layout = useResultsLayout();
   const isCollapsed = useIsSidebarCollapsed();
-  // Kept here, so that 分享搜尋結果 and 下載 App stay open when a window that is turned or resized
-  // switches the layout.
-  const [moreDialog, setMoreDialog] = useState<MoreDialog>();
+  const [firstLayout] = useState(layout);
+  const [isSwitched, setIsSwitched] = useState(false);
+  if (layout !== firstLayout && !isSwitched) setIsSwitched(true);
+  const [overlay, setOverlay] = useState<Overlay>();
+  const editing = useKeywordEditing(search);
 
   // A new search starts with all of its bookstores.
   const [chosen, setChosen] = useState({ searchId, view: allBookstores });
@@ -86,9 +89,14 @@ const ResultsLayout = () => {
   } else if (!searchId && isSearching && bookstores) {
     entries = toPendingEntries(search.searchedBookstores, bookstores);
   }
-  // The visitor can go back to a search without a record while 分享搜尋結果 is open.
-  if (moreDialog === 'share' && !hasRecord(entries)) setMoreDialog(undefined);
   const current = entries?.find(({ id }) => id === view);
+  // An overlay without its button is closed, so that it does not open again with the button: the
+  // editing hides the tools, and the visitor can go back to a search without a record.
+  const hasLostButton =
+    editing.isEditing ||
+    (overlay?.type === 'share' && !hasRecord(entries)) ||
+    (overlay?.type === 'switcher' && !current);
+  if (overlay && hasLostButton) setOverlay(undefined);
   const heading = (
     // 回到頁首, 重試 and 查看全部結果 move the focus here, at the start of the results.
     <h1 id={resultsHeadingId} tabIndex={-1} className="sr-only">
@@ -103,7 +111,8 @@ const ResultsLayout = () => {
     entries,
     current,
     outcome,
-    more: { dialog: moreDialog, onDialogChange: setMoreDialog },
+    overlays: { overlay, onOverlayChange: setOverlay },
+    editing,
     notice,
     heading,
     // The bookstores of a running search control the panel of 全部書店, which holds its message.
@@ -126,21 +135,19 @@ const ResultsLayout = () => {
         // bookstore is chosen, an arrow key only moves.
         activationMode={layout === 'wide' && !isCollapsed ? 'automatic' : 'manual'}
       >
-        {layout === 'phone' && <PhoneLayout {...layoutProps} />}
-        {layout === 'tablet' && (
-          <Suspense>
-            <TabletLayout {...layoutProps} />
-          </Suspense>
-        )}
-        {layout === 'wide' && (
-          <Suspense>
+        {/* One boundary for all of them: the layout before stays until the code of the next one is
+            loaded (`useResultsLayout`), so that nothing that is open goes away in between. */}
+        <Suspense>
+          {layout === 'phone' && <PhoneLayout {...layoutProps} isSwitched={isSwitched} />}
+          {layout === 'tablet' && <TabletLayout {...layoutProps} />}
+          {layout === 'wide' && (
             <WideLayout
               {...layoutProps}
               isCollapsed={isCollapsed}
               onCollapsedChange={setSidebarCollapsed}
             />
-          </Suspense>
-        )}
+          )}
+        </Suspense>
       </Tabs.Root>
     </ResultsViewContext>
   );

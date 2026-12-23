@@ -1,18 +1,17 @@
 import { Dialog } from 'radix-ui';
-import { type ReactNode, type Ref, useRef, useState } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { FilterPanel } from '@/components/FilterDialog';
 import { phoneCircleClassName } from '@/components/glass';
 import { FilterIcon, SortIcon } from '@/components/icons';
 import { SortPanel } from '@/components/SortDialog';
 import type { BookstoreSelection } from '@/lib/bookstoreSelection';
 import { type Order, orderLabel } from '@/lib/searchParams';
+import { closeOverlay, keepFocusInNextOverlay, type OverlayState } from './overlay';
 import { describeApplied, describeAppliedBriefly, isAnyApplied } from './searchSummary';
 import { MenuRow, ToolMenuPanel } from './ToolMenu';
 import { tabletToolClassName, wideToolClassName } from './toolStyles';
 
-type Panel = 'options' | 'filter' | 'sort';
-
-interface FilterSortMenuProps {
+interface FilterSortMenuProps extends OverlayState {
   look: 'wide' | 'tablet' | 'phone';
   bookstores: BookstoreSelection;
   onApplyBookstores: (value: BookstoreSelection) => void;
@@ -58,11 +57,13 @@ const MenuRows = ({ bookstores, order, isPhone, onChoose }: MenuRowsProps) => {
  * 篩選與排序 (#196, docs/redesign-spec.md 3.3): the button of the toolbar opens a menu with the
  * applied bookstores and order, and each row goes on to its dialog. The three are one dialog that
  * changes its content, so that closing any of them drops its draft and gives the focus back to the
- * button. On a phone all of them are bottom sheets. On the other layouts the menu and 排序方式 hang
+ * button. The page keeps which one is open, and its draft (`Overlay`). On a phone all of them are bottom sheets. On the other layouts the menu and 排序方式 hang
  * below the toolbar, and 篩選書店 is in the middle of the page.
  */
 const FilterSortMenu = ({
   look,
+  overlay,
+  onOverlayChange,
   bookstores,
   onApplyBookstores,
   order,
@@ -72,19 +73,10 @@ const FilterSortMenu = ({
   description,
   buttonRef,
 }: FilterSortMenuProps) => {
-  const [panel, setPanel] = useState<Panel>();
-  // A panel gives the focus back a moment after it closed, when the next one may have it already.
-  const openPanel = useRef<Panel>(undefined);
   const isPhone = look === 'phone';
-
-  const show = (next: Panel | undefined) => {
-    openPanel.current = next;
-    setPanel(next);
-  };
-  const close = () => show(undefined);
-  const keepFocusInNextPanel = (event: Event) => {
-    if (openPanel.current) event.preventDefault();
-  };
+  const isOpen =
+    overlay?.type === 'tools' || overlay?.type === 'filter' || overlay?.type === 'sort';
+  const close = () => onOverlayChange(closeOverlay('tools', 'filter', 'sort'));
 
   const applied = describeApplied({ bookstores, order });
   const brief = describeAppliedBriefly({ bookstores, order });
@@ -93,9 +85,9 @@ const FilterSortMenu = ({
 
   return (
     <Dialog.Root
-      open={Boolean(panel)}
-      modal={isPhone || panel === 'filter'}
-      onOpenChange={(isOpen) => show(isOpen ? 'options' : undefined)}
+      open={isOpen}
+      modal={isPhone || overlay?.type === 'filter'}
+      onOpenChange={(open) => (open ? onOverlayChange({ type: 'tools' }) : close())}
     >
       <Dialog.Trigger asChild>
         <button
@@ -120,33 +112,43 @@ const FilterSortMenu = ({
           )}
         </button>
       </Dialog.Trigger>
-      {panel === 'options' && (
+      {overlay?.type === 'tools' && (
         <ToolMenuPanel
           isPhone={isPhone}
-          onCloseAutoFocus={keepFocusInNextPanel}
+          onCloseAutoFocus={keepFocusInNextOverlay}
           Icon={FilterIcon}
           title="篩選與排序"
           description={description}
           anchorClassName={`right-(--menu-right) w-[342px] ${anchorClassName}`}
         >
-          <MenuRows bookstores={bookstores} order={order} isPhone={isPhone} onChoose={show} />
+          <MenuRows bookstores={bookstores} order={order} isPhone={isPhone} onChoose={(panel) =>
+              onOverlayChange(
+                panel === 'filter'
+                  ? { type: 'filter' }
+                  : { type: 'sort', draft: order },
+              )
+            }
+          />
         </ToolMenuPanel>
       )}
-      {panel === 'filter' && (
+      {overlay?.type === 'filter' && (
         <FilterPanel
           look={isPhone ? 'sheet' : 'results'}
-          onCloseAutoFocus={keepFocusInNextPanel}
+          onCloseAutoFocus={keepFocusInNextOverlay}
           value={bookstores}
+          draft={overlay.draft}
+          onDraftChange={(draft) => onOverlayChange({ type: 'filter', draft })}
           onApply={onApplyBookstores}
           onClose={close}
         />
       )}
-      {panel === 'sort' && (
+      {overlay?.type === 'sort' && (
         <SortPanel
           look={isPhone ? 'sheet' : 'anchored'}
           anchorClassName={`right-(--sort-right) w-[356px] ${anchorClassName}`}
-          onCloseAutoFocus={keepFocusInNextPanel}
-          value={order}
+          onCloseAutoFocus={keepFocusInNextOverlay}
+          draft={overlay.draft}
+          onDraftChange={(draft) => onOverlayChange({ type: 'sort', draft })}
           onApply={onApplyOrder}
           onClose={close}
         />
