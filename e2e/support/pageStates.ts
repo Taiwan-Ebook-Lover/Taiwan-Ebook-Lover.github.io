@@ -6,10 +6,13 @@ import {
   bookstoreSwitcher,
   bookTitles,
   expect,
+  expectApplied,
   expectHomePage,
   expectResultsPage,
   expectToolsReady,
   keywordInput,
+  openFilter as openResultsFilter,
+  openSort,
   searchFor,
 } from './test';
 
@@ -120,11 +123,6 @@ const openSupportedBookstores = async (page: Page) => {
   await openHome(page);
   await page.getByRole('button', { name: '查看支援書店' }).click();
   await expect(page.getByRole('link', { name: readmoo.displayName })).toBeVisible();
-};
-
-const openMenu = async (page: Page, name: '結果排序') => {
-  await page.getByRole('combobox', { name }).click();
-  await expect(page.getByRole('option')).toHaveCount(3);
 };
 
 const openAppearanceMenu = async (page: Page) => {
@@ -387,19 +385,32 @@ const definitions: StateDefinition[] = [
   {
     page: '結果頁',
     detail: '篩選書店打開',
-    layouts: ['desktop'],
+    layouts: ['desktop', 'phone'],
     open: async (page) => {
       await openResults(page);
-      await openFilter(page);
+      await openResultsFilter(page);
+      await expect(page.getByRole('checkbox', { name: readmoo.displayName })).toBeFocused();
     },
   },
   {
     page: '結果頁',
-    detail: '排序選單打開',
-    layouts: ['desktop'],
+    detail: '排序方式打開',
+    layouts: ['desktop', 'phone'],
     open: async (page) => {
       await openResults(page);
-      await openMenu(page, '結果排序');
+      await openSort(page);
+      await expect(page.getByRole('radio', { name: '綜合排序' })).toBeFocused();
+    },
+  },
+  {
+    page: '結果頁',
+    detail: '已套用篩選與排序',
+    layouts: ['desktop', 'tablet', 'phone'],
+    open: async (page, api) => {
+      const { id } = api.addRecord('小王子', [readmoo.id, kobo.id]);
+      await page.goto(`/searches/${id}?order=priceAsc`);
+      await expectResultsPage(page);
+      await expectApplied(page, '價格由低至高 | 已選 2 間');
     },
   },
   {
@@ -424,7 +435,7 @@ const definitions: StateDefinition[] = [
   {
     page: '結果頁',
     detail: '篩選與排序打開',
-    layouts: ['tablet', 'phone'],
+    layouts: ['desktop', 'tablet', 'phone'],
     open: async (page) => {
       await openResults(page);
       await openDialog(page, '篩選與排序');
@@ -432,22 +443,12 @@ const definitions: StateDefinition[] = [
   },
   {
     page: '結果頁',
-    detail: '篩選與排序有很多書店',
+    detail: '篩選很多書店',
     layouts: ['phone'],
     open: async (page, api) => {
       api.bookstores = manyBookstores;
       await openResults(page);
-      await openDialog(page, '篩選與排序');
-    },
-  },
-  {
-    page: '結果頁',
-    detail: '篩選與排序的排序選單打開',
-    layouts: ['phone'],
-    open: async (page) => {
-      await openResults(page);
-      await openDialog(page, '篩選與排序');
-      await openMenu(page, '結果排序');
+      await openResultsFilter(page);
     },
   },
   {

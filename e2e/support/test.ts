@@ -95,19 +95,45 @@ export const keywordInput = (page: Page) =>
     .getByRole('textbox', { name: /^(輸入書名、關鍵字或 ISBN|搜尋書名或 ISBN)$/ })
     .filter({ visible: true });
 
-// The current site puts a space between the two characters of this button.
-export const confirmButton = (page: Page) => page.getByRole('button', { name: /^確\s?認$/ });
+/** 篩選與排序 of the results page. Its name goes on with what is applied: 篩選與排序：已選 3 間. */
+export const filterSortButton = (page: Page) => page.getByRole('button', { name: /^篩選與排序/ });
+
+/** Checks the name of 篩選與排序, such as `價格由低至高 | 已選 3 間`, or nothing when nothing is applied. */
+export const expectApplied = (page: Page, applied = '') =>
+  expect(filterSortButton(page)).toHaveAccessibleName(
+    applied ? `篩選與排序：${applied}` : '篩選與排序',
+  );
+
+/** On the results page, opens 篩選書店 or 排序方式 through the menu. */
+const openFromMenu = async (page: Page, name: '篩選書店' | '排序方式') => {
+  await filterSortButton(page).click();
+  await page
+    .getByRole('dialog', { name: '篩選與排序' })
+    .getByRole('button', { name: new RegExp(`^${name}`) })
+    .click();
+  const dialog = page.getByRole('dialog', { name });
+  await expect(dialog).toBeVisible();
+  return dialog;
+};
+export const openFilter = (page: Page) => openFromMenu(page, '篩選書店');
+export const openSort = (page: Page) => openFromMenu(page, '排序方式');
 
 /**
- * Waits until the closed filter gives the focus back. Radix does this a moment later, and takes
- * the focus from a field that a test uses before that.
+ * Applies the open filter of the results page, and waits until it gives the focus back. Radix does
+ * this a moment later, and takes the focus from a field that a test uses before that.
  */
-export const expectFocusBackOnFilter = (page: Page) =>
-  expect(page.getByRole('button', { name: '篩選書店' })).toBeFocused();
+export const applyFilter = async (page: Page) => {
+  await page.getByRole('button', { name: '套用篩選' }).click();
+  await expect(filterSortButton(page)).toBeFocused();
+};
 
-export const confirmFilter = async (page: Page) => {
-  await confirmButton(page).click();
-  await expectFocusBackOnFilter(page);
+/** On the results page, applies an order by its name, such as 價格由低至高. */
+export const applyOrder = async (page: Page, order: string) => {
+  const dialog = await openSort(page);
+  await dialog.getByRole('radio', { name: order }).check();
+  await dialog.getByRole('button', { name: '套用排序' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(filterSortButton(page)).toBeFocused();
 };
 
 /**
@@ -143,16 +169,6 @@ export const bookTitles = (page: Page) => page.getByRole('heading', { name: /^�
 export const searchFor = async (page: Page, keyword: string) => {
   await keywordInput(page).fill(keyword);
   await keywordInput(page).press('Enter');
-};
-
-export const changeOrder = async (page: Page, from: string, to: string) => {
-  const visibleText = (text: string) =>
-    page.getByText(text, { exact: true }).filter({ visible: true });
-  await visibleText(from).click();
-  await visibleText(to).click();
-  // The list is closed once only the selected value is left.
-  await expect(visibleText(to)).toHaveCount(1);
-  await expect(visibleText(from)).toHaveCount(0);
 };
 
 export const expectHomePage = async (page: Page) => {

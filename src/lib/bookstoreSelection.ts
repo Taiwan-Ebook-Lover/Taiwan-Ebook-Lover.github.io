@@ -61,14 +61,7 @@ export const toggleBookstore = (
   return allWhenComplete(selected, bookstores);
 };
 
-/** Selects all bookstores, or none when all of them are selected already. */
-export const toggleAll = (selection: BookstoreSelection): BookstoreSelection =>
-  selection ? undefined : [];
-
-export const allCheckedState = (selection: BookstoreSelection): boolean | 'indeterminate' =>
-  !selection || (selection.length > 0 && 'indeterminate');
-
-/** Shown when a search or a filter dialog is applied without any bookstore. */
+/** Shown when a filter dialog is applied without any bookstore. */
 export const noBookstoreMessage = '請選擇至少一家書店。';
 
 export const canSearch = (selection: BookstoreSelection) => selection?.length !== 0;

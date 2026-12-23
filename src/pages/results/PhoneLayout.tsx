@@ -23,14 +23,13 @@ import PhoneSwitcher from './PhoneSwitcher';
 import { limitResultsPaintWait, useIsResultsPainted } from './resultsPaint';
 import { allBookstores, currentBookstoreHeadingId, useResultsView } from './resultsView';
 import SearchField from './SearchField';
+import { describePhoneView, isAnyApplied } from './searchSummary';
 
-// The menus of the transition load after the results are painted (#196, #197).
+// The menus load after the results are painted.
 const PhoneMoreMenu = lazy(() =>
   import('./NarrowTools').then(({ MoreMenu }) => ({ default: MoreMenu })),
 );
-const PhoneFilterMenu = lazy(() =>
-  import('./NarrowTools').then(({ FilterMenu }) => ({ default: FilterMenu })),
-);
+const PhoneFilterMenu = lazy(() => import('./FilterSortMenu'));
 
 interface PhoneLayoutProps {
   search: ReturnType<typeof useCurrentSearch>;
@@ -67,16 +66,10 @@ const filterPlaceholder = (isApplied: boolean) => (
   </button>
 );
 
-/** `全部書店 · 56 筆`, or only the name when the bookstore has no books. */
-const describe = (entry: BookstoreEntry) => {
-  const count = headerCount(entry);
-  return count === undefined ? entry.name : `${entry.name} · ${count} 筆`;
-};
-
 /** The hint of the field at the bottom, which shows no keyword: the header has it. */
 const phoneFieldHint = '搜尋書名或 ISBN';
 
-interface PhoneBarProps extends Pick<PhoneLayoutProps, 'search'> {
+interface PhoneBarProps extends Pick<PhoneLayoutProps, 'search' | 'entries'> {
   editing: KeywordEditing;
 }
 
@@ -85,18 +78,20 @@ interface PhoneBarProps extends Pick<PhoneLayoutProps, 'search'> {
  * on the left and the field becomes a button with a magnifier. While the keyword is edited, the
  * field is above the keyboard of the system, with 取消 in place of 篩選與排序.
  */
-const PhoneBar = ({ search, editing }: PhoneBarProps) => {
+const PhoneBar = ({ search, entries, editing }: PhoneBarProps) => {
   const isScrolled = useIsScrolledPast(backToTopFrom);
   const keyboardInset = useKeyboardInset();
   const inputRef = useRef<HTMLInputElement>(null);
-  const { keyword, setKeyword, bookstores, setBookstores, order, changeOrder } = search;
+  const { keyword, setKeyword, bookstores, applyBookstores, order, applyOrder } = search;
   const { isEditing } = editing;
   const hasField = !isScrolled || isEditing;
   const isPainted = useIsResultsPainted();
   const { view } = useResultsView();
   // Green whenever the visitor does not look at everything, as on the home page once a single
   // bookstore is applied (#210): one bookstore, a filter, or an order other than 綜合排序.
-  const isApplied = Boolean(order || search.searchedBookstores) || view !== allBookstores;
+  const isApplied = isAnyApplied(search) || view !== allBookstores;
+  const total = entries?.find(({ id }) => id === allBookstores);
+  const count = total && headerCount(total);
 
   // The field shows up in the same press, so that a phone opens its keyboard for it.
   const openField = () => {
@@ -143,11 +138,13 @@ const PhoneBar = ({ search, editing }: PhoneBarProps) => {
             <PhoneFilterMenu
               look="phone"
               bookstores={bookstores}
-              onBookstoresChange={setBookstores}
-              onConfirmBookstores={() => search.search('results_bar')}
+              onApplyBookstores={applyBookstores}
               order={order}
-              onOrderChange={changeOrder}
-              isApplied={isApplied}
+              onApplyOrder={applyOrder}
+              isHighlighted={isApplied}
+              description={[search.searchedKeyword, count !== undefined && `${count} 筆結果`]
+                .filter(Boolean)
+                .join(' · ')}
             />
           </Suspense>
         ) : (
@@ -218,7 +215,7 @@ const PhoneLayout = ({
                 triggerClassName="flex min-w-0 cursor-pointer items-center gap-[4px] rounded-[6px] text-[13px] leading-[18px] font-medium tracking-[0.02em] text-sidebar-caption outline-offset-2 outline-focus focus-visible:outline-2"
               >
                 <span className="sr-only">切換書店：</span>
-                <span className="truncate">{describe(current)}</span>
+                <span className="truncate">{describePhoneView(current, search)}</span>
                 <ChevronDownIcon className="h-[1.22em] w-[15px] shrink-0" />
               </PhoneSwitcher>
             </h2>
@@ -241,7 +238,7 @@ const PhoneLayout = ({
         {children}
       </main>
       {editing.isEditing && <EditingGuide />}
-      <PhoneBar search={search} editing={editing} />
+      <PhoneBar search={search} entries={entries} editing={editing} />
     </div>
   );
 };

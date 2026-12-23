@@ -15,6 +15,7 @@ import {
 } from './bookstoreEntries';
 import BookstoreSwitcher from './BookstoreSwitcher';
 import type { useCurrentSearch } from './currentSearch';
+import FilterSortMenu from './FilterSortMenu';
 import { editField, useKeywordEditing } from './keywordEditing';
 import LogoLink from './LogoLink';
 import SearchField from './SearchField';
@@ -60,7 +61,7 @@ const WideLayout = ({
   children,
 }: WideLayoutProps) => {
   const isScrolled = useIsScrolledPast(1);
-  const { keyword, setKeyword, bookstores, setBookstores, order, changeOrder } = search;
+  const { keyword, setKeyword, bookstores, applyBookstores, order, applyOrder } = search;
   const hasSidebar = !isCollapsed;
   const count = current && headerCount(current);
   const hasTable = count !== undefined;
@@ -144,18 +145,22 @@ const WideLayout = ({
             {!editing.isEditing && (
               <>
                 <ToolbarBackToTop />
-                <ToolbarTools
-                  bookstores={bookstores}
-                  onBookstoresChange={setBookstores}
-                  onConfirmBookstores={() => search.search('results_bar')}
-                  order={order}
-                  onOrderChange={changeOrder}
-                  canShare={hasRecord(entries)}
-                />
+                <ToolbarTools canShare={hasRecord(entries)}>
+                  <FilterSortMenu
+                    look="wide"
+                    bookstores={bookstores}
+                    onApplyBookstores={applyBookstores}
+                    order={order}
+                    onApplyOrder={applyOrder}
+                    anchorClassName={`${sizes} ${hasSidebar ? '[--edge:var(--pad)]' : '[--edge:5vw]'} top-[calc(var(--mh)-11px)] [--menu-right:calc(var(--edge)+var(--field)+74px)] [--sort-right:calc(var(--edge)+var(--field)+16px)]`}
+                  />
+                </ToolbarTools>
               </>
             )}
+            {/* With two conditions in the toolbar, the field gives way before the bookstore's name. When
+                it is narrow, it has no room for the shortcut either. */}
             <div
-              className={`flex shrink ${editing.isEditing ? 'w-[calc(var(--field)+170px)]' : 'w-(--field)'}`}
+              className={`@container flex min-w-[140px] shrink-[1000] ${editing.isEditing ? 'w-[calc(var(--field)+170px)]' : 'w-(--field)'}`}
             >
               <SearchField
                 look="toolbar"

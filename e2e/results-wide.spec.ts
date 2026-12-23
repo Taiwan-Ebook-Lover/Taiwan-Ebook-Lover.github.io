@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { booksByStore, failing, kobo, type MockApi, pubu, readmoo } from './support/mockApi';
-import { bookTitles, expect, expectHomePage, keywordInput, test } from './support/test';
+import { bookTitles, expect, expectHomePage, expectApplied, keywordInput, openFilter, openSort, test } from './support/test';
 
 // The results page from `lg` (#192): the sidebar, the toolbar and the table.
 test.use({ viewport: { width: 1280, height: 800 }, contextOptions: { reducedMotion: 'reduce' } });
@@ -10,7 +10,6 @@ const switcher = (page: Page) => page.getByRole('dialog', { name: '切換書店'
 const switcherButton = (page: Page) => page.getByRole('button', { name: '切換書店' });
 const tab = (page: Page, name: string) => page.getByRole('tab', { name });
 const toolbar = (page: Page) => page.getByRole('banner');
-const orderSelect = (page: Page) => page.getByRole('combobox', { name: '結果排序' });
 
 /** Opens a search of these bookstores, as a record, so that the page sends no search. */
 const openRecord = async (page: Page, api: MockApi, ids: string[], query = '') => {
@@ -58,14 +57,11 @@ test('切換書店只改正在看的結果：不再搜尋，排序與書店選�
 
   expect(api.receivedSearches).toEqual([]);
   expect(page.url()).toBe(address);
-  await expect(orderSelect(page)).toHaveAccessibleName('結果排序');
-  await orderSelect(page).click();
-  await expect(page.getByRole('option', { name: '價格由高至低' })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  );
+  await expectApplied(page, '價格由高至低 | 已選 2 間');
+  await openSort(page);
+  await expect(page.getByRole('radio', { name: '價格由高至低' })).toBeChecked();
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: '篩選書店' }).click();
+  await openFilter(page);
   await expect(page.getByRole('checkbox', { name: readmoo.displayName })).toBeChecked();
   await expect(page.getByRole('checkbox', { name: kobo.displayName })).toBeChecked();
   await expect(page.getByRole('checkbox', { name: pubu.displayName })).not.toBeChecked();
@@ -247,7 +243,7 @@ test('視窗在四種版型之間變換時，保留搜尋設定、正在看的�
   // The tablet: the name of the bookstore opens 切換書店, and 篩選與排序 has the settings.
   await page.setViewportSize({ width: 834, height: 1194 });
   await expectKept(kobo.displayName, ['測試書丁', '測試書丙']);
-  await page.getByRole('button', { name: '篩選與排序' }).click();
+  await openFilter(page);
   await expect(page.getByRole('checkbox', { name: pubu.displayName })).not.toBeChecked();
   await expect(page.getByRole('checkbox', { name: kobo.displayName })).toBeChecked();
   await page.keyboard.press('Escape');
@@ -258,11 +254,11 @@ test('視窗在四種版型之間變換時，保留搜尋設定、正在看的�
   // below show that the draft is still there.
   await page.setViewportSize({ width: 390, height: 844 });
   await expectKept(readmoo.displayName, ['測試書乙', '測試書甲'], '');
-  await page.getByRole('button', { name: '篩選與排序' }).click();
+  await openFilter(page);
   await expect(page.getByRole('checkbox', { name: pubu.displayName })).not.toBeChecked();
   await expect(page.getByRole('checkbox', { name: readmoo.displayName })).toBeChecked();
-  await expect(orderSelect(page)).toHaveText('價格由高至低');
   await page.keyboard.press('Escape');
+  await expectApplied(page, '價格由高至低 | 已選 2 間');
 
   // The landscape tablet and the desktop, with the sidebar.
   for (const viewport of [

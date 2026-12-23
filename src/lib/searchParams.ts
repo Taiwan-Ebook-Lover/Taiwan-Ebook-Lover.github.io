@@ -19,6 +19,12 @@ export const orderLabels: Record<Order | 'default', string> = {
   priceDesc: '價格由高至低',
 };
 
+/** The shorter names of the orders in the header of a phone. */
+export const shortOrderLabels: Record<Order, string> = {
+  priceAsc: '低價優先',
+  priceDesc: '高價優先',
+};
+
 export const orderLabel = (order: Order | undefined) => orderLabels[order ?? 'default'];
 
 /** Reads the order from the URL. Anything else than an order is left out. */

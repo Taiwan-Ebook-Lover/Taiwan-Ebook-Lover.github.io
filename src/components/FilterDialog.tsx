@@ -1,3 +1,4 @@
+import { Dialog } from 'radix-ui';
 import { type ReactElement, useId, useState } from 'react';
 import { useBookstores } from '@/api/bookstores';
 import BookstoreChecklist from '@/components/BookstoreChecklist';
@@ -6,7 +7,7 @@ import {
   popupSecondaryActionClassName,
   popupTextActionClassName,
 } from '@/components/glass';
-import GlassDialog from '@/components/GlassDialog';
+import { type DialogLook, GlassDialogPanel } from '@/components/GlassDialog';
 import { FilterIcon, LockIcon } from '@/components/icons';
 import {
   type BookstoreSelection,
@@ -15,21 +16,28 @@ import {
   noBookstoreMessage,
 } from '@/lib/bookstoreSelection';
 
-interface FilterDialogProps {
+interface FilterPanelProps {
   /** The applied selection. */
   value: BookstoreSelection;
   /** Called by 套用篩選 with the draft, which is never empty. */
   onApply: (value: BookstoreSelection) => void;
+  /** Called after `onApply`, to close the dialog. */
+  onClose: () => void;
+  look?: DialogLook;
+  onCloseAutoFocus?: (event: Event) => void;
+}
+
+interface FilterDialogProps extends Pick<FilterPanelProps, 'value' | 'onApply'> {
   trigger: ReactElement;
 }
 
 /**
  * 篩選書店: a draft of the selection, which only 套用篩選 commits. Closing the dialog in any other
  * way drops the draft. 全選 selects every bookstore that is in service, 取消全選 clears the draft.
+ * Render it in a `Dialog.Root` only while it is open, so that every draft starts from `value`.
  */
-const FilterDialog = ({ value, onApply, trigger }: FilterDialogProps) => {
+export const FilterPanel = ({ value, onApply, onClose, ...panel }: FilterPanelProps) => {
   const { data: bookstores = [] } = useBookstores();
-  const [isOpen, setIsOpen] = useState(false);
   const [draft, setDraft] = useState(value);
   const [isEmptyApplied, setIsEmptyApplied] = useState(false);
   const hintId = useId();
@@ -39,22 +47,15 @@ const FilterDialog = ({ value, onApply, trigger }: FilterDialogProps) => {
     setIsEmptyApplied(false);
   };
 
-  const changeOpen = (next: boolean) => {
-    if (next) changeDraft(value);
-    setIsOpen(next);
-  };
-
   const apply = () => {
     if (!canSearch(draft)) return setIsEmptyApplied(true);
     onApply(draft);
-    setIsOpen(false);
+    onClose();
   };
 
   return (
-    <GlassDialog
-      trigger={trigger}
-      isOpen={isOpen}
-      onOpenChange={changeOpen}
+    <GlassDialogPanel
+      {...panel}
       Icon={FilterIcon}
       title="篩選書店"
       description={`已選 ${countSelected(draft, bookstores)} 間書店，共 ${bookstores.length} 間`}
@@ -93,7 +94,19 @@ const FilterDialog = ({ value, onApply, trigger }: FilterDialogProps) => {
         bookstores={bookstores}
         unavailableHintId={hintId}
       />
-    </GlassDialog>
+    </GlassDialogPanel>
+  );
+};
+
+/** 篩選書店 of the home page, with the button that opens it. */
+const FilterDialog = ({ value, onApply, trigger }: FilterDialogProps) => {
+  const [isOpen, setIsOpen] = useState(false);
+
+  return (
+    <Dialog.Root open={isOpen} onOpenChange={setIsOpen}>
+      <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>
+      {isOpen && <FilterPanel value={value} onApply={onApply} onClose={() => setIsOpen(false)} />}
+    </Dialog.Root>
   );
 };
 

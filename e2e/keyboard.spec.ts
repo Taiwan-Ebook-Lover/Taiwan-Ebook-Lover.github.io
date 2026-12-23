@@ -4,10 +4,10 @@ import { disableSystemShare, layouts } from './support/pageStates';
 import {
   bookstoreSwitcher,
   bookTitles,
-  confirmButton,
   expect,
   expectHomePage,
   expectResultsPage,
+  filterSortButton,
   homeFilterButton,
   homeOrderButton,
   keywordInput,
@@ -27,25 +27,7 @@ const moveTo = async (page: Page, target: Locator, key = 'Tab') => {
   throw new Error(`The ${key} key does not get to ${target}.`);
 };
 
-const orderSelect = (page: Page) => page.getByRole('combobox', { name: '結果排序' });
-const option = (page: Page, name: string) => page.getByRole('option', { name });
 const checkbox = (page: Page, name: string) => page.getByRole('checkbox', { name });
-
-/** Chooses the next order in the menu. The focus must be on the select. */
-const chooseOrder = async (page: Page, from: string, to: string) => {
-  await page.keyboard.press('Enter');
-  await expect(option(page, from)).toBeFocused();
-  // An open menu keeps the focus, although the page behind it stays focusable.
-  await page.keyboard.press('Tab');
-  await page.keyboard.press('Shift+Tab');
-  await expect(option(page, from)).toBeFocused();
-
-  await page.keyboard.press('ArrowDown');
-  await expect(option(page, to)).toBeFocused();
-  await page.keyboard.press('Enter');
-  await expect(orderSelect(page)).toHaveText(to);
-  await expect(orderSelect(page)).toBeFocused();
-};
 
 /**
  * Opens a dialog with the button that has the focus, and checks that the focus goes to the first
@@ -84,8 +66,6 @@ const expectFocusStaysIn = async (page: Page, dialog: Locator) => {
   }
 };
 
-const selectAll = (dialog: Locator) => dialog.getByRole('checkbox', { name: '全選' });
-
 /**
  * Closes a dialog with the Esc key, then with its button. The focus must be on `trigger` before,
  * and it has to come back there.
@@ -110,6 +90,66 @@ const openAndCloseTwice = async (
   }
 };
 
+/**
+ * Opens 排序方式 with the button that has the focus, chooses the next order and applies it. The
+ * selected order gets the focus, and the arrow keys choose another one.
+ */
+const chooseOrder = async (page: Page, from: string, to: string) => {
+  const sort = await openDialog(page, '排序方式', (dialog) => dialog.getByRole('radio', { name: from }));
+  // Radix checks the radio that the focus moves to while the arrow key is still down, like a
+  // person holds it for a moment. An instant press would end before the focus moves.
+  await page.keyboard.down('ArrowDown');
+  await expect(sort.getByRole('radio', { name: to })).toBeFocused();
+  await page.keyboard.up('ArrowDown');
+  await expect(sort.getByRole('radio', { name: to })).toBeChecked();
+  await moveTo(page, sort.getByRole('button', { name: '套用排序' }));
+  await page.keyboard.press('Enter');
+  await expect(sort).toBeHidden();
+};
+
+/**
+ * Opens 篩選與排序 of the results page, whose rows get the focus, and goes on to one of its dialogs.
+ * Esc closes each of them, and the button has the focus again.
+ */
+const openResultsMenu = async (page: Page) => {
+  const menu = await openDialog(page, '篩選與排序', (dialog) =>
+    dialog.getByRole('button', { name: /^篩選書店/ }),
+  );
+  await expectFocusStaysIn(page, menu);
+  return menu;
+};
+
+/** From the home page's search of three bookstores, searches all of them again, then changes the order. */
+const changeSettings = async (page: Page) => {
+  const options = filterSortButton(page);
+  // Usable once its code is loaded, after the results.
+  await expect(options).toBeEnabled();
+  await moveTo(page, options);
+  await openResultsMenu(page);
+  await page.keyboard.press('Escape');
+  await expect(options).toBeFocused();
+
+  await openResultsMenu(page);
+  await moveTo(page, page.getByRole('button', { name: /^篩選書店/ }));
+  const filter = await openDialog(page, '篩選書店', (dialog) =>
+    dialog.getByRole('checkbox', { name: readmoo.displayName }),
+  );
+  await page.keyboard.press('Space');
+  await expect(checkbox(page, readmoo.displayName)).toBeChecked();
+  await expectFocusStaysIn(page, filter);
+  await moveTo(page, filter.getByRole('button', { name: '套用篩選' }));
+  await page.keyboard.press('Enter');
+  await expect(filter).toBeHidden();
+  await expect(options).toBeFocused();
+  await expect(bookTitles(page)).toHaveCount(5);
+
+  await openResultsMenu(page);
+  await moveTo(page, page.getByRole('button', { name: /^排序方式/ }));
+  await chooseOrder(page, '價格由低至高', '價格由高至低');
+  await expect(options).toBeFocused();
+  await expect(bookTitles(page).first()).toHaveText('測試書乙');
+};
+
 const searchFromHome = async (page: Page) => {
   await page.goto('/');
   await expectHomePage(page);
@@ -129,20 +169,8 @@ const searchFromHome = async (page: Page) => {
   await expect(homeFilterButton(page)).toBeFocused();
   await expect(homeFilterButton(page)).toHaveAccessibleName('篩選書店：已選 3 間');
 
-  // The selected order gets the focus, and the arrow keys choose another one.
   await moveTo(page, homeOrderButton(page));
-  const sort = await openDialog(page, '排序方式', (dialog) =>
-    dialog.getByRole('radio', { name: '綜合排序' }),
-  );
-  // Radix checks the radio that the focus moves to while the arrow key is still down, like a
-  // person holds it for a moment. An instant press would end before the focus moves.
-  await page.keyboard.down('ArrowDown');
-  await expect(sort.getByRole('radio', { name: '價格由低至高' })).toBeFocused();
-  await page.keyboard.up('ArrowDown');
-  await expect(sort.getByRole('radio', { name: '價格由低至高' })).toBeChecked();
-  await moveTo(page, sort.getByRole('button', { name: '套用排序' }));
-  await page.keyboard.press('Enter');
-  await expect(sort).toBeHidden();
+  await chooseOrder(page, '綜合排序', '價格由低至高');
   await expect(homeOrderButton(page)).toBeFocused();
   await expect(homeOrderButton(page)).toHaveAccessibleName('排序方式：價格由低至高');
 
@@ -181,18 +209,7 @@ test.describe('桌面寬度', () => {
   test('只用鍵盤，從首頁搜尋到改篩選、排序與書店分頁', async ({ page, api }) => {
     await searchFromHome(page);
 
-    await moveTo(page, page.getByRole('button', { name: '篩選書店' }));
-    await openDialog(page, '篩選書店', selectAll, 'Space');
-    await moveTo(page, checkbox(page, readmoo.displayName));
-    await page.keyboard.press('Space');
-    await moveTo(page, confirmButton(page));
-    await page.keyboard.press('Enter');
-    await expect(bookTitles(page)).toHaveCount(5);
-    await expect(page.getByRole('button', { name: '篩選書店' })).toBeFocused();
-
-    await moveTo(page, orderSelect(page));
-    await chooseOrder(page, '價格由低至高', '價格由高至低');
-    await expect(bookTitles(page).first()).toHaveText('測試書乙');
+    await changeSettings(page);
 
     await switchBookstoreInSidebar(page);
     expect(api.receivedSearches).toEqual([
@@ -242,17 +259,9 @@ test.describe('平板直向', () => {
 
   test('只用鍵盤，從首頁搜尋到用切換書店看一家書店', async ({ page, api }) => {
     await searchFromHome(page);
-    const options = page.getByRole('button', { name: '篩選與排序' });
-    await moveTo(page, options);
-    await openDialog(page, '篩選與排序', () => orderSelect(page));
-    await moveTo(page, checkbox(page, '全選'));
-    await page.keyboard.press('Space');
-    await moveTo(page, confirmButton(page));
-    await page.keyboard.press('Enter');
-    await expect(options).toBeFocused();
-    await expect(bookTitles(page)).toHaveCount(5);
+    await changeSettings(page);
 
-    await switchBookstoreInSwitcher(page, '全部', readmoo.displayName, ['測試書甲', '測試書乙']);
+    await switchBookstoreInSwitcher(page, '全部', readmoo.displayName, ['測試書乙', '測試書甲']);
     expect(api.receivedSearches.map(({ bookstoreIds }) => bookstoreIds)).toEqual([
       [kobo.id, pubu.id, failing.id],
       [],
@@ -266,25 +275,7 @@ test.describe('手機寬度', () => {
   test('只用鍵盤，從首頁搜尋到改篩選與排序、用切換書店看一家書店', async ({ page, api }) => {
     await searchFromHome(page);
 
-    const options = page.getByRole('button', { name: '篩選與排序' });
-    // Usable once its code is loaded, after the results.
-    await expect(options).toBeEnabled();
-    await moveTo(page, options);
-    const popover = await openDialog(page, '篩選與排序', () => orderSelect(page));
-    await page.keyboard.press('Escape');
-    await expect(popover).toBeHidden();
-    await expect(options).toBeFocused();
-
-    await openDialog(page, '篩選與排序', () => orderSelect(page));
-    await chooseOrder(page, '價格由低至高', '價格由高至低');
-    await moveTo(page, checkbox(page, readmoo.displayName));
-    await page.keyboard.press('Space');
-    await moveTo(page, confirmButton(page));
-    await page.keyboard.press('Enter');
-    await expect(popover).toBeHidden();
-    await expect(options).toBeFocused();
-    await expect(bookTitles(page)).toHaveCount(5);
-    await expect(bookTitles(page).first()).toHaveText('測試書乙');
+    await changeSettings(page);
 
     await switchBookstoreInSwitcher(page, readmoo.displayName, kobo.displayName, [
       '測試書丁',
@@ -385,18 +376,4 @@ test('用滑鼠選過書店分頁後，鍵盤仍然回得到分頁', async ({ pa
   await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Tab');
   await expect(tab).toBeFocused();
-});
-
-test('選單的焦點框只給鍵盤：滑鼠移過選項時不出現', async ({ page }) => {
-  await page.goto('/searches?q=小王子');
-  await moveTo(page, orderSelect(page));
-  await page.keyboard.press('Enter');
-  await expect(option(page, '綜合排序')).toHaveCSS('outline-style', 'solid');
-
-  await option(page, '價格由低至高').hover();
-  await expect(option(page, '價格由低至高')).toBeFocused();
-  await expect(option(page, '價格由低至高')).toHaveCSS('outline-style', 'none');
-
-  await page.keyboard.press('ArrowDown');
-  await expect(option(page, '價格由高至低')).toHaveCSS('outline-style', 'solid');
 });

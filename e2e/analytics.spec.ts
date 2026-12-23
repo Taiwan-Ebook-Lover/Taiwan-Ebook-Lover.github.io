@@ -5,8 +5,8 @@ import {
   applyHomeOrder,
   bookstoreSwitcher,
   bookTitles,
-  changeOrder,
-  confirmFilter,
+  applyOrder,
+  applyFilter,
   expect,
   expectHomePage,
   expectResultsPage,
@@ -17,6 +17,8 @@ import {
   searchFor,
   test,
   expectBookstoreTabs,
+  openFilter,
+  openSort,
 } from './support/test';
 
 type Parameters = Record<string, unknown>;
@@ -61,7 +63,7 @@ test.describe('頁面瀏覽', () => {
     const record = await search(page);
     await expect.poll(() => pagePaths(page)).toEqual(['/', record]);
 
-    await changeOrder(page, '綜合排序', '價格由低至高');
+    await applyOrder(page, '價格由低至高');
     await expect(page).toHaveURL(/order=priceAsc/);
     await page.getByRole('tab', { name: kobo.displayName }).click();
     expect(await pagePaths(page)).toEqual(['/', record]);
@@ -187,13 +189,34 @@ test.describe('搜尋', () => {
     expect(await events(page, 'change_order')).toEqual([]);
   });
 
+  test('在結果頁套用沒有改的篩選與排序、或取消，不算一次篩選或排序', async ({ page }) => {
+    await search(page);
+    await openFilter(page);
+    await applyFilter(page);
+    await applyOrder(page, '綜合排序');
+    await openFilter(page);
+    await page.getByRole('checkbox', { name: kobo.displayName }).uncheck();
+    await page.keyboard.press('Escape');
+    await openSort(page);
+    await page.getByRole('radio', { name: '價格由低至高' }).check();
+    await page.keyboard.press('Escape');
+
+    // A later event has arrived, so an earlier one would have too.
+    await page.getByRole('tab', { name: kobo.displayName }).click();
+    await expectEvents(page, 'select_bookstore_tab', [
+      { tab: kobo.id, content_group: 'results' },
+    ]);
+    expect(await events(page, 'filter_bookstores')).toEqual([]);
+    expect(await events(page, 'change_order')).toEqual([]);
+  });
+
   test('在結果頁上方再搜尋與改排序', async ({ page }) => {
     await search(page);
-    await changeOrder(page, '綜合排序', '價格由低至高');
-    await page.getByRole('button', { name: '篩選書店' }).click();
-    await page.getByRole('checkbox', { name: '全選' }).uncheck();
+    await applyOrder(page, '價格由低至高');
+    await openFilter(page);
+    await page.getByRole('button', { name: '取消全選' }).click();
     await page.getByRole('checkbox', { name: kobo.displayName }).check();
-    await confirmFilter(page);
+    await applyFilter(page);
     await expectBookstoreTabs(page, ['全部', kobo.displayName]);
 
     await expectEvents(page, 'change_order', [{ order: 'priceAsc', content_group: 'results' }]);

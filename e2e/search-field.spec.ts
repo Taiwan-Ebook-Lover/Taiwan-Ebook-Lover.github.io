@@ -7,6 +7,7 @@ import {
   keywordInput,
   switchBookstore,
   test,
+  filterSortButton,
 } from './support/test';
 
 // The search field of the results page (#195): editing the keyword, 取消 and Esc, and sending it,
@@ -25,7 +26,7 @@ const cancelButton = (page: Page) => page.getByRole('button', { name: '取消' }
 const clearButton = (page: Page) => page.getByRole('button', { name: '清除' });
 const magnifier = (page: Page) => page.getByRole('button', { name: '搜尋', exact: true });
 const filterTool = (page: Page) =>
-  page.getByRole('button', { name: /^(篩選書店|篩選與排序)$/ }).first();
+  filterSortButton(page);
 const loadingMessage = (page: Page) => page.getByText('正在查詢各書店的電子書與價格。');
 const scrollTop = (page: Page) => page.evaluate(() => window.scrollY);
 
@@ -176,7 +177,9 @@ for (const [size, { label, viewport }] of Object.entries(sizes) as Array<
       await expect(cancelButton(page)).toBeHidden();
       await expectSentKeyword(page, size, '哈利波特');
       // A new search shows all of its bookstores, from the top.
-      await expect(page.getByRole('heading', { level: 2 }).first()).toContainText('全部');
+      await expect(page.getByRole('heading', { level: 2 }).first()).toContainText(
+        size === 'phone' ? '已選 2 間' : '全部',
+      );
       await expect.poll(() => scrollTop(page)).toBe(0);
       if (size === 'phone') await expect(keywordInput(page)).not.toBeFocused();
     });

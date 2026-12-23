@@ -161,7 +161,9 @@ for (const layout of ['desktop', 'tablet', 'phone'] as const) {
       if (layout === 'desktop') {
         await expect(tab(page, /^全部/)).toHaveAttribute('aria-selected', 'true');
       } else {
-        await expect(bookstoreSwitcher(page)).toContainText('全部結果');
+        await expect(bookstoreSwitcher(page)).toContainText(
+          layout === 'phone' ? '已選 3 間' : '全部結果',
+        );
       }
       expect(api.receivedSearches).toEqual([]);
     });
@@ -355,12 +357,12 @@ test.describe('失敗時的側欄', () => {
 test.describe('只搜尋部分書店（limited）', () => {
   test.use({ viewport: layouts.phone.viewport });
 
-  test('全部的那一列叫全部結果，手機的面板說明已選幾間；搜尋全部書店時照舊', async ({
+  test('手機的副標與面板說明已選幾間；搜尋全部書店時照舊', async ({
     page,
     api,
   }) => {
     await openRecord(page, api, [readmoo.id, kobo.id, pubu.id]);
-    await expect(bookstoreSwitcher(page)).toContainText('全部結果 · 5 筆');
+    await expect(bookstoreSwitcher(page)).toContainText('已選 3 間 · 5 筆');
     await bookstoreSwitcher(page).click();
     await expect(page.getByRole('dialog', { name: '切換書店' })).toHaveAccessibleDescription(
       '已選 3 間書店',

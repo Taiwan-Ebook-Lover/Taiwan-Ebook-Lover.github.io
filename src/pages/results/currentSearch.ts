@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useBookstores } from '@/api/bookstores';
 import { searchRecordQuery } from '@/api/searches';
 import { filterParameters, orderName, type SearchOrigin, track } from '@/lib/analytics';
-import { createSelection, isSameSelection } from '@/lib/bookstoreSelection';
+import { type BookstoreSelection, createSelection, isSameSelection } from '@/lib/bookstoreSelection';
 import { orderChange } from '@/lib/orderChange';
 import type { Order, SearchSettings } from '@/lib/searchParams';
 import { useStartSearch } from '@/lib/useStartSearch';
@@ -52,25 +52,30 @@ export const useCurrentSearch = () => {
   const [bookstores, setBookstores] = useDraft(current.bookstores, isSameSelection);
 
   const isEdited = keyword !== searchedKeyword || !isSameSelection(bookstores, current.bookstores);
-  const start = (origin: SearchOrigin) => {
-    if (!isSameSelection(bookstores, current.bookstores)) {
-      track('filter_bookstores', filterParameters(bookstores));
-    }
-    return startSearch({ q: keyword, bookstores, order }, origin);
-  };
 
   return {
     searchedKeyword,
-    /** The bookstores that the search on the page has, as opposed to the ones being edited. */
+    /** The bookstores that the search on the page has. */
     searchedBookstores: current.bookstores,
     keyword,
     setKeyword,
+    /** The applied bookstores. They differ from the searched ones only when there is no keyword. */
     bookstores,
-    setBookstores,
+    /**
+     * Searches the keyword of the page in other bookstores. The same ones as before start nothing.
+     * A link that has expired has no keyword, so its bookstores wait for the next search.
+     */
+    applyBookstores: (next: BookstoreSelection) => {
+      if (isSameSelection(next, bookstores)) return;
+      setBookstores(next);
+      track('filter_bookstores', filterParameters(next));
+      startSearch({ q: searchedKeyword, bookstores: next, order }, 'results_bar');
+    },
     order,
-    changeOrder: (next: Order | undefined) => {
+    applyOrder: (next: Order | undefined) => {
+      if (next === order) return;
       track('change_order', { order: orderName(next) });
-      return navigate({
+      navigate({
         to: '.',
         search: (previous) => ({ ...previous, order: next }),
         state: orderChange,
@@ -80,9 +85,7 @@ export const useCurrentSearch = () => {
     },
     // The results of an unchanged search are already here. Without a record, the search is
     // still running or has failed, and then this tries it again. Returns whether it started.
-    search: (origin: SearchOrigin) => (!searchId || isEdited) && start(origin),
-    searchIfEdited: (origin: SearchOrigin) => {
-      if (isEdited) start(origin);
-    },
+    search: (origin: SearchOrigin) =>
+      (!searchId || isEdited) && startSearch({ q: keyword, bookstores, order }, origin),
   };
 };
