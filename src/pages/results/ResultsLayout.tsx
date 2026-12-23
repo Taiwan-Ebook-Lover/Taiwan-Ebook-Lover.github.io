@@ -55,9 +55,9 @@ const ResultsLayout = () => {
   const selectView = (next: string) => {
     // The keyboard chooses a tab twice: once with the focus and once with the key.
     const tracked = trackedView.current;
-    if (tracked.searchId !== searchId || tracked.view !== next) {
-      track('select_bookstore_tab', { tab: next });
-    }
+    // 查看全部結果 of a phone can be the first choice in a search, which shows all of them already.
+    const before = tracked.searchId === searchId ? tracked.view : view;
+    if (before !== next) track('select_bookstore_tab', { tab: next });
     trackedView.current = { searchId, view: next };
     setChosen({ searchId, view: next });
     scrollToTop();

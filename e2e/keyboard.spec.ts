@@ -313,6 +313,42 @@ for (const { label, viewport } of [layouts.desktop, layouts.tablet, layouts.phon
   });
 }
 
+for (const { label, viewport } of [layouts.desktop, layouts.tablet, layouts.phone]) {
+  test(`只用鍵盤在首頁切換外觀、走過支援書店${label}`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto('/');
+    await expectHomePage(page);
+
+    const appearance = page.getByRole('button', { name: '外觀' });
+    await moveTo(page, appearance);
+    const option = (name: string) => page.getByRole('radio', { name });
+    const menu = await openDialog(page, '外觀', () => option('跟隨系統'));
+    await page.keyboard.press('ArrowLeft');
+    await expect(option('深色')).toBeFocused();
+    await page.keyboard.press('Space');
+    await expect(menu).toBeHidden();
+    await expect(appearance).toBeFocused();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+
+    const support = page.getByRole('button', { name: '查看支援書店' });
+    await moveTo(page, support);
+    for (const way of ['Escape', '關閉', '完成']) {
+      const dialog = await openDialog(page, '支援書店', (opened) =>
+        opened.getByRole('button', { name: '關閉' }),
+      );
+      await expectFocusStaysIn(page, dialog);
+      if (way === 'Escape') {
+        await page.keyboard.press('Escape');
+      } else {
+        await moveTo(page, dialog.getByRole('button', { name: way }));
+        await page.keyboard.press('Enter');
+      }
+      await expect(dialog).toBeHidden();
+      await expect(support).toBeFocused();
+    }
+  });
+}
+
 test.describe('書店很多，視窗很小', () => {
   test.use({ viewport: { width: 320, height: 568 } });
 

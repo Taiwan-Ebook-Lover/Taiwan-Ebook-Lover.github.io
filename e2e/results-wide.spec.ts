@@ -197,6 +197,7 @@ test.describe('平滑捲動', () => {
         await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
         await expect(backToTop).toBeHidden();
         await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+        expect(api.receivedSearches).toEqual([]);
         await page.keyboard.press('Tab');
         // Then the results, from their start.
         await expect(page.getByRole(firstStop)).toBeFocused();

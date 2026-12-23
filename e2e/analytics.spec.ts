@@ -10,11 +10,13 @@ import {
   expect,
   expectHomePage,
   expectResultsPage,
+  holdSearches,
   homeFilterButton,
   homeOrderButton,
   keywordInput,
   openedAddress,
   searchFor,
+  switchBookstore,
   test,
   expectBookstoreTabs,
   openFilter,
@@ -301,6 +303,17 @@ test.describe('結果頁', () => {
     await expectEvents(page, 'click_logo', [{ content_group: 'results' }]);
   });
 
+  test('點沒有價格的書，記下書店與沒有價格', async ({ page, api }) => {
+    const { id, results } = api.addRecord('小王子', [readmoo.id]);
+    results[0].books = [{ ...booksByStore[readmoo.id][0], price: -1 }];
+    await page.goto(`/searches/${id}`);
+    await openedAddress(page, bookTitles(page).first());
+
+    await expectEvents(page, 'click_book', [
+      { bookstore_id: readmoo.id, position: 1, tab: 'all', has_price: false },
+    ]);
+  });
+
   test('點 logo 回首頁', async ({ page }) => {
     await page.getByRole('link', { name: '回首頁' }).click();
     await expectHomePage(page);
@@ -318,6 +331,74 @@ test.describe('結果頁', () => {
     await expectEvents(page, 'share', [
       { method: 'copy_link', content_type: 'search_results' },
       { method: 'line' },
+    ]);
+  });
+});
+
+test('分享到每個社群網站，各記下自己的方法', async ({ page }) => {
+  await search(page);
+  const dialog = await openShare(page);
+  const methods = {
+    Facebook: 'facebook',
+    LINE: 'line',
+    LinkedIn: 'linkedin',
+    Reddit: 'reddit',
+    Telegram: 'telegram',
+    X: 'x',
+  };
+  for (const name of Object.keys(methods)) {
+    await openedAddress(page, dialog.getByRole('button', { name, exact: true }));
+  }
+  await expectEvents(
+    page,
+    'share',
+    Object.values(methods).map((method) => ({ method, content_type: 'search_results' })),
+  );
+});
+
+test.describe('手機的「查看全部結果」', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('已經在看全部時不算切換書店，從單店回來才算', async ({ page }) => {
+    // The page is there before the search has its record, as with a real search.
+    const searches = await holdSearches(page);
+    await openHome(page);
+    await searchFor(page, '小王子');
+    await expect(page.getByText('正在查詢各書店的電子書與價格。')).toBeVisible();
+    await expect(bookstoreSwitcher(page)).toBeVisible();
+    await searches.release();
+    await expectResultsPage(page);
+    const chooseAll = async () => {
+      await bookstoreSwitcher(page).click();
+      const sheet = page.getByRole('dialog', { name: '切換書店' });
+      await sheet.getByRole('button', { name: '查看全部結果' }).click();
+      await expect(sheet).toBeHidden();
+    };
+    await chooseAll();
+    await switchBookstore(page, kobo.displayName);
+    await chooseAll();
+    await chooseAll();
+
+    await expectEvents(page, 'open_bookstore_switcher', [{}, {}, {}, {}]);
+    await expectEvents(page, 'select_bookstore_tab', [{ tab: kobo.id }, { tab: 'all' }]);
+  });
+});
+
+test.describe('平板直向的條件標籤', () => {
+  test.use({ viewport: { width: 834, height: 1194 } });
+
+  test('移除標籤也算一次改排序或篩選，移除範圍的搜尋來源是 results_bar', async ({ page, api }) => {
+    const { id } = api.addRecord('小王子', [readmoo.id, kobo.id]);
+    await page.goto(`/searches/${id}?order=priceAsc`);
+    await page.getByRole('button', { name: '移除條件：價格由低至高' }).click();
+    await page.getByRole('button', { name: '移除條件：已選 2 間書店' }).click();
+
+    await expectEvents(page, 'change_order', [{ order: 'default', content_group: 'results' }]);
+    await expectEvents(page, 'filter_bookstores', [
+      { bookstore_filter: 'all', content_group: 'results' },
+    ]);
+    await expectEvents(page, 'search', [
+      { search_term: '小王子', search_origin: 'results_bar', bookstore_filter: 'all' },
     ]);
   });
 });

@@ -11,9 +11,11 @@
 - 首頁、搜尋紀錄的頁面各算一次。
 - 一次搜尋只算一次，算在搜尋紀錄的網址（`/searches/<id>`）。搜尋進行中的暫時網址（`/searches?q=`）不算；搜尋失敗時頁面停在這個網址，才算在它身上。
 - 同一頁改排序、切換書店分頁都不算。
-- 舊瀏覽器看到「請更新瀏覽器」時，由 `index.html` 送一次 `page_view` 與 `view_old_browser_notice`。
+- 舊瀏覽器看到「請更新瀏覽器」時，由 `index.html` 送一次 `page_view` 與 `view_old_browser_notice`。這時主程式沒有執行，所以這兩個事件不帶參數，也沒有下面的 `content_group` 與訪客屬性。
 
-每個事件都帶 `content_group`：`home` 或 `results`，表示事件發生在哪一頁。
+`page_view` 帶 `page_location`、`page_referrer`（站內的前一個網址，第一頁是 `document.referrer`）、`page_title`。
+
+每個事件都帶 `content_group`：`home` 或 `results`，表示事件發生在哪一頁。會開啟其他網站的事件（下表有 `link_url` 的）另外帶 `outbound: true`。
 
 ## 事件
 
@@ -36,8 +38,8 @@
 | `click_logo` | 在結果頁點 logo 回首頁（寬版在側欄頂部，收合側欄後在頁首；平板直向與手機在頁首左側） | |
 | `toggle_sidebar` | 寬版結果頁收合或展開書店側欄 | `sidebar`（收合後 `collapsed`／展開後 `expanded`） |
 | `open_bookstore_switcher` | 打開「切換書店」：寬版側欄收合時點工具列的書店名稱，平板直向點頁首的書店名稱，手機點頁首標題下的副標 | |
-| `share` | 在結果頁「⋯ 更多操作」的「分享搜尋結果」彈窗裡點社群網站，或複製連結成功。打開彈窗、瀏覽器拒絕複製時不送 | `method`（`copy_link`、`facebook`、`line`、`linkedin`、`reddit`、`telegram`、`x`） |
-| `change_theme` | 換外觀。首頁的外觀選單點目前的外觀只收起選單，不送 | `theme_preference`（`system`／`light`／`dark`） |
+| `share` | 在結果頁「⋯ 更多操作」的「分享搜尋結果」彈窗裡點社群網站，或複製連結成功。打開彈窗、瀏覽器拒絕複製時不送 | `method`（`copy_link`、`facebook`、`line`、`linkedin`、`reddit`、`telegram`、`x`）、`content_type`（固定是 `search_results`） |
+| `change_theme` | 換外觀（首頁與結果頁）。點目前的外觀不送 | `theme_preference`（`system`／`light`／`dark`） |
 | `change_contrast` | 在外觀選單切換「提高對比」（首頁與結果頁）。系統的 `prefers-contrast` 改變時不送 | `contrast`（`more`／`normal`） |
 | `back_to_top` | 點回到頁首（寬版與平板直向在工具列，手機捲動後在底部工具列左側） | |
 | `view_old_browser_notice` | 舊瀏覽器看到更新提示 | |
@@ -47,9 +49,9 @@
 | 值 | 意思 |
 |---|---|
 | `home` | 首頁的搜尋框 |
-| `results_bar` | 結果頁的搜尋欄：寬版與平板直向在頁首右側，手機在底部工具列（捲動後點放大鏡打開） |
-| `link` | 直接開啟帶關鍵字的網址，例如別人分享的舊連結 |
-| `retry` | 搜尋的請求失敗、沒有搜尋紀錄時，在「搜尋失敗」按「重試」，整筆重新搜尋 |
+| `results_bar` | 在結果頁重新搜尋：送出搜尋欄的關鍵字（寬版與平板直向在頁首右側，手機在底部工具列，捲動後點放大鏡打開），或改了書店範圍（「套用篩選」、平板直向移除範圍標籤） |
+| `link` | 直接開啟帶關鍵字的網址，例如別人分享的舊連結，或重新整理失敗的搜尋 |
+| `retry` | 搜尋的請求失敗、沒有搜尋紀錄時，在「搜尋失敗」按「重試」，整筆重新搜尋。開啟搜尋紀錄的請求失敗時按「重試」只再讀同一筆紀錄，不算搜尋 |
 
 要比較「回首頁重新搜尋」與「在結果頁重新搜尋」，看 `search` 事件的 `search_origin`，或比較 `click_logo` 的次數與 `search_origin` 為 `results_bar` 的搜尋次數。第二階段改版（#193）以前，手機在結果頁的搜尋面板另外送 `open_search_panel`，搜尋的 `search_origin` 是 `results_panel`；改版後手機的搜尋欄一律是 `results_bar`。
 
@@ -83,4 +85,4 @@ App 內瀏覽器是從 User-Agent 判斷的，沒有列出的 app 會歸在 `oth
 
 ## 測試
 
-[`e2e/analytics.spec.ts`](../e2e/analytics.spec.ts) 檢查網站交給 GA 的指令（`window.dataLayer`）。測試會擋下所有對外連線，所以不會有資料送到 GA。
+[`e2e/analytics.spec.ts`](../e2e/analytics.spec.ts) 檢查網站交給 GA 的指令（`window.dataLayer`）。測試會擋下所有對外連線，所以不會有資料送到 GA。舊瀏覽器的兩個事件在 [`e2e/old-browser.spec.ts`](../e2e/old-browser.spec.ts)。
