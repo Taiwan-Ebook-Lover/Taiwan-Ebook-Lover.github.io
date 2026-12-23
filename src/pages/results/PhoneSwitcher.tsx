@@ -42,13 +42,16 @@ const PhoneSwitcher = ({ entries, children, triggerClassName, limitedTo }: Phone
         <Dialog.Overlay className="phone-sheet-scrim fixed inset-0 z-40" />
         <Dialog.Content
           onOpenAutoFocus={(event) => {
-            // The chosen bookstore gets the focus, or else the first one.
+            // The chosen bookstore gets the focus, or else the first one. A search without a record
+            // has none to choose: then the first control that works does.
             event.preventDefault();
             const content = event.currentTarget;
             if (!(content instanceof HTMLElement)) return;
-            const tabs = content.querySelectorAll<HTMLElement>('[role=tab]');
-            const chosen = content.querySelector<HTMLElement>('[role=tab][data-state=active]');
-            (chosen ?? tabs[0])?.focus();
+            const target =
+              content.querySelector<HTMLElement>('[role=tab][data-state=active]:enabled') ??
+              content.querySelector<HTMLElement>('[role=tab]:enabled') ??
+              content.querySelector<HTMLElement>('button:enabled');
+            target?.focus();
           }}
           className="glass-sheet-phone fixed inset-x-[12px] bottom-[calc(14px+env(safe-area-inset-bottom))] z-40 flex max-h-[calc(100dvh-28px-env(safe-area-inset-top)-env(safe-area-inset-bottom))] flex-col rounded-[26px] outline-none"
         >

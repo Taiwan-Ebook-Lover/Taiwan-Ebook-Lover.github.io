@@ -90,7 +90,7 @@ const ResultsLayout = () => {
   if (moreDialog === 'share' && !hasRecord(entries)) setMoreDialog(undefined);
   const current = entries?.find(({ id }) => id === view);
   const heading = (
-    // 回到頁首 and 重試 move the focus here, at the start of the results.
+    // 回到頁首, 重試 and 查看全部結果 move the focus here, at the start of the results.
     <h1 id={resultsHeadingId} tabIndex={-1} className="sr-only">
       {search.searchedKeyword ? `「${search.searchedKeyword}」的搜尋結果` : '搜尋結果'}
     </h1>

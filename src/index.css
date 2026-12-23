@@ -1467,6 +1467,17 @@
   opacity: var(--editing-results-opacity);
 }
 
+/* Takes presses up to 6px around a small button, at least 24px of WCAG 2.5.8, and draws nothing. */
+@utility press-area {
+  position: relative;
+
+  &::before {
+    position: absolute;
+    inset: -6px;
+    content: '';
+  }
+}
+
 @utility search-clear {
   background: var(--fill-search-clear);
   color: #33291f;

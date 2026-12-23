@@ -168,6 +168,22 @@ for (const layout of ['desktop', 'tablet', 'phone'] as const) {
       expect(api.receivedSearches).toEqual([]);
     });
 
+    test('單店無結果時用鍵盤按查看全部結果，焦點移到結果開頭', async ({ page, api }) => {
+      await openRecord(page, api, [readmoo.id, kobo.id], (results) => {
+        results[1].books = [];
+      });
+      await chooseBookstore(page, layout, kobo.displayName);
+      const showAll = page.getByRole('main').getByRole('button', { name: '查看全部結果' });
+
+      await showAll.focus();
+      await page.keyboard.press('Enter');
+      await expect(bookTitles(page)).toHaveCount(2);
+      await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+      // The next Tab key goes on with the results.
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('tabpanel')).toBeFocused();
+    });
+
     test('查無結果：全部成功而且是 0 筆，修改搜尋條件選取搜尋欄的詞', async ({ page, api }) => {
       await openRecord(page, api, [readmoo.id, kobo.id], (results) => {
         for (const result of results) result.books = [];

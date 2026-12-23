@@ -7,6 +7,7 @@ import {
   expect,
   expectHomePage,
   expectResultsPage,
+  expectToolsReady,
   filterSortButton,
   homeFilterButton,
   homeOrderButton,
@@ -348,6 +349,36 @@ for (const { label, viewport } of [layouts.desktop, layouts.tablet, layouts.phon
     }
   });
 }
+
+test.describe('手機寬度，沒有搜尋紀錄', () => {
+  test.use({ viewport: layouts.phone.viewport });
+
+  const expectSwitcherKeepsFocus = async (page: Page, title: string) => {
+    await expect(page.getByRole('heading', { name: title, level: 2 })).toBeVisible();
+    await expectToolsReady(page);
+    await moveTo(page, bookstoreSwitcher(page));
+    // No bookstore can be chosen, so the first control that works gets the focus.
+    const sheet = await openDialog(page, '切換書店', (dialog) =>
+      dialog.getByRole('button', { name: '關閉' }),
+    );
+    for (const tab of await sheet.getByRole('tab').all()) await expect(tab).toBeDisabled();
+    await expectFocusStaysIn(page, sheet);
+    await page.keyboard.press('Escape');
+    await expect(sheet).toBeHidden();
+    await expect(bookstoreSwitcher(page)).toBeFocused();
+  };
+
+  test('分享連結失效時打開切換書店，焦點進到面板並留在裡面', async ({ page }) => {
+    await page.goto('/searches/unknown');
+    await expectSwitcherKeepsFocus(page, '找不到這筆搜尋紀錄');
+  });
+
+  test('搜尋失敗時打開切換書店，焦點進到面板並留在裡面', async ({ page, api }) => {
+    api.isSearchDown = true;
+    await page.goto('/searches?q=小王子');
+    await expectSwitcherKeepsFocus(page, '搜尋失敗');
+  });
+});
 
 test.describe('書店很多，視窗很小', () => {
   test.use({ viewport: { width: 320, height: 568 } });
