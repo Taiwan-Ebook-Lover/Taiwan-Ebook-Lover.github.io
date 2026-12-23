@@ -1,8 +1,6 @@
 import { useNavigate } from '@tanstack/react-router';
 import type { SearchOrigin } from '@/lib/analytics';
-import { canSearch, noBookstoreMessage } from '@/lib/bookstoreSelection';
 import type { SearchSettings } from '@/lib/searchParams';
-import { useToast } from '@/lib/toast';
 
 /**
  * Returns a function that opens the results of a search, unless there is nothing to search. It
@@ -10,14 +8,9 @@ import { useToast } from '@/lib/toast';
  */
 export const useStartSearch = () => {
   const navigate = useNavigate();
-  const showToast = useToast();
 
   return ({ q, bookstores, order }: SearchSettings, origin: SearchOrigin) => {
     if (!q?.trim()) return false;
-    if (!canSearch(bookstores)) {
-      showToast(noBookstoreMessage);
-      return false;
-    }
     navigate({
       to: '/searches',
       search: { q, bookstores, order },

@@ -3,14 +3,16 @@ import { bookstores, failing, hidden, kobo, readmoo } from './support/mockApi';
 import type { SentryInbox } from './support/sentryInbox';
 import {
   bookTitles,
-  changeOrder,
-  confirmButton,
+  applyOrder,
+  applyFilter,
+  expectApplied,
   expect,
   expectHomePage,
   expectResultsPage,
   keywordInput,
   searchFor,
   test,
+  openFilter,
 } from './support/test';
 
 const { VITE_API_BASE_URL, VITE_SENTRY_RELEASE } = process.env;
@@ -124,20 +126,20 @@ test('書店失敗的訊息只隨著真的發出的搜尋送出', async ({ page,
   await expect.poll(failures).toHaveLength(1);
 
   // None of these is a search.
-  await changeOrder(page, '綜合排序', '價格由低至高');
+  await applyOrder(page, '價格由低至高');
   await keywordInput(page).press('Enter');
-  await page.getByRole('button', { name: '篩選書店' }).click();
-  await confirmButton(page).click();
+  await openFilter(page);
+  await applyFilter(page);
   await page.goBack();
-  await expect(page.getByText('綜合排序')).toBeVisible();
+  await expectApplied(page);
   // The SDK drops a message that equals the one right before it (ADR 0007).
   await throwError(page, '兩次搜尋之間的錯誤');
   await expect.poll(() => sentry.errorMessages).toEqual(['兩次搜尋之間的錯誤']);
   expect(failures()).toHaveLength(1);
 
-  await page.getByRole('button', { name: '篩選書店' }).click();
+  await openFilter(page);
   await page.getByRole('checkbox', { name: readmoo.displayName }).uncheck();
-  await confirmButton(page).click();
+  await applyFilter(page);
   await expect(bookTitles(page)).toHaveCount(3);
 
   await expect
@@ -167,7 +169,7 @@ test('搜尋失敗後改排序不再送一次錯誤，重試又失敗才送', as
   await expect(failed).toBeVisible();
   await expect.poll(() => sentry.errorMessages).toEqual([apiError]);
 
-  await changeOrder(page, '綜合排序', '價格由低至高');
+  await applyOrder(page, '價格由低至高');
   await expect(failed).toBeVisible();
   await throwError(page, '改排序之後');
   await expect.poll(() => sentry.errorMessages).toEqual([apiError, '改排序之後']);

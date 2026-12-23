@@ -7,6 +7,7 @@ import {
   homeFilterButton,
   searchFor,
   test,
+  openFilter,
 } from './support/test';
 
 test.beforeEach(({ api }) => {
@@ -18,12 +19,12 @@ const shownTabs = ['全部', readmoo, kobo, pubu, failing].map((tab) =>
 );
 
 const expectAllSelected = async (page: Page) => {
-  await page.getByRole('button', { name: '篩選書店' }).click();
-  await expect(page.getByRole('checkbox')).toHaveCount(shownTabs.length);
+  await openFilter(page);
+  await expect(page.getByRole('checkbox')).toHaveCount(bookstores.length);
   for (const { displayName } of hidden) {
     await expect(page.getByRole('checkbox', { name: displayName })).toHaveCount(0);
   }
-  await expect(page.getByRole('checkbox', { name: '全選' })).toBeChecked();
+  await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(shownTabs.length - 1);
 };
 
 test('首頁的支援清單與篩選沒有隱藏的書店', async ({ page }) => {

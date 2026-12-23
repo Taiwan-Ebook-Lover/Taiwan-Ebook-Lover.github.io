@@ -5,7 +5,7 @@ import {
   applyHomeFilter,
   bookstoreSwitcher,
   bookTitles,
-  changeOrder,
+  applyOrder,
   clickOutsideDialog,
   expect,
   expectBookstoreTabs,
@@ -16,6 +16,7 @@ import {
   searchFor,
   switchBookstore,
   test,
+  filterSortButton,
 } from './support/test';
 
 // The results page below `lg` (#193): the tablet and the phone.
@@ -67,7 +68,7 @@ for (const layout of ['tablet', 'phone'] as const) {
       api,
     }) => {
       const { id } = await openRecord(page, api, [readmoo.id, kobo.id, pubu.id], '?order=priceAsc');
-      await expect(bookstoreSwitcher(page)).toContainText(layout === 'phone' ? '全部結果 · 5 筆' : '全部結果');
+      await expect(bookstoreSwitcher(page)).toContainText(layout === 'phone' ? '低價優先 · 已選 3 間 · 5 筆' : '全部結果');
       await page.evaluate(() => window.scrollTo(0, 200));
 
       await switchBookstore(page, kobo.displayName);
@@ -206,7 +207,7 @@ test.describe('手機的切換書店', () => {
     await switcher(page).getByRole('button', { name: '查看全部結果' }).click();
     await expect(switcher(page)).toBeHidden();
     await expect(bookTitles(page)).toHaveCount(4);
-    await expect(bookstoreSwitcher(page)).toContainText('全部結果 · 4 筆');
+    await expect(bookstoreSwitcher(page)).toContainText('已選 2 間 · 4 筆');
     expect(api.receivedSearches).toEqual([]);
   });
 
@@ -228,7 +229,7 @@ test.describe('手機的底部工具列', () => {
     await page.goto(`/searches/${id}`);
     await expect(bookTitles(page)).toHaveCount(30);
     const backToTop = page.getByRole('button', { name: '回到頁首' });
-    const options = page.getByRole('button', { name: '篩選與排序' });
+    const options = filterSortButton(page);
     const magnifier = page.getByRole('button', { name: '搜尋', exact: true });
     await expect(backToTop).toBeHidden();
     await expect(keywordInput(page)).toBeVisible();
@@ -261,7 +262,7 @@ test.describe('手機的底部工具列', () => {
     const session = await page.context().newCDPSession(page);
     await session.send('Emulation.setSafeAreaInsetsOverride', { insets: { bottom: 34 } });
 
-    const options = page.getByRole('button', { name: '篩選與排序' });
+    const options = filterSortButton(page);
     await expect
       .poll(async () => {
         const box = await options.boundingBox();
@@ -280,7 +281,7 @@ test.describe('手機的底部工具列', () => {
     await expectToolsReady(page);
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     const last = await bookTitles(page).last().boundingBox();
-    const bar = await page.getByRole('button', { name: '篩選與排序' }).boundingBox();
+    const bar = await filterSortButton(page).boundingBox();
     expect((last?.y ?? 0) + (last?.height ?? 0)).toBeLessThan(bar?.y ?? 0);
   });
 });
@@ -319,11 +320,9 @@ test.describe('手機的篩選鈕：不是看全部就是綠色（#210）', () =
     contextOptions: { reducedMotion: 'no-preference' },
   });
 
-  const filterButton = (page: Page) => page.getByRole('button', { name: '篩選與排序' });
-
   /** The green of the prototype: #006757 in the light look. */
   const isGreen = (page: Page) =>
-    filterButton(page).evaluate((button) =>
+    filterSortButton(page).evaluate((button) =>
       getComputedStyle(button).backgroundImage.includes('rgb(0, 103, 87)'),
     );
 
@@ -345,14 +344,10 @@ test.describe('手機的篩選鈕：不是看全部就是綠色（#210）', () =
     await openRecord(page, api, []);
     await expectToolsReady(page);
 
-    await filterButton(page).click();
-    await changeOrder(page, '綜合排序', '價格由低至高');
-    await page.keyboard.press('Escape');
+    await applyOrder(page, '價格由低至高');
     await expect.poll(() => isGreen(page)).toBe(true);
 
-    await filterButton(page).click();
-    await changeOrder(page, '價格由低至高', '綜合排序');
-    await page.keyboard.press('Escape');
+    await applyOrder(page, '綜合排序');
     await expect.poll(() => isGreen(page)).toBe(false);
   });
 
@@ -398,7 +393,7 @@ test('手機的玻璃和寬版用同一組值：搜尋欄如工具列，切換�
   await page.keyboard.press('Escape');
 
   await page.setViewportSize(layouts.phone.viewport);
-  await expect(bookstoreSwitcher(page)).toContainText('全部結果');
+  await expect(bookstoreSwitcher(page)).toContainText('已選 2 間');
   const phoneField = await glassOf(page.getByRole('search'));
   await bookstoreSwitcher(page).click();
   const phoneSheet = await glassOf(switcher(page));

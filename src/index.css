@@ -674,7 +674,7 @@
   border-radius: 10px;
   background: var(--color-popup-row);
   color: var(--color-text);
-  font-weight: 500;
+  font-weight: var(--popup-row-weight, 500);
   line-height: 1.3;
   text-align: start;
   cursor: pointer;
@@ -736,7 +736,7 @@
   [data-state='checked'] > & {
     border-color: var(--popup-mark);
     background: var(--popup-mark);
-    box-shadow: inset 0 0 0 4px var(--popup-radio-ring);
+    box-shadow: inset 0 0 0 var(--popup-radio-inset, 4px) var(--popup-radio-ring);
   }
 }
 
@@ -1130,8 +1130,8 @@
  * what the mobile prototype draws on purpose in another way.
  */
 @theme {
-  /* 篩選與排序 in the capsule of a tablet, once a filter or an order is applied. */
-  --color-tablet-tool-applied: #006857;
+  /* 篩選與排序 in the toolbar of the wide layout and a tablet, once something is applied. */
+  --color-tool-applied: #006857;
   /* What is typed in the search field of a phone, and its hint. */
   --color-phone-field-text: #30251e;
   /* The number of books of a bookstore in the bottom sheet. */
@@ -1155,7 +1155,7 @@
     --phone-sheet-scrim-blur: blur(9px);
 
     @variant dark {
-      --color-tablet-tool-applied: #96f4df;
+      --color-tool-applied: #96f4df;
       --color-phone-field-text: #eee9e4;
       --color-phone-sheet-count: #fffd;
 
@@ -1510,4 +1510,109 @@
 
 @utility phone-editing-bar {
   background: var(--fill-phone-editing);
+}
+
+/*
+ * 篩選與排序 of the results page (#196): the menu, 篩選書店 and 排序方式. The glass is the one of the
+ * other panels of the results page. In the dark look the rows, the marks and the buttons are the
+ * ones of the home page; in the light look the prototype draws them in its own colors.
+ */
+@theme {
+  /* The applied setting on the right of a row of the menu. */
+  --color-menu-value: #655446;
+}
+
+@layer theme {
+  :root {
+    --results-dialog-scrim-blur: blur(6px);
+    --results-popup-row: transparent;
+    --results-popup-order-row: #ffffff40;
+    --results-popup-row-selected: #00887611;
+    --results-popup-green: #006657;
+    --results-popup-action: #006859;
+    --results-popup-mark-edge: #998c7d;
+    --results-popup-button-edge: #65492f40;
+    /* A bookstore that is out of service, which the prototype fills as in the dark look. */
+    --results-popup-row-disabled: #20151066;
+    --results-popup-row-disabled-edge: #fff4;
+    --results-popup-row-disabled-opacity: 0.48;
+    --results-popup-lock: #fff;
+    /* A condition that is applied, below the header of a tablet. */
+    --applied-token-fill: #096b5dcc;
+    --applied-token-text: #aeffec;
+
+    @variant dark {
+      --color-menu-value: #e6dcd3;
+    }
+  }
+
+  :root[data-contrast='more'] {
+    --applied-token-fill: #075a4e;
+    --results-popup-mark-edge: #766857;
+    --results-popup-row-disabled: #6c56351c;
+    --results-popup-row-disabled-edge: #62584a73;
+    --results-popup-row-disabled-opacity: 0.68;
+    --results-popup-lock: var(--color-text);
+  }
+}
+
+/* In the middle of the results page, behind 篩選書店. */
+@utility results-dialog-scrim {
+  background: var(--color-scrim-results);
+  -webkit-backdrop-filter: var(--results-dialog-scrim-blur);
+  backdrop-filter: var(--results-dialog-scrim-blur);
+}
+
+/* With `glass-popup-results` or `glass-sheet-phone`: the colors of what is inside the panel. */
+@utility popup-results {
+  text-shadow: var(--popup-text-shadow);
+
+  [data-theme='light'] & {
+    --popup-divider: var(--color-results-rule-strong);
+    --color-popup-text-muted: var(--color-menu-value);
+    --color-popup-row: var(--results-popup-row);
+    --popup-row-edge: var(--color-results-rule-strong);
+    --color-popup-row-selected: var(--results-popup-row-selected);
+    --popup-row-selected-edge: var(--color-results-rule-strong);
+    --color-on-popup-row-selected: var(--results-popup-green);
+    --popup-text-action: var(--results-popup-green);
+    --color-checkbox-border: var(--results-popup-mark-edge);
+    --popup-mark: var(--results-popup-action);
+    --popup-radio-ring: #fff;
+    --popup-radio-inset: 3px;
+    --popup-secondary-fill: var(--popup-close-fill);
+    --popup-secondary-edge: var(--results-popup-button-edge);
+    --fill-popup-action: var(--results-popup-action);
+    --popup-primary-edge: var(--results-popup-action);
+    --popup-primary-shadow: none;
+  }
+
+  [data-theme='light'] & [role='checkbox']:disabled {
+    --popup-row-disabled: var(--results-popup-row-disabled);
+    --popup-row-disabled-edge: var(--results-popup-row-disabled-edge);
+    --popup-row-disabled-text: var(--color-text);
+    --popup-row-disabled-opacity: var(--results-popup-row-disabled-opacity);
+    --color-popup-note: var(--results-popup-lock);
+  }
+
+  /* The orders: on a light fill, and on a phone taller and thinner than on the home page. */
+  [data-theme='light'] & [role='radio']:not([data-state='checked']) {
+    --color-popup-row: var(--results-popup-order-row);
+  }
+
+  @media (width < 48rem) {
+    & [role='radio'] {
+      --popup-row-weight: 400;
+      height: 55px;
+    }
+  }
+}
+
+@utility applied-token {
+  background: var(--applied-token-fill);
+  color: var(--applied-token-text);
+
+  &:hover {
+    background: linear-gradient(var(--color-glass-hover), var(--color-glass-hover)), var(--applied-token-fill);
+  }
 }

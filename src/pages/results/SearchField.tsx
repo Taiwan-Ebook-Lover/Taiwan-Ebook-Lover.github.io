@@ -173,7 +173,7 @@ const SearchField = ({
               ↵
             </button>
           ) : (
-            <kbd aria-hidden="true" className="search-key hidden shrink-0 pointer-fine:block">
+            <kbd aria-hidden="true" className="search-key hidden shrink-0 pointer-fine:block @max-[200px]:hidden!">
               {searchShortcutLabel}
             </kbd>
           ))}

@@ -4,13 +4,15 @@ import { failing, kobo, pubu, readmoo } from './support/mockApi';
 import {
   bookstoreSwitcher,
   bookTitles,
-  confirmFilter,
+  applyFilter,
+  applyOrder,
   expect,
   expectResultsPage,
   holdSearches,
   keywordInput,
   searchFor,
   test,
+  openFilter,
 } from './support/test';
 
 // The loading animations (#198, docs/redesign-spec.md 2.4). The animations run here, as for most
@@ -109,9 +111,9 @@ test('結果頁套用新範圍時重新查詢，期間顯示載入動畫；只�
   await expect(bookTitles(page)).toHaveCount(5);
 
   const searches = await holdSearches(page);
-  await page.getByRole('button', { name: '篩選書店' }).click();
+  await openFilter(page);
   await page.getByRole('checkbox', { name: readmoo.displayName }).uncheck();
-  await confirmFilter(page);
+  await applyFilter(page);
   await expect(loadingStatus(page)).toBeVisible();
   await expect(bookStreet(page)).toBeVisible();
   await expectTabNames(
@@ -131,8 +133,7 @@ test('結果頁套用新範圍時重新查詢，期間顯示載入動畫；只�
       if (document.querySelector('[data-loading-art], [role=status] h2')) seen.sawLoading = 'yes';
     }).observe(document.body, { subtree: true, childList: true });
   });
-  await page.getByRole('combobox', { name: '結果排序' }).click();
-  await page.getByRole('option', { name: '價格由低至高' }).click();
+  await applyOrder(page, '價格由低至高');
   await expect(bookTitles(page)).toHaveText(['測試書丙', '測試書戊', '測試書丁']);
   await expect(page.locator('html')).not.toHaveAttribute('data-saw-loading');
   expect(searches.count()).toBe(1);

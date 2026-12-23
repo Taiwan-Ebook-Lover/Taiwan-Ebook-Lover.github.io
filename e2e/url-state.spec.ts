@@ -2,16 +2,17 @@ import { Page } from '@playwright/test';
 import { booksByStore, failing, kobo, offline, pubu, readmoo } from './support/mockApi';
 import {
   bookTitles,
-  changeOrder,
-  confirmButton,
-  confirmFilter,
+  applyOrder,
+  applyFilter,
   expect,
-  expectFocusBackOnFilter,
   expectHomePage,
+  filterSortButton,
+  homeFilterButton,
   homeOrderButton,
   keywordInput,
   searchFor,
   test,
+  openFilter,
 } from './support/test';
 
 const defaultOrder = ['測試書甲', '測試書乙', '測試書丙', '測試書丁', '測試書戊'];
@@ -20,18 +21,25 @@ const cheapestFirst = ['測試書丙', '測試書戊', '測試書甲', '測試�
 const expectAddress = (page: Page, path: string) =>
   expect(page).toHaveURL((url) => url.pathname + url.search === path);
 
-const orderSelect = (page: Page) => page.getByRole('combobox', { name: '結果排序' });
+const expectOrder = async (page: Page, order: string) => {
+  const applied = expect(filterSortButton(page));
+  if (order === '綜合排序') await applied.not.toHaveAccessibleName(/價格/);
+  else await applied.toHaveAccessibleName(new RegExp(order));
+};
 
 /** Opens the filter, checks which bookstores are selected, and closes it again. */
 const expectSelected = async (page: Page, selected: Array<{ displayName: string }>) => {
-  await page.getByRole('button', { name: '篩選書店' }).click();
+  const isHome = new URL(page.url()).pathname === '/';
+  const trigger = isHome ? homeFilterButton(page) : filterSortButton(page);
+  if (isHome) await trigger.click();
+  else await openFilter(page);
   for (const store of [readmoo, kobo, pubu, failing]) {
     await expect(page.getByRole('checkbox', { name: store.displayName })).toBeChecked({
       checked: selected.includes(store),
     });
   }
   await page.keyboard.press('Escape');
-  await expectFocusBackOnFilter(page);
+  await expect(trigger).toBeFocused();
 };
 
 test.describe('搜尋後的網址', () => {
@@ -43,7 +51,7 @@ test.describe('搜尋後的網址', () => {
 
     const expectRestored = async (restored: Page) => {
       await expect(keywordInput(restored)).toHaveValue('小王子');
-      await expect(orderSelect(restored)).toHaveText('價格由低至高');
+      await expectOrder(restored, '價格由低至高');
       await expect(bookTitles(restored)).toHaveText([
         '測試書丙',
         '測試書甲',
@@ -69,9 +77,9 @@ test.describe('搜尋後的網址', () => {
     const { id } = api.addRecord('小王子');
     await page.goto(`/searches/${id}`);
 
-    await changeOrder(page, '綜合排序', '價格由低至高');
+    await applyOrder(page, '價格由低至高');
     await expectAddress(page, `/searches/${id}?order=priceAsc`);
-    await changeOrder(page, '價格由低至高', '綜合排序');
+    await applyOrder(page, '綜合排序');
     await expectAddress(page, `/searches/${id}`);
   });
 
@@ -105,9 +113,9 @@ test.describe('在結果頁再次搜尋', () => {
   test('改書店篩選，沿用關鍵字與排序', async ({ page, api }) => {
     const { id } = api.addRecord('小王子', [readmoo.id, kobo.id]);
     await page.goto(`/searches/${id}?order=priceDesc`);
-    await page.getByRole('button', { name: '篩選書店' }).click();
+    await openFilter(page);
     await page.getByRole('checkbox', { name: readmoo.displayName }).uncheck();
-    await confirmButton(page).click();
+    await applyFilter(page);
 
     await expectAddress(page, '/searches/e2eRecord2?order=priceDesc');
     await expect(bookTitles(page)).toHaveText(['測試書丁', '測試書丙']);
@@ -124,7 +132,7 @@ test.describe('在結果頁再次搜尋', () => {
     expect(api.receivedSearches).toEqual([{ keyword: '哈利波特', bookstoreIds: [] }]);
   });
 
-  for (const action of ['在搜尋框按 Enter', '在書店篩選按確認']) {
+  for (const action of ['在搜尋框按 Enter', '套用沒有改的篩選']) {
     test(`沒有修改時${action}，留在原本的紀錄`, async ({ page, api }) => {
       const { id } = api.addRecord('小王子', [readmoo.id, kobo.id]);
       await page.goto(`/searches/${id}?order=priceDesc`);
@@ -134,11 +142,11 @@ test.describe('在結果頁再次搜尋', () => {
       if (action === '在搜尋框按 Enter') {
         await keywordInput(page).press('Enter');
       } else {
-        await page.getByRole('button', { name: '篩選書店' }).click();
+        await openFilter(page);
         // Undoing a change leaves nothing to search either.
         await page.getByRole('checkbox', { name: kobo.displayName }).uncheck();
         await page.getByRole('checkbox', { name: kobo.displayName }).check();
-        await confirmFilter(page);
+        await applyFilter(page);
         await expect(page.getByRole('dialog')).toBeHidden();
       }
 
@@ -168,8 +176,8 @@ test.describe('在結果頁再次搜尋', () => {
     await expect(failed).toBeVisible();
     const attempts = api.receivedSearches.length;
 
-    await changeOrder(page, '綜合排序', '價格由低至高');
-    await changeOrder(page, '價格由低至高', '價格由高至低');
+    await applyOrder(page, '價格由低至高');
+    await applyOrder(page, '價格由高至低');
     await expectAddress(page, '/searches?q=123&order=priceDesc');
     await expect(failed).toBeVisible();
     expect(api.receivedSearches).toHaveLength(attempts);
@@ -189,7 +197,7 @@ test.describe('在結果頁再次搜尋', () => {
     await expect(page.getByText('暫時無法取得搜尋結果，請稍後再試。')).toBeVisible();
 
     await expect(keywordInput(page)).toHaveValue('哈利波特');
-    await expect(orderSelect(page)).toHaveText('價格由高至低');
+    await expectOrder(page, '價格由高至低');
     await expectSelected(page, [kobo]);
   });
 });
@@ -198,12 +206,12 @@ test('上一頁與下一頁切換關鍵字、書店與排序', async ({ page }) 
   await page.goto('/');
   await searchFor(page, '小王子');
   await expect(bookTitles(page)).toHaveText(defaultOrder);
-  await changeOrder(page, '綜合排序', '價格由低至高');
+  await applyOrder(page, '價格由低至高');
   await expect(bookTitles(page)).toHaveText(cheapestFirst);
-  await page.getByRole('button', { name: '篩選書店' }).click();
-  await page.getByRole('checkbox', { name: '全選' }).uncheck();
+  await openFilter(page);
+  await page.getByRole('button', { name: '取消全選' }).click();
   await page.getByRole('checkbox', { name: kobo.displayName }).check();
-  await confirmFilter(page);
+  await applyFilter(page);
   await expect(bookTitles(page)).toHaveText(['測試書丙', '測試書丁']);
   await searchFor(page, '哈利波特');
   await expect(page).toHaveURL(/e2eRecord3\?order=priceAsc$/);
@@ -227,7 +235,7 @@ test('上一頁與下一頁切換關鍵字、書店與排序', async ({ page }) 
   ];
   const expectStep = async ({ keyword, order, titles, selected }: (typeof steps)[number]) => {
     await expect(keywordInput(page)).toHaveValue(keyword);
-    await expect(orderSelect(page)).toHaveText(order);
+    await expectOrder(page, order);
     await expect(bookTitles(page)).toHaveText(titles);
     await expectSelected(page, selected);
   };
@@ -252,7 +260,7 @@ test.describe('不合法的參數回到預設', () => {
       await page.goto(`/searches/${id}?${query}`);
 
       await expect(bookTitles(page)).toHaveText(defaultOrder);
-      await expect(orderSelect(page)).toHaveText('綜合排序');
+      await expectOrder(page, '綜合排序');
     });
   }
 
@@ -318,7 +326,7 @@ test('沒有價格的書，價格升冪與降冪都排在最後', async ({ page,
     '測試書丙',
   ]);
 
-  await changeOrder(page, '價格由低至高', '價格由高至低');
+  await applyOrder(page, '價格由高至低');
   await expect(bookTitles(page)).toHaveText([
     '測試書乙',
     '測試書戊',
@@ -338,7 +346,7 @@ test('等待結果時改排序，不重複搜尋，結果用新的排序', async
   await page.goto('/');
   await searchFor(page, '小王子');
   await expect(page.getByText('正在查詢各書店的電子書與價格。')).toBeVisible();
-  await changeOrder(page, '綜合排序', '價格由低至高');
+  await applyOrder(page, '價格由低至高');
   answer();
 
   await expect(bookTitles(page)).toHaveText(cheapestFirst);
@@ -354,36 +362,4 @@ test('網址裡的書店都已下線時，等待結果時的篩選是全部書�
   await expect(page.getByText('正在查詢各書店的電子書與價格。')).toBeVisible();
 
   await expectSelected(page, [readmoo, kobo, pubu, failing]);
-  await page.getByRole('button', { name: '篩選書店' }).click();
-  await expect(page.getByRole('checkbox', { name: '全選' })).toBeChecked();
-});
-
-test.describe('手機的篩選與排序', () => {
-  test.use({ viewport: { width: 390, height: 844 } });
-
-  test('按確認時有修改書店才重新搜尋，改排序只改網址', async ({ page, api }) => {
-    const { id } = api.addRecord('小王子');
-    await page.goto(`/searches/${id}`);
-    const options = page.getByRole('button', { name: '篩選與排序' });
-
-    await options.click();
-    await confirmButton(page).click();
-    await expect(page.getByRole('dialog')).toBeHidden();
-    await expectAddress(page, `/searches/${id}`);
-    expect(api.receivedSearches).toEqual([]);
-
-    await options.click();
-    await changeOrder(page, '綜合排序', '價格由高至低');
-    await confirmButton(page).click();
-    await expectAddress(page, `/searches/${id}?order=priceDesc`);
-    expect(api.receivedSearches).toEqual([]);
-
-    await options.click();
-    await page.getByRole('checkbox', { name: readmoo.displayName }).uncheck();
-    await confirmButton(page).click();
-    await expect(page).toHaveURL(/e2eRecord2\?order=priceDesc$/);
-    expect(api.receivedSearches).toEqual([
-      { keyword: '小王子', bookstoreIds: [kobo.id, pubu.id, failing.id] },
-    ]);
-  });
 });

@@ -4,7 +4,6 @@ import {
   applyHomeFilter,
   applyHomeOrder,
   bookTitles,
-  confirmFilter,
   expect,
   expectHomePage,
   expectResultsPage,
@@ -64,39 +63,6 @@ test('沒有輸入關鍵字時不搜尋', async ({ page, api }) => {
 
   await expectResultsPage(page);
   expect(api.receivedSearches.map(({ keyword }) => keyword)).toEqual(['小王子']);
-});
-
-/** On the results page, where the filter can be left without any bookstore. */
-const searchWithoutBookstores = async (page: Page) => {
-  await searchFor(page, '小王子');
-  await expect(bookTitles(page)).toHaveCount(5);
-  await page.getByRole('button', { name: '篩選書店' }).click();
-  await page.getByRole('checkbox', { name: '全選' }).uncheck();
-  await confirmFilter(page);
-};
-
-test('沒有選任何書店時提示，不搜尋', async ({ page, api }) => {
-  await searchWithoutBookstores(page);
-
-  await expect(page.getByText('請選擇至少一家書店。')).toBeVisible();
-  expect(api.receivedSearches).toHaveLength(1);
-});
-
-test('提示 3 秒後消失，再次提示時重新計時', async ({ page }) => {
-  await page.clock.install();
-  await page.goto('/');
-  await searchWithoutBookstores(page);
-  await page.clock.fastForward(5000);
-
-  const message = page.getByText('請選擇至少一家書店。');
-  await keywordInput(page).press('Enter');
-  await expect(message).toBeVisible();
-  await page.clock.fastForward(2000);
-  await keywordInput(page).press('Enter');
-  await page.clock.fastForward(2000);
-  await expect(message).toBeVisible();
-  await page.clock.fastForward(1000);
-  await expect(message).toBeHidden();
 });
 
 test('連到 App、X 與 GitHub，沒有角落的 GitHub 旗標', async ({ page }) => {

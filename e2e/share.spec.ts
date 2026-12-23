@@ -2,14 +2,16 @@ import { Page } from '@playwright/test';
 import { kobo, pubu } from './support/mockApi';
 import {
   bookTitles,
-  changeOrder,
-  confirmFilter,
+  applyOrder,
+  applyFilter,
   expect,
   expectResultsPage,
   keywordInput,
   openedAddress,
   searchFor,
   test,
+  expectApplied,
+  openFilter,
 } from './support/test';
 
 const openResults = async (page: Page) => {
@@ -52,11 +54,11 @@ test.describe('瀏覽器不支援系統分享', () => {
   }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await page.keyboard.press('Escape');
-    await page.getByRole('button', { name: '篩選書店' }).click();
+    await openFilter(page);
     await page.getByRole('checkbox', { name: pubu.displayName }).uncheck();
-    await confirmFilter(page);
+    await applyFilter(page);
     await expect(bookTitles(page)).toHaveCount(4);
-    await changeOrder(page, '綜合排序', '價格由低至高');
+    await applyOrder(page, '價格由低至高');
     const titles = await bookTitles(page).allTextContents();
     expect(titles).toEqual(['測試書丙', '測試書甲', '測試書丁', '測試書乙']);
 
@@ -71,11 +73,26 @@ test.describe('瀏覽器不支援系統分享', () => {
     await visitor.goto(link);
     await expect(bookTitles(visitor)).toHaveText(titles);
     await expect(keywordInput(visitor)).toHaveValue('小王子');
-    await expect(visitor.getByText('價格由低至高')).toBeVisible();
-    await visitor.getByRole('button', { name: '篩選書店' }).click();
+    await expectApplied(visitor, '價格由低至高 | 已選 3 間');
+    await openFilter(visitor);
     await expect(visitor.getByRole('checkbox', { name: kobo.displayName })).toBeChecked();
     await expect(visitor.getByRole('checkbox', { name: pubu.displayName })).not.toBeChecked();
     expect(api.receivedSearches).toHaveLength(searchCount);
+  });
+
+  test('提示 3 秒後消失，再次提示時重新計時', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.clock.install();
+    const copy = page.getByRole('button', { name: '複製連結' });
+    const message = page.getByText('連結已複製！');
+    await copy.click();
+    await expect(message).toBeVisible();
+    await page.clock.fastForward(2000);
+    await copy.click();
+    await page.clock.fastForward(2000);
+    await expect(message).toBeVisible();
+    await page.clock.fastForward(1000);
+    await expect(message).toBeHidden();
   });
 
   test('分享到各個社群網站', async ({ page }) => {
