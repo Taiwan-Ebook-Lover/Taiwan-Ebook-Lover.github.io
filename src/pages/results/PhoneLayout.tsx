@@ -8,7 +8,6 @@ import { backToTopFrom, PhoneBackToTop } from './BackToTop';
 import {
   type BookstoreEntry,
   hasRecord,
-  headerCount,
   type SearchOutcome,
 } from './bookstoreEntries';
 import type { useCurrentSearch } from './currentSearch';
@@ -19,16 +18,15 @@ import {
   useKeywordEditing,
 } from './keywordEditing';
 import LogoLink from './LogoLink';
+import type { MoreMenuState } from './MoreMenu';
 import PhoneSwitcher from './PhoneSwitcher';
 import { limitResultsPaintWait, useIsResultsPainted } from './resultsPaint';
 import { allBookstores, currentBookstoreHeadingId, useResultsView } from './resultsView';
 import SearchField from './SearchField';
-import { describePhoneView, isAnyApplied } from './searchSummary';
+import { describePhoneView, describeSearch, isAnyApplied } from './searchSummary';
 
 // The menus load after the results are painted.
-const PhoneMoreMenu = lazy(() =>
-  import('./NarrowTools').then(({ MoreMenu }) => ({ default: MoreMenu })),
-);
+const PhoneMoreMenu = lazy(() => import('./MoreMenu'));
 const PhoneFilterMenu = lazy(() => import('./FilterSortMenu'));
 
 interface PhoneLayoutProps {
@@ -37,6 +35,7 @@ interface PhoneLayoutProps {
   entries: BookstoreEntry[] | undefined;
   current: BookstoreEntry | undefined;
   outcome: SearchOutcome | undefined;
+  more: MoreMenuState;
   /** The notice of a partial failure, below the header. */
   notice: ReactNode;
   /** The heading of the page, for screen readers. */
@@ -90,8 +89,6 @@ const PhoneBar = ({ search, entries, editing }: PhoneBarProps) => {
   // Green whenever the visitor does not look at everything, as on the home page once a single
   // bookstore is applied (#210): one bookstore, a filter, or an order other than 綜合排序.
   const isApplied = isAnyApplied(search) || view !== allBookstores;
-  const total = entries?.find(({ id }) => id === allBookstores);
-  const count = total && headerCount(total);
 
   // The field shows up in the same press, so that a phone opens its keyboard for it.
   const openField = () => {
@@ -142,9 +139,7 @@ const PhoneBar = ({ search, entries, editing }: PhoneBarProps) => {
               order={order}
               onApplyOrder={applyOrder}
               isHighlighted={isApplied}
-              description={[search.searchedKeyword, count !== undefined && `${count} 筆結果`]
-                .filter(Boolean)
-                .join(' · ')}
+              description={describeSearch(search.searchedKeyword, entries)}
             />
           </Suspense>
         ) : (
@@ -176,6 +171,7 @@ const PhoneLayout = ({
   entries,
   current,
   outcome,
+  more,
   notice,
   heading,
   children,
@@ -223,7 +219,12 @@ const PhoneLayout = ({
         </div>
         {isPainted ? (
           <Suspense fallback={morePlaceholder}>
-            <PhoneMoreMenu look="phone" canShare={hasRecord(entries)} />
+            <PhoneMoreMenu
+              look="phone"
+              {...more}
+              canShare={hasRecord(entries)}
+              description={describeSearch(search.searchedKeyword, entries)}
+            />
           </Suspense>
         ) : (
           morePlaceholder

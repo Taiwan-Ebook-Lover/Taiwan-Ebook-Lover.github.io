@@ -31,12 +31,12 @@
 | `click_bookstore_website` | 在「支援書店」彈窗裡點書店，在新分頁開它的網站 | `bookstore_id`、`bookstore_name`、`link_url`、`link_domain` |
 | `click_github` | 點首頁底部的「GitHub 專案」 | `link_url`、`link_domain` |
 | `click_x` | 點首頁底部的「在 X 追蹤我們」 | `link_url`、`link_domain` |
-| `open_get_app` | 在結果頁打開 Get App：寬版與平板直向工具列的「下載 App」，手機頁首「⋯ 更多操作」裡的「下載 App」（首頁直接顯示兩枚徽章） | |
+| `open_get_app` | 在結果頁的「⋯ 更多操作」選「下載 App」，打開有兩枚徽章的彈窗（首頁直接顯示兩枚徽章） | |
 | `click_app_store`、`click_google_play` | 點 App 的商店徽章 | `link_url`、`link_domain` |
 | `click_logo` | 在結果頁點 logo 回首頁（寬版在側欄頂部，收合側欄後在頁首；平板直向與手機在頁首左側） | |
 | `toggle_sidebar` | 寬版結果頁收合或展開書店側欄 | `sidebar`（收合後 `collapsed`／展開後 `expanded`） |
 | `open_bookstore_switcher` | 打開「切換書店」：寬版側欄收合時點工具列的書店名稱，平板直向點頁首的書店名稱，手機點頁首標題下的副標 | |
-| `share` | 分享搜尋結果 | `method`（`system`、`copy_link`、`facebook`、`line`、`linkedin`、`reddit`、`telegram`、`x`） |
+| `share` | 在結果頁「⋯ 更多操作」的「分享搜尋結果」彈窗裡點社群網站，或複製連結成功。打開彈窗、瀏覽器拒絕複製時不送 | `method`（`copy_link`、`facebook`、`line`、`linkedin`、`reddit`、`telegram`、`x`） |
 | `change_theme` | 換外觀。首頁的外觀選單點目前的外觀只收起選單，不送 | `theme_preference`（`system`／`light`／`dark`） |
 | `change_contrast` | 在外觀選單切換「提高對比」（首頁與結果頁）。系統的 `prefers-contrast` 改變時不送 | `contrast`（`more`／`normal`） |
 | `back_to_top` | 點回到頁首（寬版與平板直向在工具列，手機捲動後在底部工具列左側） | |

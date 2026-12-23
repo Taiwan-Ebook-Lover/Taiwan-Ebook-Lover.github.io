@@ -23,8 +23,10 @@ export interface GlassDialogPanelProps {
   title: string;
   /** The line below the title, such as how many bookstores are selected. */
   description: ReactNode;
-  /** `wide` for a list in two columns, `narrow` for a short list in one. */
-  width: 'wide' | 'narrow';
+  /** `wide` for a list in two columns, `medium` for links, `narrow` for a short list in one. */
+  width: 'wide' | 'medium' | 'narrow';
+  /** The padding of the content, in place of the one for a list of options. */
+  contentClassName?: string;
   /**
    * A short line above the content, which stays when the content scrolls, such as why some options
    * cannot be chosen. It can start with an icon.
@@ -50,7 +52,7 @@ interface GlassDialogProps extends GlassDialogPanelProps {
   onOpenChange: (isOpen: boolean) => void;
 }
 
-const widths = { wide: 'md:w-[610px]', narrow: 'md:w-[450px]' };
+const widths = { wide: 'md:w-[610px]', medium: 'md:w-[550px]', narrow: 'md:w-[450px]' };
 
 const centeredClassName =
   'top-1/2 left-1/2 max-h-[calc(100dvh-32px)] w-[calc(100vw-32px)] -translate-1/2';
@@ -106,6 +108,7 @@ export const GlassDialogPanel = ({
   description,
   width,
   notice,
+  contentClassName = `p-[14px] md:px-[24px] md:py-[22px] ${notice ? 'pt-[12px] md:pt-[12px]' : ''}`,
   children,
   message,
   secondaryActions,
@@ -160,7 +163,7 @@ export const GlassDialogPanel = ({
         <div
           ref={contentRef}
           onFocus={scrollToFocus}
-          className={`min-h-0 overflow-y-auto p-[14px] md:px-[24px] md:py-[22px] ${notice ? 'pt-[12px] md:pt-[12px]' : ''}`}
+          className={`min-h-0 overflow-y-auto ${contentClassName}`}
         >
           {children}
         </div>

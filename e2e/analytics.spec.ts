@@ -19,6 +19,9 @@ import {
   expectBookstoreTabs,
   openFilter,
   openSort,
+  openApp,
+  openMore,
+  openShare,
 } from './support/test';
 
 type Parameters = Record<string, unknown>;
@@ -244,10 +247,9 @@ test.describe('搜尋', () => {
       ]);
     });
 
-    test('在結果頁打開 Get App 再點商店', async ({ page }) => {
+    test('在結果頁打開下載 App 再點商店', async ({ page }) => {
       await search(page);
-      await page.getByRole('button', { name: '更多操作' }).click();
-      await page.getByRole('button', { name: '下載 App' }).click();
+      await openApp(page);
       await openedAddress(page, page.getByRole('link', { name: 'Google Play Store' }));
 
       await expectEvents(page, 'open_get_app', [{}]);
@@ -308,16 +310,36 @@ test.describe('結果頁', () => {
 
   test('複製連結算一次分享', async ({ page, context }) => {
     await context.grantPermissions(['clipboard-write']);
-    await page.getByRole('button', { name: '分享' }).click();
-    await page.getByRole('button', { name: '複製連結' }).click();
-    await expect(page.getByRole('status')).toHaveText('連結已複製！');
-    await openedAddress(page, page.getByRole('button', { name: 'Line' }));
+    const dialog = await openShare(page);
+    await dialog.getByRole('button', { name: '複製連結' }).click();
+    await expect(dialog.getByRole('status')).toHaveText('連結已複製');
+    await openedAddress(page, dialog.getByRole('button', { name: 'LINE' }));
 
     await expectEvents(page, 'share', [
       { method: 'copy_link', content_type: 'search_results' },
       { method: 'line' },
     ]);
   });
+});
+
+test('複製失敗不算分享；在更多操作換外觀照樣送，點目前的外觀不送', async ({ page }) => {
+  await search(page);
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = () => Promise.reject(new Error('denied'));
+  });
+  const dialog = await openShare(page);
+  await dialog.getByRole('button', { name: '複製連結' }).click();
+  await expect(dialog.getByRole('alert')).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  const menu = await openMore(page);
+  await menu.getByRole('radio', { name: '深色' }).click();
+  await menu.getByRole('radio', { name: '深色' }).click();
+  await menu.getByRole('switch', { name: '提高對比' }).click();
+
+  await expectEvents(page, 'change_contrast', [{ contrast: 'more', content_group: 'results' }]);
+  await expectEvents(page, 'change_theme', [{ theme_preference: 'dark', content_group: 'results' }]);
+  expect(await events(page, 'share')).toEqual([]);
 });
 
 test.describe('首頁', () => {

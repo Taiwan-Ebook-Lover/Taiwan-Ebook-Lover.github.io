@@ -14,6 +14,8 @@ import {
   openFilter as openResultsFilter,
   openSort,
   searchFor,
+  openApp,
+  openShare,
 } from './test';
 
 /**
@@ -61,12 +63,6 @@ export interface PageState extends Pick<StateDefinition, 'open'> {
   name: string;
   layout: Layout;
 }
-
-/** Makes the site show its own share dialog, like in a browser without a share function. */
-export const disableSystemShare = (page: Page) =>
-  page.addInitScript(() => {
-    Object.defineProperty(Navigator.prototype, 'share', { value: undefined });
-  });
 
 const openHome = async (page: Page) => {
   await page.goto('/');
@@ -415,17 +411,8 @@ const definitions: StateDefinition[] = [
   },
   {
     page: '結果頁',
-    detail: '外觀選單打開',
-    layouts: ['desktop'],
-    open: async (page) => {
-      await openResults(page);
-      await openAppearanceMenu(page);
-    },
-  },
-  {
-    page: '結果頁',
     detail: '更多操作打開',
-    layouts: ['tablet', 'phone'],
+    layouts: ['desktop', 'tablet', 'phone'],
     open: async (page) => {
       await openResults(page);
       await openDialog(page, '更多操作');
@@ -453,33 +440,32 @@ const definitions: StateDefinition[] = [
   },
   {
     page: '結果頁',
-    detail: 'Get App 對話框打開',
-    layouts: ['phone'],
+    detail: '下載 App 打開',
     open: async (page) => {
       await openResults(page);
-      await openDialog(page, '更多操作');
-      await openDialog(page, '下載 App', 'Get App');
+      await openApp(page);
     },
   },
   {
     page: '結果頁',
-    detail: '分享視窗打開',
-    layouts: ['desktop'],
+    detail: '分享搜尋結果打開',
+    layouts: ['desktop', 'tablet', 'phone'],
     open: async (page) => {
-      await disableSystemShare(page);
       await openResults(page);
-      await openDialog(page, '分享');
+      await openShare(page);
     },
   },
   {
     page: '結果頁',
-    detail: '分享視窗打開',
-    layouts: ['phone'],
+    detail: '複製連結失敗',
     open: async (page) => {
-      await disableSystemShare(page);
       await openResults(page);
-      await openDialog(page, '更多操作');
-      await openDialog(page, '分享搜尋結果', '分享');
+      await openShare(page);
+      await page.evaluate(() => {
+        navigator.clipboard.writeText = () => Promise.reject(new Error('denied'));
+      });
+      await page.getByRole('button', { name: '複製連結' }).click();
+      await expect(page.getByRole('alert')).toHaveText('複製失敗，請手動複製上方連結');
     },
   },
 ];

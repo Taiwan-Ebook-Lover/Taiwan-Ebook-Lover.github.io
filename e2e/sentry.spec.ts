@@ -13,6 +13,7 @@ import {
   searchFor,
   test,
   openFilter,
+  openShare,
 } from './support/test';
 
 const { VITE_API_BASE_URL, VITE_SENTRY_RELEASE } = process.env;
@@ -235,30 +236,17 @@ test('不送瀏覽器外掛造成的錯誤', async ({ page, sentry }) => {
   await expect.poll(() => sentry.errorMessages).toEqual(['網站的錯誤']);
 });
 
-test('取消系統分享與複製失敗都不算錯誤', async ({ page, api, sentry }) => {
+test('複製連結失敗不算錯誤', async ({ page, api, sentry }) => {
   const { id } = api.addRecord('小王子', [readmoo.id]);
   await page.goto(`/searches/${id}`);
   await sentryIsConnected(sentry);
-  const setShare = (isSupported: boolean) =>
-    page.evaluate((isSupported) => {
-      const share = async () => {
-        document.documentElement.dataset.shared = 'cancelled';
-        throw new DOMException('Share canceled', 'AbortError');
-      };
-      Object.defineProperty(navigator, 'share', {
-        value: isSupported ? share : undefined,
-        configurable: true,
-      });
-      navigator.clipboard.writeText = () => Promise.reject(new Error('denied'));
-    }, isSupported);
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = () => Promise.reject(new Error('denied'));
+  });
 
-  await setShare(true);
-  await page.getByRole('button', { name: '分享' }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-shared', 'cancelled');
-  await setShare(false);
-  await page.getByRole('button', { name: '分享' }).click();
-  await page.getByRole('button', { name: '複製連結' }).click();
-  await expect(page.getByText('複製失敗。')).toBeVisible();
+  const dialog = await openShare(page);
+  await dialog.getByRole('button', { name: '複製連結' }).click();
+  await expect(dialog.getByRole('alert')).toBeVisible();
   await throwError(page, '分享之後的錯誤');
 
   await expect.poll(() => sentry.errorMessages).toEqual(['分享之後的錯誤']);

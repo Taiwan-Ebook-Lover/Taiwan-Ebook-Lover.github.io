@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { failing, kobo, manyBookstores, pubu, readmoo } from './support/mockApi';
-import { disableSystemShare, layouts } from './support/pageStates';
+import { layouts } from './support/pageStates';
 import {
   bookstoreSwitcher,
   bookTitles,
@@ -11,6 +11,7 @@ import {
   homeFilterButton,
   homeOrderButton,
   keywordInput,
+  moreButton,
   test,
 } from './support/test';
 
@@ -52,7 +53,7 @@ const openDialog = async (
  */
 const expectFocusStaysIn = async (page: Page, dialog: Locator) => {
   const count = await dialog
-    .locator('a, button:not(:disabled, [tabindex="-1"]), input:not(:disabled)')
+    .locator('a, button:not(:disabled, [tabindex="-1"]), input:not(:disabled), [role=textbox]')
     .count();
   for (const key of ['Tab', 'Shift+Tab']) {
     const visited = await page.evaluateHandle(() => new Set<Element | null>());
@@ -63,30 +64,6 @@ const expectFocusStaysIn = async (page: Page, dialog: Locator) => {
       await visited.evaluate((visited) => visited.add(document.activeElement));
     }
     expect(await visited.evaluate((visited) => visited.size)).toBe(count);
-  }
-};
-
-/**
- * Closes a dialog with the Esc key, then with its button. The focus must be on `trigger` before,
- * and it has to come back there.
- */
-const openAndCloseTwice = async (
-  page: Page,
-  trigger: Locator,
-  name: string,
-  firstFocus: (dialog: Locator) => Locator,
-) => {
-  for (const way of ['Esc', '關閉']) {
-    const dialog = await openDialog(page, name, firstFocus, way === 'Esc' ? 'Enter' : 'Space');
-    await expectFocusStaysIn(page, dialog);
-    if (way === 'Esc') {
-      await page.keyboard.press('Escape');
-    } else {
-      await moveTo(page, dialog.getByRole('button', { name: '關閉' }));
-      await page.keyboard.press('Enter');
-    }
-    await expect(dialog).toBeHidden();
-    await expect(trigger).toBeFocused();
   }
 };
 
@@ -288,40 +265,51 @@ test.describe('手機寬度', () => {
   });
 });
 
-for (const { label, viewport } of [layouts.tablet, layouts.phone]) {
-  test(`只用鍵盤開關更多操作、Get App、分享與切換外觀${label}`, async ({ page, api }) => {
+for (const { label, viewport } of [layouts.desktop, layouts.tablet, layouts.phone]) {
+  test(`只用鍵盤開關更多操作、下載 App、分享與切換外觀${label}`, async ({ page, api }) => {
     await page.setViewportSize(viewport);
-    await disableSystemShare(page);
     const { id } = api.addRecord('小王子');
     await page.goto(`/searches/${id}`);
-    const more = page.getByRole('button', { name: '更多操作' });
     // Usable once its code is loaded, after the results.
-    await expect(more).toBeEnabled();
-    await moveTo(page, more);
-    const menu = await openDialog(page, '更多操作', (dialog) =>
-      dialog.getByRole('button', { name: '分享搜尋結果' }),
-    );
+    await expect(moreButton(page)).toBeEnabled();
+    await moveTo(page, moreButton(page));
+    const openMenu = () =>
+      openDialog(page, '更多操作', (dialog) => dialog.getByRole('button', { name: '分享搜尋結果' }));
 
-    const getApp = menu.getByRole('button', { name: '下載 App' });
-    await moveTo(page, getApp);
-    await openAndCloseTwice(page, getApp, 'Get App', (dialog) =>
-      dialog.getByRole('button', { name: '關閉' }),
-    );
-    const share = menu.getByRole('button', { name: '分享搜尋結果' });
-    await moveTo(page, share, 'Shift+Tab');
-    await openAndCloseTwice(page, share, '分享', (dialog) =>
-      dialog.getByRole('button', { name: 'Facebook' }),
-    );
+    for (const [name, firstFocus] of [
+      ['下載 App', '關閉'],
+      ['分享搜尋結果', 'Facebook'],
+    ]) {
+      for (const way of ['Escape', '關閉']) {
+        const menu = await openMenu();
+        const row = menu.getByRole('button', { name });
+        if (name === '下載 App') await moveTo(page, row);
+        const dialog = await openDialog(page, name, (opened) =>
+          opened.getByRole('button', { name: firstFocus }),
+        );
+        await expectFocusStaysIn(page, dialog);
+        if (way === '關閉') {
+          await moveTo(page, dialog.getByRole('button', { name: '關閉' }));
+          await page.keyboard.press('Enter');
+        } else {
+          await page.keyboard.press('Escape');
+        }
+        await expect(dialog).toBeHidden();
+        await expect(moreButton(page)).toBeFocused();
+      }
+    }
 
     // The chosen appearance gets the focus, an arrow key moves to another one, and Space chooses it.
+    const menu = await openMenu();
     await moveTo(page, menu.getByRole('radio', { name: '跟隨系統' }));
     await page.keyboard.press('ArrowLeft');
     await expect(menu.getByRole('radio', { name: '深色' })).toBeFocused();
     await page.keyboard.press('Space');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await expect(menu.getByRole('radio', { name: '深色' })).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(menu).toBeHidden();
-    await expect(more).toBeFocused();
+    await expect(moreButton(page)).toBeFocused();
   });
 }
 
@@ -338,34 +326,6 @@ test.describe('書店很多，視窗很小', () => {
     );
   });
 });
-
-for (const { label, viewport } of [layouts.desktop]) {
-  test(`只用鍵盤開關分享視窗與切換外觀${label}`, async ({ page, api }) => {
-    await page.setViewportSize(viewport);
-    await disableSystemShare(page);
-    const { id } = api.addRecord('小王子');
-    await page.goto(`/searches/${id}`);
-
-    const theme = page.getByRole('button', { name: '外觀' });
-    await moveTo(page, theme);
-    await page.keyboard.press('Space');
-    await expect(page.getByRole('radio', { name: '跟隨系統' })).toBeFocused();
-    await page.keyboard.press('Escape');
-    await expect(theme).toBeFocused();
-    await page.keyboard.press('Enter');
-    await page.keyboard.press('ArrowLeft');
-    await expect(page.getByRole('radio', { name: '深色' })).toBeFocused();
-    await page.keyboard.press('Space');
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-    await expect(theme).toBeFocused();
-
-    const share = page.getByRole('button', { name: '分享' });
-    await moveTo(page, share);
-    await openAndCloseTwice(page, share, '分享', (dialog) =>
-      dialog.getByRole('button', { name: 'Facebook' }),
-    );
-  });
-}
 
 test('用滑鼠選過書店分頁後，鍵盤仍然回得到分頁', async ({ page, api }) => {
   const { id } = api.addRecord('小王子');
