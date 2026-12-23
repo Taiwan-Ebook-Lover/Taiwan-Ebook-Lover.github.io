@@ -2,6 +2,7 @@ import { Dialog } from 'radix-ui';
 import { type ReactElement, useId, useState } from 'react';
 import { useBookstores } from '@/api/bookstores';
 import BookstoreChecklist from '@/components/BookstoreChecklist';
+import BookstoreListMessage from '@/components/BookstoreListMessage';
 import {
   popupPrimaryActionClassName,
   popupSecondaryActionClassName,
@@ -35,15 +36,18 @@ interface FilterDialogProps extends Pick<FilterPanelProps, 'value' | 'onApply'> 
  * 篩選書店: a draft of the selection, which only 套用篩選 commits. Closing the dialog in any other
  * way drops the draft. 全選 selects every bookstore that is in service, 取消全選 clears the draft.
  * Render it in a `Dialog.Root` only while it is open, so that every draft starts from `value`.
+ * Without the list of bookstores there is nothing to choose, only why.
  */
 export const FilterPanel = ({ value, onApply, onClose, ...panel }: FilterPanelProps) => {
-  const { data: bookstores = [] } = useBookstores();
-  const [draft, setDraft] = useState(value);
+  const { data: bookstores } = useBookstores();
+  // Before the first change it follows `value`, which a record only has once the list is here.
+  const [changed, setChanged] = useState<{ draft: BookstoreSelection }>();
+  const draft = changed ? changed.draft : value;
   const [isEmptyApplied, setIsEmptyApplied] = useState(false);
   const hintId = useId();
 
   const changeDraft = (next: BookstoreSelection) => {
-    setDraft(next);
+    setChanged({ draft: next });
     setIsEmptyApplied(false);
   };
 
@@ -53,13 +57,19 @@ export const FilterPanel = ({ value, onApply, onClose, ...panel }: FilterPanelPr
     onClose();
   };
 
+  const frame = { ...panel, Icon: FilterIcon, title: '篩選書店', width: 'wide' } as const;
+
+  if (!bookstores) {
+    return (
+      <GlassDialogPanel {...frame}>
+        <BookstoreListMessage />
+      </GlassDialogPanel>
+    );
+  }
   return (
     <GlassDialogPanel
-      {...panel}
-      Icon={FilterIcon}
-      title="篩選書店"
+      {...frame}
       description={`已選 ${countSelected(draft, bookstores)} 間書店，共 ${bookstores.length} 間`}
-      width="wide"
       // Always there, as in the prototype, so that the list does not move when a bookstore stops.
       notice={
         <>

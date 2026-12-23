@@ -184,6 +184,27 @@ const definitions: StateDefinition[] = [
   },
   {
     page: '首頁',
+    detail: '篩選書店等待書店列表',
+    layouts: ['phone'],
+    open: async (page) => {
+      await page.route('**/v1/bookstores', () => {}); // Never answered.
+      await openHome(page);
+      await openDialog(page, '篩選書店');
+      await expect(page.getByText('正在取得書店列表')).toBeVisible();
+    },
+  },
+  {
+    page: '首頁',
+    detail: '支援書店讀不到書店列表',
+    open: async (page, api) => {
+      api.isBookstoreListDown = true;
+      await openHome(page);
+      await openDialog(page, '查看支援書店', '支援書店');
+      await expect(page.getByRole('button', { name: '重試' })).toBeVisible();
+    },
+  },
+  {
+    page: '首頁',
     detail: '支援很多書店',
     layouts: ['phone'],
     open: async (page, api) => {
@@ -387,6 +408,16 @@ const definitions: StateDefinition[] = [
       await openResults(page);
       await openResultsFilter(page);
       await expect(page.getByRole('checkbox', { name: readmoo.displayName })).toBeFocused();
+    },
+  },
+  {
+    page: '結果頁',
+    detail: '篩選書店讀不到書店列表',
+    open: async (page, api) => {
+      api.isBookstoreListDown = true;
+      await openResults(page);
+      await openResultsFilter(page);
+      await expect(page.getByRole('dialog').getByRole('button', { name: '重試' })).toBeVisible();
     },
   },
   {

@@ -20,10 +20,15 @@ export const useSearchedSettings = (searchId: string | undefined): SearchSetting
   const { data: record } = useQuery({ ...searchRecordQuery(searchId ?? ''), enabled: false });
   const { data: bookstores } = useBookstores();
 
-  const ids = searchId ? record?.results.map(({ bookstore }) => bookstore.id) : search.bookstores;
+  if (!searchId) {
+    return { q: search.q, bookstores: createSelection(search.bookstores, bookstores), order };
+  }
+  const ids = record?.results.map(({ bookstore }) => bookstore.id);
   return {
-    q: searchId ? record?.keywords : search.q,
-    bookstores: createSelection(ids, bookstores),
+    q: record?.keywords,
+    // A record of all bookstores names each of them. Only the list tells it from a filter, so
+    // until the list is here, no id of the record counts as a choice of the visitor (#221).
+    bookstores: bookstores && createSelection(ids, bookstores),
     order,
   };
 };
