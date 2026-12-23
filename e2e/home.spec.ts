@@ -7,6 +7,7 @@ import {
   expect,
   expectHomePage,
   expectResultsPage,
+  holdSearches,
   homeOrderButton,
   keywordInput,
   openedAddress,
@@ -26,6 +27,18 @@ test('輸入關鍵字按 Enter，跳到結果頁', async ({ page, api }) => {
   await expect(bookTitles(page)).toHaveCount(5);
   await expect(keywordInput(page)).toHaveValue('小王子');
   expect(api.receivedSearches.map(({ keyword }) => keyword)).toEqual(['小王子']);
+});
+
+test('關鍵字前後的空白不送出，網址與標題也沒有', async ({ page, api }) => {
+  const searches = await holdSearches(page);
+  await searchFor(page, '  原子習慣  ');
+  await expect(page).toHaveURL((url) => url.searchParams.get('q') === '原子習慣');
+  await expect(page.getByRole('heading', { name: '正在搜尋「原子習慣」' })).toBeVisible();
+
+  await searches.release();
+  await expectResultsPage(page);
+  await expect(keywordInput(page)).toHaveValue('原子習慣');
+  expect(api.receivedSearches.map(({ keyword }) => keyword)).toEqual(['原子習慣']);
 });
 
 test('用 ISBN 搜尋，結果頁的輸入框保留 ISBN', async ({ page }) => {
