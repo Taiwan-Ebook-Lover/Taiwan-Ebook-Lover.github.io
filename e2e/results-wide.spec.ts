@@ -233,8 +233,9 @@ test('視窗在四種版型之間變換時，保留搜尋設定、正在看的�
   api,
 }) => {
   await openRecord(page, api, [readmoo.id, kobo.id], '?order=priceDesc');
-  await tab(page, kobo.displayName).click();
   await keywordInput(page).fill('哈利');
+  // A press outside of the field ends the editing and keeps the draft.
+  await tab(page, kobo.displayName).click();
   const expectKept = async (switcherText: string, titles: string[], keyword = '哈利') => {
     await expect(page.getByRole('heading', { level: 2 })).toContainText(switcherText);
     await expect(bookTitles(page)).toHaveText(titles);

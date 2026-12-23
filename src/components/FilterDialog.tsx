@@ -17,9 +17,22 @@ import {
   noBookstoreMessage,
 } from '@/lib/bookstoreSelection';
 
+/** The changed selection in the dialog, until 套用篩選 commits it. */
+export interface FilterDraft {
+  selection: BookstoreSelection;
+  /** 套用篩選 was pressed without any bookstore, which the dialog then says. */
+  isEmptyApplied?: boolean;
+}
+
 interface FilterPanelProps {
   /** The applied selection. */
   value: BookstoreSelection;
+  /**
+   * The component that opens the dialog keeps the draft. There is none before the first change, and
+   * the dialog follows `value`, which a record only has once the list of bookstores is here.
+   */
+  draft: FilterDraft | undefined;
+  onDraftChange: (draft: FilterDraft) => void;
   /** Called by 套用篩選 with the draft, which is never empty. */
   onApply: (value: BookstoreSelection) => void;
   /** Called after `onApply`, to close the dialog. */
@@ -35,25 +48,26 @@ interface FilterDialogProps extends Pick<FilterPanelProps, 'value' | 'onApply'> 
 /**
  * 篩選書店: a draft of the selection, which only 套用篩選 commits. Closing the dialog in any other
  * way drops the draft. 全選 selects every bookstore that is in service, 取消全選 clears the draft.
- * Render it in a `Dialog.Root` only while it is open, so that every draft starts from `value`.
- * Without the list of bookstores there is nothing to choose, only why.
+ * Render it in a `Dialog.Root` only while it is open. Without the list of bookstores there is nothing
+ * to choose, only why.
  */
-export const FilterPanel = ({ value, onApply, onClose, ...panel }: FilterPanelProps) => {
+export const FilterPanel = ({
+  value,
+  draft,
+  onDraftChange,
+  onApply,
+  onClose,
+  ...panel
+}: FilterPanelProps) => {
   const { data: bookstores } = useBookstores();
-  // Before the first change it follows `value`, which a record only has once the list is here.
-  const [changed, setChanged] = useState<{ draft: BookstoreSelection }>();
-  const draft = changed ? changed.draft : value;
-  const [isEmptyApplied, setIsEmptyApplied] = useState(false);
   const hintId = useId();
+  const { selection, isEmptyApplied } = draft ?? { selection: value };
 
-  const changeDraft = (next: BookstoreSelection) => {
-    setChanged({ draft: next });
-    setIsEmptyApplied(false);
-  };
+  const changeDraft = (next: BookstoreSelection) => onDraftChange({ selection: next });
 
   const apply = () => {
-    if (!canSearch(draft)) return setIsEmptyApplied(true);
-    onApply(draft);
+    if (!canSearch(selection)) return onDraftChange({ selection, isEmptyApplied: true });
+    onApply(selection);
     onClose();
   };
 
@@ -69,7 +83,7 @@ export const FilterPanel = ({ value, onApply, onClose, ...panel }: FilterPanelPr
   return (
     <GlassDialogPanel
       {...frame}
-      description={`已選 ${countSelected(draft, bookstores)} 間書店，共 ${bookstores.length} 間`}
+      description={`已選 ${countSelected(selection, bookstores)} 間書店，共 ${bookstores.length} 間`}
       // Always there, as in the prototype, so that the list does not move when a bookstore stops.
       notice={
         <>
@@ -99,7 +113,7 @@ export const FilterPanel = ({ value, onApply, onClose, ...panel }: FilterPanelPr
       }
     >
       <BookstoreChecklist
-        value={draft}
+        value={selection}
         onChange={changeDraft}
         bookstores={bookstores}
         unavailableHintId={hintId}
@@ -111,11 +125,26 @@ export const FilterPanel = ({ value, onApply, onClose, ...panel }: FilterPanelPr
 /** 篩選書店 of the home page, with the button that opens it. */
 const FilterDialog = ({ value, onApply, trigger }: FilterDialogProps) => {
   const [isOpen, setIsOpen] = useState(false);
+  const [draft, setDraft] = useState<FilterDraft>();
 
   return (
-    <Dialog.Root open={isOpen} onOpenChange={setIsOpen}>
+    <Dialog.Root
+      open={isOpen}
+      onOpenChange={(open) => {
+        setIsOpen(open);
+        setDraft(undefined);
+      }}
+    >
       <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>
-      {isOpen && <FilterPanel value={value} onApply={onApply} onClose={() => setIsOpen(false)} />}
+      {isOpen && (
+        <FilterPanel
+          value={value}
+          draft={draft}
+          onDraftChange={setDraft}
+          onApply={onApply}
+          onClose={() => setIsOpen(false)}
+        />
+      )}
     </Dialog.Root>
   );
 };

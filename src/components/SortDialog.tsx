@@ -7,8 +7,12 @@ import OrderChoices from '@/components/OrderChoices';
 import type { Order } from '@/lib/searchParams';
 
 interface SortPanelProps {
-  /** The applied order. */
-  value: Order | undefined;
+  /**
+   * The chosen row. The component that opens the dialog keeps the draft, and starts it from the
+   * applied order.
+   */
+  draft: Order | undefined;
+  onDraftChange: (draft: Order | undefined) => void;
   /** Called by 套用排序 with the draft. */
   onApply: (value: Order | undefined) => void;
   /** Called after `onApply`, to close the dialog. */
@@ -18,17 +22,23 @@ interface SortPanelProps {
   onCloseAutoFocus?: (event: Event) => void;
 }
 
-interface SortDialogProps extends Pick<SortPanelProps, 'value' | 'onApply'> {
+interface SortDialogProps extends Pick<SortPanelProps, 'onApply'> {
+  /** The applied order. */
+  value: Order | undefined;
   trigger: ReactElement;
 }
 
 /**
  * 排序方式: choosing a row only changes a draft, which 套用排序 commits. Render it in a `Dialog.Root`
- * only while it is open, so that every draft starts from `value`.
+ * only while it is open.
  */
-export const SortPanel = ({ value, onApply, onClose, ...panel }: SortPanelProps) => {
-  const [draft, setDraft] = useState(value);
-
+export const SortPanel = ({
+  draft,
+  onDraftChange,
+  onApply,
+  onClose,
+  ...panel
+}: SortPanelProps) => {
   const apply = () => {
     onApply(draft);
     onClose();
@@ -50,7 +60,7 @@ export const SortPanel = ({ value, onApply, onClose, ...panel }: SortPanelProps)
         </button>
       }
     >
-      <OrderChoices value={draft} onChange={setDraft} label="排序方式" />
+      <OrderChoices value={draft} onChange={onDraftChange} label="排序方式" />
     </GlassDialogPanel>
   );
 };
@@ -58,11 +68,25 @@ export const SortPanel = ({ value, onApply, onClose, ...panel }: SortPanelProps)
 /** 排序方式 of the home page, with the button that opens it. */
 const SortDialog = ({ value, onApply, trigger }: SortDialogProps) => {
   const [isOpen, setIsOpen] = useState(false);
+  const [draft, setDraft] = useState(value);
 
   return (
-    <Dialog.Root open={isOpen} onOpenChange={setIsOpen}>
+    <Dialog.Root
+      open={isOpen}
+      onOpenChange={(open) => {
+        setIsOpen(open);
+        setDraft(value);
+      }}
+    >
       <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>
-      {isOpen && <SortPanel value={value} onApply={onApply} onClose={() => setIsOpen(false)} />}
+      {isOpen && (
+        <SortPanel
+          draft={draft}
+          onDraftChange={setDraft}
+          onApply={onApply}
+          onClose={() => setIsOpen(false)}
+        />
+      )}
     </Dialog.Root>
   );
 };

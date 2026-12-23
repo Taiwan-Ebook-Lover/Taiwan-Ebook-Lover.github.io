@@ -8,22 +8,21 @@ import type { useCurrentSearch } from './currentSearch';
  * visitor was, and only a search that is sent starts a new one.
  */
 
+const coarsePointer = window.matchMedia('(pointer: coarse)');
+
 /**
  * Whether the device shows a keyboard of its own, which a search that is sent or canceled closes.
  * With a mouse and a keyboard the focus stays in the field.
  */
-const coarsePointer = window.matchMedia('(pointer: coarse)');
+export const hasScreenKeyboard = () => coarsePointer.matches;
 
 /**
- * The editing of one search field. The draft is the keyword of `useCurrentSearch`, so that it
- * outlives a switch of the layout; this keeps whether the visitor edits it, and where the page was
- * scrolled when they started. The bookstore that they look at does not change while they edit: the
+ * The editing of the search field. The draft is the keyword of `useCurrentSearch`; this keeps whether
+ * the visitor edits it, and where the page was scrolled when they started. The page keeps both, so
+ * that they outlive a switch of the layout (#222). The bookstore that they look at does not change while they edit: the
  * tools are hidden, and on a phone the page is.
  */
-export const useKeywordEditing = (
-  search: ReturnType<typeof useCurrentSearch>,
-  { isPhone = false } = {},
-) => {
+export const useKeywordEditing = (search: ReturnType<typeof useCurrentSearch>) => {
   const [isEditing, setIsEditing] = useState(false);
   // Read and written in the same event more than once, before the next render.
   const editing = useRef({ isEditing: false, scrollTop: 0 });
@@ -33,12 +32,15 @@ export const useKeywordEditing = (
     setIsEditing(next);
   };
 
-  /** Whether the field gives up the focus when the visitor is done, which closes the keyboard. */
-  const dismissesKeyboard = () => isPhone || coarsePointer.matches;
+  /** The visitor went to another search in the history: the draft was for the one before. */
+  const drop = () => {
+    search.setKeyword(search.searchedKeyword);
+    setEditing(false);
+  };
 
   return {
     isEditing,
-    dismissesKeyboard,
+    drop,
     /** `focus`: keeps where the page was. The field selects the keyword. */
     begin: () => {
       if (editing.current.isEditing) return;
@@ -49,8 +51,7 @@ export const useKeywordEditing = (
     leave: () => setEditing(false),
     /** `cancel`: the keyword that was sent, and the page where it was. Nothing is searched. */
     cancel: () => {
-      search.setKeyword(search.searchedKeyword);
-      setEditing(false);
+      drop();
       window.scrollTo({ top: editing.current.scrollTop, behavior: 'instant' });
     },
     /**

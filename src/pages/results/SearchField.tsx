@@ -1,8 +1,9 @@
 import { type FormEvent, type KeyboardEvent, type MouseEvent, type RefObject, useRef } from 'react';
 import { flushSync } from 'react-dom';
 import { CloseIcon, SearchIcon } from '@/components/icons';
+import { useHistoryNavigation } from '@/hooks/useHistoryNavigation';
 import { searchShortcutKeys, searchShortcutLabel } from '@/hooks/useSearchShortcut';
-import type { KeywordEditing } from './keywordEditing';
+import { hasScreenKeyboard, type KeywordEditing } from './keywordEditing';
 
 /** The hint of the search field once its keyword is cleared. */
 export const searchFieldHint = '書名或 ISBN';
@@ -21,6 +22,8 @@ interface SearchFieldProps {
   /** The hint when the field is empty. */
   placeholder?: string;
   inputRef: RefObject<HTMLInputElement | null>;
+  /** The button that takes the place of the field on a phone that is scrolled. */
+  collapsedRef?: RefObject<HTMLButtonElement | null>;
 }
 
 const looks = {
@@ -53,11 +56,22 @@ const looks = {
 const keepFocus = (event: MouseEvent) => event.preventDefault();
 
 /**
+ * A ref for the field while it is edited. The field of another layout takes over the editing, with
+ * the cursor after the draft.
+ */
+const resumeEditing = (container: HTMLDivElement | null) => {
+  if (!container || container.contains(document.activeElement)) return;
+  const field = container.querySelector('input');
+  field?.focus({ preventScroll: true });
+  field?.setSelectionRange(field.value.length, field.value.length);
+};
+
+/**
  * The search field of the results page (#195). A press, ⌘ K or typing starts the editing, and the
  * first two select the keyword; while it is edited, the field has 清除, and 取消 is next to it.
  * The Tab key only moves the focus to it, so that the tools that the editing hides stay in reach.
  * Enter, or ↵, sends it, but not while an input method still composes a word. Esc and 取消 go
- * back to the keyword that was sent.
+ * back to the keyword that was sent, and so does going back or forward in the history.
  */
 const SearchField = ({
   value,
@@ -67,19 +81,25 @@ const SearchField = ({
   hasKeyHints = false,
   placeholder = searchFieldHint,
   inputRef: input,
+  collapsedRef,
 }: SearchFieldProps) => {
   const classNames = looks[look];
   const { isEditing } = editing;
   const isComposing = useRef(false);
+  const formRef = useRef<HTMLFormElement>(null);
 
   /**
-   * The visitor is done. A phone or a tablet closes its keyboard, and so does a press on 取消.
-   * After a key the focus stays in the field, after the keyword, for the next search.
+   * The visitor is done, and the focus stays in the field, after the keyword, for the next search.
+   * A press on 取消 of a toolbar takes it away. The keyboard of the system closes once the focus is
+   * on the form around the input, where the Tab key and a screen reader go on from.
    */
-  const finish = (by: 'key' | 'pointer') => {
+  const finish = (by: 'key' | 'pointer' | 'submit') => {
     const field = input.current;
-    if (!field) return;
-    if (by === 'pointer' || editing.dismissesKeyboard()) return field.blur();
+    if (!field) return collapsedRef?.current?.focus();
+    if (hasScreenKeyboard() || (look === 'phone' && by === 'submit')) {
+      return formRef.current?.focus({ preventScroll: true });
+    }
+    if (look === 'toolbar' && by === 'pointer') return field.blur();
     field.focus();
     field.setSelectionRange(field.value.length, field.value.length);
   };
@@ -90,9 +110,15 @@ const SearchField = ({
     finish(by);
   };
 
+  useHistoryNavigation(isEditing, () => {
+    flushSync(editing.drop);
+    finish('key');
+  });
+
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    if (editing.submit()) finish('key');
+    // A phone that is scrolled shows the magnifier again before it gets the focus.
+    if (flushSync(editing.submit)) finish('submit');
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -107,6 +133,7 @@ const SearchField = ({
 
   return (
     <div
+      ref={isEditing ? resumeEditing : undefined}
       className={`flex min-w-0 flex-1 items-center ${classNames.gap}`}
       onBlur={({ currentTarget, relatedTarget }) => {
         // A phone edits in a layer of its own, which only 取消 and a search close.
@@ -116,7 +143,9 @@ const SearchField = ({
       }}
     >
       <form
+        ref={formRef}
         role="search"
+        tabIndex={-1}
         onSubmit={handleSubmit}
         className={`flex min-w-0 flex-1 items-center outline-offset-2 outline-focus ${classNames.form} ${isEditing ? classNames.editing : classNames.idle}`}
       >
