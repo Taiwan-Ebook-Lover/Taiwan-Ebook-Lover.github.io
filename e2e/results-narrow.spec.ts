@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { booksByStore, failing, kobo, type MockApi, pubu, readmoo } from './support/mockApi';
 import { layouts } from './support/pageStates';
 import {
@@ -218,6 +218,51 @@ test.describe('手機的切換書店', () => {
     await expect(page.getByRole('heading', { name: `${failing.displayName} 查詢失敗` })).toBeVisible();
   });
 });
+
+/** How far a press reaches the element, from its middle: its size to a finger, not to the eye. */
+const pressSize = (target: Locator) =>
+  target.evaluate((element) => {
+    const { x, y, width, height } = element.getBoundingClientRect();
+    const middle = { x: x + width / 2, y: y + height / 2 };
+    const reach = (stepX: number, stepY: number) => {
+      let steps = 0;
+      while (
+        element.contains(
+          document.elementFromPoint(middle.x + stepX * (steps + 1), middle.y + stepY * (steps + 1)),
+        )
+      ) {
+        steps++;
+      }
+      return steps;
+    };
+    return { width: reach(-1, 0) + reach(1, 0), height: reach(0, -1) + reach(0, 1) };
+  });
+
+// WCAG 2.2, 2.5.8.
+const expectPressSize = async (target: Locator) => {
+  const { width, height } = await pressSize(target);
+  expect(width).toBeGreaterThanOrEqual(24);
+  expect(height).toBeGreaterThanOrEqual(24);
+};
+
+test('手機的切換書店，可點範圍至少 24×24px，按在文字外緣也打得開', async ({ page, api }) => {
+  await page.setViewportSize(layouts.phone.viewport);
+  await openRecord(page, api, []);
+  await expectPressSize(bookstoreSwitcher(page));
+  const box = await bookstoreSwitcher(page).boundingBox();
+  if (!box) throw new Error('The switcher is not on the page.');
+  await page.mouse.click(box.x + 10, box.y + box.height + 3);
+  await expect(switcher(page)).toBeVisible();
+});
+
+for (const { label, viewport } of Object.values(layouts)) {
+  test(`搜尋欄的清除鈕，可點範圍至少 24×24px${label}`, async ({ page, api }) => {
+    await page.setViewportSize(viewport);
+    await openRecord(page, api, []);
+    await keywordInput(page).click();
+    await expectPressSize(page.getByRole('button', { name: '清除' }));
+  });
+}
 
 test.describe('手機的底部工具列', () => {
   test.use({ viewport: layouts.phone.viewport });

@@ -57,8 +57,13 @@ export const NoResults = ({ onEdit }: { onEdit: () => void }) => (
 /** Goes back to the whole search. */
 const ShowAll = () => {
   const { selectView } = useResultsView();
+  const showAll = () => {
+    // The button goes away with the message.
+    focusResults();
+    selectView(allBookstores);
+  };
   return (
-    <button type="button" onClick={() => selectView(allBookstores)} className={actionClassName}>
+    <button type="button" onClick={showAll} className={actionClassName}>
       查看全部結果
     </button>
   );

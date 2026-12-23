@@ -157,7 +157,7 @@ const SearchField = ({
               onChange('');
               input.current?.focus();
             }}
-            className={`search-clear flex shrink-0 cursor-pointer items-center justify-center rounded-full outline-offset-2 outline-focus focus-visible:outline-2 ${classNames.clear}`}
+            className={`search-clear press-area flex shrink-0 cursor-pointer items-center justify-center rounded-full outline-offset-2 outline-focus focus-visible:outline-2 ${classNames.clear}`}
           >
             <CloseIcon className={classNames.clearIcon} />
           </button>

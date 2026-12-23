@@ -208,7 +208,8 @@ const PhoneLayout = ({
               <PhoneSwitcher
                 entries={entries}
                 limitedTo={search.searchedBookstores?.length}
-                triggerClassName="flex min-w-0 cursor-pointer items-center gap-[4px] rounded-[6px] text-[13px] leading-[18px] font-medium tracking-[0.02em] text-sidebar-caption outline-offset-2 outline-focus focus-visible:outline-2"
+                // The line of text is 18px high. `press-area` lets a finger hit more than it.
+                triggerClassName="press-area flex min-w-0 cursor-pointer items-center gap-[4px] rounded-[6px] text-[13px] leading-[18px] font-medium tracking-[0.02em] text-sidebar-caption outline-offset-2 outline-focus focus-visible:outline-2"
               >
                 <span className="sr-only">切換書店：</span>
                 <span className="truncate">{describePhoneView(current, search)}</span>
