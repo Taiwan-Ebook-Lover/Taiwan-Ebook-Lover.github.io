@@ -21,8 +21,11 @@ export interface GlassDialogPanelProps {
   onCloseAutoFocus?: (event: Event) => void;
   Icon: ComponentType<SVGProps<SVGSVGElement>>;
   title: string;
-  /** The line below the title, such as how many bookstores are selected. */
-  description: ReactNode;
+  /**
+   * The line below the title, such as how many bookstores are selected. Without one, the content
+   * has a `Dialog.Description` of its own.
+   */
+  description?: ReactNode;
   /** `wide` for a list in two columns, `medium` for links, `narrow` for a short list in one. */
   width: 'wide' | 'medium' | 'narrow';
   /** The padding of the content, in place of the one for a list of options. */
@@ -143,9 +146,11 @@ export const GlassDialogPanel = ({
             <Dialog.Title className={`text-[19px] leading-[1.3] font-[650] ${styles.title}`}>
               {title}
             </Dialog.Title>
-            <Dialog.Description className="mt-[4px] text-[14px] leading-[1.4] font-normal wrap-anywhere text-popup-text-muted md:text-[15px]">
-              {description}
-            </Dialog.Description>
+            {description && (
+              <Dialog.Description className="mt-[4px] text-[14px] leading-[1.4] font-normal wrap-anywhere text-popup-text-muted md:text-[15px]">
+                {description}
+              </Dialog.Description>
+            )}
           </div>
           <Dialog.Close
             aria-label="關閉"
