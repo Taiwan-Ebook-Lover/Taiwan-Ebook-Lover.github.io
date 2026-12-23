@@ -4,6 +4,7 @@ import {
   applyHomeFilter,
   expect,
   expectHomePage,
+  expectToolsReady,
   keywordInput,
   moreButton,
   searchFor,
@@ -303,6 +304,9 @@ for (const tone of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme: tone });
       await page.goto('/searches?q=小王子');
       await expectTone(page, tone);
+      // On a phone, ⋯ takes the place of its placeholder once its code loads.
+      await expectToolsReady(page);
+      await expect(moreButton(page)).toBeEnabled();
 
       const header = page.getByRole('banner');
       const items = [
