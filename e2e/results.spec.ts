@@ -242,6 +242,27 @@ for (const viewport of [
   });
 }
 
+test('價格有小數時照實顯示，整數不加小數', async ({ page, api }) => {
+  const { id, results } = api.addRecord('小王子', [readmoo.id]);
+  const [book] = booksByStore[readmoo.id];
+  results[0].books = [
+    { ...book, price: 9.99, priceCurrency: 'USD' },
+    { ...book, price: 9.5, priceCurrency: 'USD' },
+    { ...book, price: 10, priceCurrency: 'USD' },
+    { ...book, price: 1200 },
+  ];
+  for (const { viewport } of Object.values(layouts)) {
+    await page.setViewportSize(viewport);
+    await page.goto(`/searches/${id}`);
+    await expect(page.getByRole('tabpanel').getByText(/^(NT)?\$ /)).toHaveText([
+      '$ 9.99',
+      '$ 9.50',
+      '$ 10',
+      'NT$ 1,200',
+    ]);
+  }
+});
+
 for (const layout of ['desktop', 'tablet', 'phone'] as const) {
   test(`網站還沒有圖示的書店，用通用的書店圖示${layouts[layout].label}`, async ({ page, api }) => {
     await page.setViewportSize(layouts[layout].viewport);
