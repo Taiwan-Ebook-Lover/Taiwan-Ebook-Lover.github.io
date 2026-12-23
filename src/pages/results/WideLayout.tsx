@@ -18,8 +18,9 @@ import type { useCurrentSearch } from './currentSearch';
 import FilterSortMenu from './FilterSortMenu';
 import { editField, useKeywordEditing } from './keywordEditing';
 import LogoLink from './LogoLink';
+import MoreMenu, { type MoreMenuState } from './MoreMenu';
 import SearchField from './SearchField';
-import ToolbarTools from './ToolbarTools';
+import { describeSearch } from './searchSummary';
 
 /*
  * The sizes of the prototype: `landscape` from `lg`, `desktop` from `xl` (docs/redesign-spec.md 1).
@@ -35,6 +36,7 @@ interface WideLayoutProps {
   entries: BookstoreEntry[] | undefined;
   current: BookstoreEntry | undefined;
   outcome: SearchOutcome | undefined;
+  more: MoreMenuState;
   /** The notice of a partial failure, above the names of the columns. */
   notice: ReactNode;
   isCollapsed: boolean;
@@ -54,6 +56,7 @@ const WideLayout = ({
   entries,
   current,
   outcome,
+  more,
   notice,
   isCollapsed,
   onCollapsedChange,
@@ -68,6 +71,8 @@ const WideLayout = ({
   const editing = useKeywordEditing(search);
   const fieldRef = useRef<HTMLInputElement>(null);
   useSearchShortcut(() => editField(fieldRef.current, editing));
+  // Where the menus of the toolbar open, in the portals outside of this layout.
+  const menuAnchor = `${sizes} ${hasSidebar ? '[--edge:var(--pad)]' : '[--edge:5vw]'} top-[calc(var(--mh)-11px)] [--menu-right:calc(var(--edge)+var(--field)+74px)] [--sort-right:calc(var(--edge)+var(--field)+16px)]`;
   // While the keyword is edited, the field is wider with 取消 beside it (170px, the 124px of the
   // prototype and 取消), the other tools are hidden, and the results dim.
   const dimClassName = editing.isEditing ? 'editing-dimmed' : '';
@@ -145,16 +150,23 @@ const WideLayout = ({
             {!editing.isEditing && (
               <>
                 <ToolbarBackToTop />
-                <ToolbarTools canShare={hasRecord(entries)}>
+                <div className="glass-toolbar flex h-[44px] shrink-0 items-center rounded-[30px] px-[1px]">
                   <FilterSortMenu
                     look="wide"
                     bookstores={bookstores}
                     onApplyBookstores={applyBookstores}
                     order={order}
                     onApplyOrder={applyOrder}
-                    anchorClassName={`${sizes} ${hasSidebar ? '[--edge:var(--pad)]' : '[--edge:5vw]'} top-[calc(var(--mh)-11px)] [--menu-right:calc(var(--edge)+var(--field)+74px)] [--sort-right:calc(var(--edge)+var(--field)+16px)]`}
+                    anchorClassName={menuAnchor}
                   />
-                </ToolbarTools>
+                  <MoreMenu
+                    look="wide"
+                    {...more}
+                    canShare={hasRecord(entries)}
+                    description={describeSearch(search.searchedKeyword, entries)}
+                    anchorClassName={menuAnchor}
+                  />
+                </div>
               </>
             )}
             {/* With two conditions in the toolbar, the field gives way before the bookstore's name. When

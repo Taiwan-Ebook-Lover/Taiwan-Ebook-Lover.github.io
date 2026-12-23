@@ -118,6 +118,26 @@ const openFromMenu = async (page: Page, name: '篩選書店' | '排序方式') =
 export const openFilter = (page: Page) => openFromMenu(page, '篩選書店');
 export const openSort = (page: Page) => openFromMenu(page, '排序方式');
 
+/** ⋯ of the results page. */
+export const moreButton = (page: Page) => page.getByRole('button', { name: '更多操作' });
+
+/** On the results page, opens the menu of ⋯: 分享搜尋結果, 下載 App and 外觀. */
+export const openMore = async (page: Page) => {
+  await moreButton(page).click();
+  const menu = page.getByRole('dialog', { name: '更多操作' });
+  await expect(menu).toBeVisible();
+  return menu;
+};
+
+const openFromMore = async (page: Page, name: '分享搜尋結果' | '下載 App') => {
+  await (await openMore(page)).getByRole('button', { name }).click();
+  const dialog = page.getByRole('dialog', { name });
+  await expect(dialog).toBeVisible();
+  return dialog;
+};
+export const openShare = (page: Page) => openFromMore(page, '分享搜尋結果');
+export const openApp = (page: Page) => openFromMore(page, '下載 App');
+
 /**
  * Applies the open filter of the results page, and waits until it gives the focus back. Radix does
  * this a moment later, and takes the focus from a field that a test uses before that.

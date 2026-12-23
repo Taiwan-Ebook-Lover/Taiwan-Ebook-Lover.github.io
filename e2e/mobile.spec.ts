@@ -9,6 +9,7 @@ import {
   expectResultsPage,
   homeFilterButton,
   keywordInput,
+  openApp,
   searchFor,
   test,
 } from './support/test';
@@ -35,10 +36,7 @@ test('在結果頁用底部的搜尋欄與篩選與排序改關鍵字、書店�
 
 test('結果頁的「下載 App」列出兩個平台的 App', async ({ page }) => {
   await page.goto('/searches?q=小王子');
-  await page.getByRole('button', { name: '更多操作' }).click();
-  await page.getByRole('button', { name: '下載 App' }).click();
-
-  const dialog = page.getByRole('dialog', { name: 'Get App' });
+  const dialog = await openApp(page);
   await expect(dialog.getByRole('img', { name: 'App Store' })).toBeVisible();
   await expect(dialog.getByRole('img', { name: 'Google Play Store' })).toBeVisible();
 });

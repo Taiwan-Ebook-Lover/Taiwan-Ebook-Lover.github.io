@@ -1,10 +1,11 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { kobo, pubu } from './support/mockApi';
 import {
   applyHomeFilter,
   expect,
   expectHomePage,
   keywordInput,
+  moreButton,
   searchFor,
   test,
 } from './support/test';
@@ -41,7 +42,7 @@ const backgroundTone = async (page: Page) => {
 const expectTone = (page: Page, tone: 'dark' | 'light') =>
   expect.poll(() => backgroundTone(page)).toBe(tone);
 
-/** The menu of both pages. The results page keeps the button of phase one until #197. */
+/** The menu of the home page. */
 const appearanceButton = (page: Page) => page.getByRole('button', { name: '外觀' });
 
 const appearanceOption = (page: Page, name: string) => page.getByRole('radio', { name });
@@ -53,8 +54,8 @@ const chooseTheme = async (page: Page, name: string) => {
 };
 
 /** Opens the menu to read the chosen option, and closes it again. */
-const expectPreference = async (page: Page, name: string) => {
-  await appearanceButton(page).click();
+const expectPreference = async (page: Page, menuButton: Locator, name: string) => {
+  await menuButton.click();
   await expect(page.getByRole('radio', { checked: true })).toHaveAccessibleName(name);
   await page.keyboard.press('Escape');
   await expect(page.getByRole('radio')).toHaveCount(0);
@@ -82,13 +83,13 @@ for (const system of ['light', 'dark'] as const) {
       await expectTone(page, other);
 
       await page.reload();
-      await expectPreference(page, otherName);
+      await expectPreference(page, appearanceButton(page), otherName);
       await expectTone(page, other);
 
       await page.close();
       const reopened = await context.newPage();
       await reopened.goto('/searches?q=小王子');
-      await expectPreference(reopened, otherName);
+      await expectPreference(reopened, moreButton(reopened), otherName);
       await expectTone(reopened, other);
     });
 
@@ -140,7 +141,7 @@ test('在另一個分頁改選，這個分頁跟著變', async ({ page, context 
   await chooseTheme(otherTab, '深色');
 
   await expectTone(page, 'dark');
-  await expectPreference(page, '深色');
+  await expectPreference(page, appearanceButton(page), '深色');
 });
 
 test.describe('讀不到有效的選擇時，跟隨系統且不報錯', () => {
@@ -163,7 +164,7 @@ test.describe('讀不到有效的選擇時，跟隨系統且不報錯', () => {
       await page.addInitScript(prepare);
       await page.goto('/');
 
-      await expectPreference(page, '跟隨系統');
+      await expectPreference(page, appearanceButton(page), '跟隨系統');
       await expectTone(page, 'dark');
 
       await chooseTheme(page, '淺色');
@@ -229,7 +230,7 @@ test('選跟隨系統後，系統改色時畫面即時跟著變，按鈕仍是�
 
   await page.emulateMedia({ colorScheme: 'dark' });
   await expectTone(page, 'dark');
-  await expectPreference(page, '跟隨系統');
+  await expectPreference(page, appearanceButton(page), '跟隨系統');
 
   await page.emulateMedia({ colorScheme: 'light' });
   await expectTone(page, 'light');
@@ -249,7 +250,7 @@ for (const [name, tone] of [
       await expect(page.locator('html')).toHaveAttribute('data-theme', tone);
     }
     await expectTone(page, tone);
-    await expectPreference(page, name);
+    await expectPreference(page, appearanceButton(page), name);
   });
 }
 
@@ -296,11 +297,7 @@ const overlaps = (a: Box, b: Box) =>
   a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
 for (const tone of ['light', 'dark'] as const) {
-  // The wide layout has the apps in the toolbar until #197. A phone has them in 更多操作.
-  for (const [width, controls] of [
-    [1280, ['外觀', '下載 App']],
-    [390, ['更多操作']],
-  ] as const) {
+  for (const width of [1280, 390]) {
     test(`結果頁頁首的控制項不重疊（${tone}，寬 ${width}）`, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 });
       await page.emulateMedia({ colorScheme: tone });
@@ -310,7 +307,7 @@ for (const tone of ['light', 'dark'] as const) {
       const header = page.getByRole('banner');
       const items = [
         page.getByRole('link', { name: '回首頁' }),
-        ...controls.map((name) => header.getByRole('button', { name })),
+        header.getByRole('button', { name: '更多操作' }),
       ];
       const boxes: Box[] = [];
       for (const item of items) {

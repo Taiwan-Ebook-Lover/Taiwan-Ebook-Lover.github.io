@@ -11,6 +11,7 @@ import { scrollToTop } from '@/lib/scroll';
 import { setSidebarCollapsed, useIsSidebarCollapsed } from '@/lib/sidebar';
 import {
   type BookstoreEntry,
+  hasRecord,
   type SearchOutcome,
   toBookstoreEntries,
   toOutcome,
@@ -18,6 +19,7 @@ import {
   toUnknownEntries,
 } from './bookstoreEntries';
 import { useCurrentSearch } from './currentSearch';
+import type { MoreDialog } from './MoreMenu';
 import PhoneLayout from './PhoneLayout';
 import { PartialFailureNotice } from './ResultsMessage';
 import { allBookstores, resultsHeadingId, ResultsViewContext } from './resultsView';
@@ -39,6 +41,9 @@ const ResultsLayout = () => {
   const recordResults = useShownResults(record);
   const layout = useResultsLayout();
   const isCollapsed = useIsSidebarCollapsed();
+  // Kept here, so that 分享搜尋結果 and 下載 App stay open when a window that is turned or resized
+  // switches the layout.
+  const [moreDialog, setMoreDialog] = useState<MoreDialog>();
 
   // A new search starts with all of its bookstores.
   const [chosen, setChosen] = useState({ searchId, view: allBookstores });
@@ -81,6 +86,8 @@ const ResultsLayout = () => {
   } else if (!searchId && isSearching && bookstores) {
     entries = toPendingEntries(search.searchedBookstores, bookstores);
   }
+  // The visitor can go back to a search without a record while 分享搜尋結果 is open.
+  if (moreDialog === 'share' && !hasRecord(entries)) setMoreDialog(undefined);
   const current = entries?.find(({ id }) => id === view);
   const heading = (
     // 回到頁首 and 重試 move the focus here, at the start of the results.
@@ -96,6 +103,7 @@ const ResultsLayout = () => {
     entries,
     current,
     outcome,
+    more: { dialog: moreDialog, onDialogChange: setMoreDialog },
     notice,
     heading,
     // The bookstores of a running search control the panel of 全部書店, which holds its message.

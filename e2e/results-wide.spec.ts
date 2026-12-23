@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { booksByStore, failing, kobo, type MockApi, pubu, readmoo } from './support/mockApi';
-import { bookTitles, expect, expectHomePage, expectApplied, keywordInput, openFilter, openSort, test } from './support/test';
+import { bookTitles, expect, expectHomePage, expectApplied, keywordInput, openFilter, openMore, openSort, test } from './support/test';
 
 // The results page from `lg` (#192): the sidebar, the toolbar and the table.
 test.use({ viewport: { width: 1280, height: 800 }, contextOptions: { reducedMotion: 'reduce' } });
@@ -207,9 +207,10 @@ test.describe('平滑捲動', () => {
 
 test('點 Logo 回首頁，外觀偏好不變', async ({ page, api }) => {
   await openRecord(page, api, [readmoo.id]);
-  await page.getByRole('button', { name: '外觀' }).click();
+  await openMore(page);
   await page.getByRole('radio', { name: '深色' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.keyboard.press('Escape');
 
   await page.getByRole('link', { name: '回首頁' }).click();
   await expectHomePage(page);

@@ -16,9 +16,13 @@ import type { useCurrentSearch } from './currentSearch';
 import FilterSortMenu from './FilterSortMenu';
 import { editField, useKeywordEditing } from './keywordEditing';
 import LogoLink from './LogoLink';
-import { MoreMenu } from './NarrowTools';
+import MoreMenu, { type MoreMenuState } from './MoreMenu';
 import { currentBookstoreHeadingId } from './resultsView';
 import SearchField from './SearchField';
+import { describeSearch } from './searchSummary';
+
+/** Where the menus of the toolbar open, for `FilterSortMenu` and `MoreMenu`. */
+const menuAnchor = 'top-[73px] [--menu-right:348px] [--sort-right:332px]';
 
 interface TabletLayoutProps {
   search: ReturnType<typeof useCurrentSearch>;
@@ -26,6 +30,7 @@ interface TabletLayoutProps {
   entries: BookstoreEntry[] | undefined;
   current: BookstoreEntry | undefined;
   outcome: SearchOutcome | undefined;
+  more: MoreMenuState;
   /** The notice of a partial failure, above the books. */
   notice: ReactNode;
   /** The heading of the page, for screen readers. */
@@ -44,6 +49,7 @@ const TabletLayout = ({
   entries,
   current,
   outcome,
+  more,
   notice,
   heading,
   children,
@@ -106,9 +112,15 @@ const TabletLayout = ({
                   onApplyBookstores={applyBookstores}
                   order={order}
                   onApplyOrder={applyOrder}
-                  anchorClassName="top-[73px] [--menu-right:348px] [--sort-right:332px]"
+                  anchorClassName={menuAnchor}
                 />
-                <MoreMenu look="tablet" canShare={hasRecord(entries)} />
+                <MoreMenu
+                  look="tablet"
+                  {...more}
+                  canShare={hasRecord(entries)}
+                  description={describeSearch(search.searchedKeyword, entries)}
+                  anchorClassName={menuAnchor}
+                />
               </div>
             </>
           )}

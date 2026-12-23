@@ -6,6 +6,7 @@ import {
   expectHomePage,
   expectResultsPage,
   keywordInput,
+  openMore,
   searchFor,
   test,
 } from './support/test';
@@ -29,7 +30,7 @@ const expectContrast = async (page: Page, contrast: 'more' | 'normal') => {
   }
 };
 
-/** Turns 提高對比 on or off in the menu, and closes the menu. */
+/** Turns 提高對比 on or off in the menu of the home page, and closes the menu. */
 const turnContrast = async (page: Page, on: boolean) => {
   await appearanceButton(page).click();
   await contrastSwitch(page).setChecked(on);
@@ -123,8 +124,8 @@ test('記住選擇：重新整理、換頁與重新開啟都維持，結果頁�
   const reopened = await context.newPage();
   await reopened.goto('/searches?q=小王子');
   await expect(root(reopened)).toHaveAttribute('data-contrast', 'more');
-  // The results page has the switch in its own 外觀 menu.
-  await turnContrast(reopened, false);
+  // The results page has the switch in 更多操作.
+  await (await openMore(reopened)).getByRole('switch', { name: '提高對比' }).setChecked(false);
   await expect(root(reopened)).toHaveAttribute('data-contrast', 'normal');
   await reopened.goto('/');
   await expectContrast(reopened, 'normal');
@@ -311,7 +312,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await page.setViewportSize({ width: 390, height: 844 });
       await searchFor(page, '小王子');
       await expectResultsPage(page);
-      await page.getByRole('button', { name: '更多操作' }).click();
+      await openMore(page);
       await expect(contrastSwitch(page)).not.toBeChecked();
       expect(await offTrackContrast(page)).toBeGreaterThanOrEqual(3);
     });

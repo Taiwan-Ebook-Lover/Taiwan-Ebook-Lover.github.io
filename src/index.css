@@ -12,32 +12,21 @@
   --color-*: initial;
   --color-page: #f5f5f5;
   --color-surface: #fff;
-  --color-badge: #f0f0f0;
   /* Heading, text and text-muted already have the values of phase two (ADR 0014). */
   --color-heading: #2f201a;
   --color-text: #30231b;
   --color-text-muted: #655446;
   --color-placeholder: #bfbfbf;
   --color-border: #d9d9d9;
-  --color-border-subtle: #f0f0f0;
   --color-border-on-primary: #434343;
   --color-primary: #05b39c;
-  --color-primary-hover: #37c2b0;
   --color-primary-soft: #e6f7f5;
   --color-on-primary: #fff;
-  --color-success: #52c41a;
   --color-warning: #faad14;
   --color-error: #f5222d;
-  --color-overlay: rgb(0 0 0 / 0.45);
   --color-popup-outline: transparent;
   /* White in both themes: some bookstore logos are transparent and drawn for a white page. */
   --color-logo-backdrop: #fff;
-  --color-facebook: #2e89ff;
-  --color-line: #07be5b;
-  --color-linkedin: #0a66c2;
-  --color-reddit: #ff4500;
-  --color-telegram: #35abe7;
-  --color-twitter: #1d9bf0;
 
   --breakpoint-*: initial;
   --breakpoint-xs: 30rem;
@@ -63,7 +52,6 @@
 
   --shadow-input: 0 0.1rem 0.1rem rgb(0 0 0 / 0.1);
   --shadow-button: 0 2px 0 rgb(0 0 0 / 0.016);
-  --shadow-button-primary: 0 2px 0 rgb(0 0 0 / 0.043);
   --shadow-header: 0 0.25rem 0.25rem rgb(0 0 0 / 0.3);
   --shadow-popup:
     0 0 0 1px var(--color-popup-outline), 0 3px 6px -4px rgb(0 0 0 / 0.12),
@@ -79,21 +67,17 @@
     @variant dark {
       --color-page: #141414;
       --color-surface: #1f1f1f;
-      --color-badge: #303030;
       --color-heading: #fff;
       --color-text: #fff;
       --color-text-muted: #cfc4b9;
       --color-placeholder: #8c8c8c;
       --color-border: #737373;
-      --color-border-subtle: #303030;
       --color-border-on-primary: #141414;
       --color-primary: #13a893;
       --color-primary-soft: #12352f;
       --color-on-primary: #141414;
       --color-error: #ff4d4f;
-      --color-overlay: rgb(0 0 0 / 0.65);
       --color-popup-outline: #434343;
-      --color-linkedin: #4a94e0;
     }
   }
 }
@@ -1079,7 +1063,6 @@
   :root[data-contrast='more'][data-theme='light'] {
     /* The colors of phase one that the results page still uses (#162), until #192 replaces them. */
     --color-primary: #00796b;
-    --color-primary-hover: #00695c;
     --color-placeholder: #6e6e6e;
 
     --color-field-border: #85705e;
@@ -1614,5 +1597,34 @@
 
   &:hover {
     background: linear-gradient(var(--color-glass-hover), var(--color-glass-hover)), var(--applied-token-fill);
+  }
+}
+
+/*
+ * 更多操作 of the results page (#197): what 分享搜尋結果 adds to the other panels. The circles of the
+ * sites have the same colors in both looks.
+ */
+@theme {
+  --color-share-facebook: #1768dc;
+  --color-share-line: #02883c;
+  --color-share-linkedin: #1666ad;
+  --color-share-reddit: #dc4717;
+  --color-share-telegram: #1886b9;
+  --color-share-x: #151515;
+  --color-on-share: #fff;
+  /* The box of the link. */
+  --color-share-link: #fff9;
+  --color-share-link-edge: #66544138;
+  /* 複製失敗，請手動複製上方連結. */
+  --color-share-note: #594738;
+}
+
+@layer theme {
+  :root {
+    @variant dark {
+      --color-share-link: #0003;
+      --color-share-link-edge: #fff4;
+      --color-share-note: #fff;
+    }
   }
 }

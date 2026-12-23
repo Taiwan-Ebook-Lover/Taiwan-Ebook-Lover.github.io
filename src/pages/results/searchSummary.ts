@@ -17,6 +17,16 @@ export const describeApplied = ({ bookstores, order }: Applied) =>
     .join(' | ');
 
 /**
+ * The line below the title of the menus of a phone and of 分享搜尋結果: `小王子 · 56 筆結果`. The
+ * number of books is left out when there are none.
+ */
+export const describeSearch = (keyword: string, entries: BookstoreEntry[] | undefined) => {
+  const all = entries?.find(({ id }) => id === allBookstores);
+  const count = all && headerCount(all);
+  return [keyword, count !== undefined && `${count} 筆結果`].filter(Boolean).join(' · ');
+};
+
+/**
  * The line below the keyword on a phone. A single bookstore shows its name; all of them show what is
  * applied in place of 全部書店: `低價優先 · 已選 3 間 · 56 筆`. The number of books is left out when
  * there are none.
