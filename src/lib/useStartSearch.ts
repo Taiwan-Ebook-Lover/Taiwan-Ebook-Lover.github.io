@@ -1,22 +1,32 @@
-import { useNavigate } from '@tanstack/react-router';
+import { useNavigate, useRouter } from '@tanstack/react-router';
+import { newSearchQuery } from '@/api/searches';
 import type { SearchOrigin } from '@/lib/analytics';
+import { queryClient } from '@/lib/queryClient';
 import type { SearchSettings } from '@/lib/searchParams';
+import { newRun } from '@/lib/searchRun';
 
 /**
- * Returns a function that opens the results of a search, unless there is nothing to search. It
- * returns whether the search started.
+ * Returns a function that runs a search and opens its results, unless there is nothing to search.
+ * It returns whether the search runs. The same search again is a new one, unless the one on the
+ * page has not ended.
  */
 export const useStartSearch = () => {
   const navigate = useNavigate();
+  const router = useRouter();
 
   return ({ q, bookstores, order }: SearchSettings, origin: SearchOrigin) => {
     if (!q?.trim()) return false;
+    const target = { to: '/searches', search: { q, bookstores, order } } as const;
+    // The latest address and not the one on the page, which changes only a moment after a click.
+    const { href, state } = router.latestLocation;
+    const isSameSearch = router.buildLocation(target).href === href;
+    const { queryKey } = newSearchQuery({ keyword: q, bookstores }, state.searchRun);
+    if (isSameSearch && queryClient.getQueryState(queryKey)?.status !== 'error') return true;
     navigate({
-      to: '/searches',
-      search: { q, bookstores, order },
-      state: { searchOrigin: origin },
-      // It is the same search: going back must not open the failed one, which would run again.
-      replace: origin === 'retry',
+      ...target,
+      state: newRun(origin),
+      // It takes the place of the failed one, so that going back does not open the failure.
+      replace: isSameSearch || origin === 'retry',
     });
     return true;
   };

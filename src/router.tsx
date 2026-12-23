@@ -5,11 +5,10 @@ import {
   lazyRouteComponent,
   redirect,
 } from '@tanstack/react-router';
-import { bookstoresQuery } from '@/api/bookstores';
+import { bookstoresQuery, refreshBookstores } from '@/api/bookstores';
 import { keepRetriesOf } from '@/api/retries';
 import { newSearchQuery, searchRecordQuery } from '@/api/searches';
 import { filterParameters, orderName, track } from '@/lib/analytics';
-import { isOrderChange } from '@/lib/orderChange';
 import { queryClient } from '@/lib/queryClient';
 import {
   parseSearch,
@@ -59,17 +58,18 @@ const searchRoute = createRoute({
   path: '/',
   validateSearch: validateSearchSettings,
   loaderDeps: ({ search }) => search,
-  loader: async ({ deps: { q, bookstores, order }, location }) => {
+  loader: async ({ deps: { q, bookstores, order }, location, abortController }) => {
     if (!q) throw redirect({ to: '/', replace: true });
-    const query = newSearchQuery({ keyword: q, bookstores });
-    // The router runs the loader of a failed search again, but a new order is no reason to.
-    const failure = queryClient.getQueryState(query.queryKey)?.error;
-    if (failure && isOrderChange(location.state)) throw failure;
-    // A new order runs this loader again for the same search, which is counted only once.
-    const isNewSearch = !isOrderChange(location.state);
+    const query = newSearchQuery({ keyword: q, bookstores }, location.state.searchRun);
+    const earlier = queryClient.getQueryState(query.queryKey);
+    // The router leaves a record only once the search ends, and the visitor can go back before.
+    keepRetriesOf();
+    // A new order, or going back to a search that was left or has failed, runs this loader again
+    // for the same search. Only a search that the visitor starts asks the bookstores.
+    if (earlier?.error) throw earlier.error;
+    const isNewSearch = !earlier;
     if (isNewSearch) {
-      // The router leaves a record only once the search ends, and the visitor can go back before.
-      keepRetriesOf();
+      refreshBookstores();
       track('search', {
         search_term: q,
         search_origin: location.state.searchOrigin ?? 'link',
@@ -82,7 +82,8 @@ const searchRoute = createRoute({
       throw error;
     });
     const results = queryClient.getQueryData(searchRecordQuery(searchId).queryKey)?.results;
-    if (isNewSearch && results) {
+    // The router aborts a loader when the visitor has gone elsewhere, and then nobody sees these.
+    if (results && !abortController.signal.aborted) {
       track('view_search_results', {
         search_term: q,
         result_count: results.reduce((count, { books }) => count + books.length, 0),

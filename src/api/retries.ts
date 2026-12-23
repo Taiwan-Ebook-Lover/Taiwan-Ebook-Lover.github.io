@@ -107,6 +107,8 @@ export const retryBookstores = (searchId: string, onlyId?: string): string[] => 
       queryKey: ['retry', attempt],
       queryFn: () => createSearch({ keyword: record.keywords, bookstores: ids }),
       gcTime: 0,
+      // As for a search: without a connection, the bookstores are failed again.
+      networkMode: 'always',
     })
     .then(
       ({ results }) => settle(results),
