@@ -6,7 +6,7 @@ import { FilterIcon, SortIcon } from '@/components/icons';
 import { SortPanel } from '@/components/SortDialog';
 import type { BookstoreSelection } from '@/lib/bookstoreSelection';
 import { type Order, orderLabel } from '@/lib/searchParams';
-import { describeApplied, isAnyApplied } from './searchSummary';
+import { describeApplied, describeAppliedBriefly, isAnyApplied } from './searchSummary';
 import { MenuRow, ToolMenuPanel } from './ToolMenu';
 import { tabletToolClassName, wideToolClassName } from './toolStyles';
 
@@ -87,6 +87,7 @@ const FilterSortMenu = ({
   };
 
   const applied = describeApplied({ bookstores, order });
+  const brief = describeAppliedBriefly({ bookstores, order });
   const isApplied = isAnyApplied({ bookstores, order });
   const appliedClassName = isApplied ? 'text-tool-applied' : '';
 
@@ -110,7 +111,13 @@ const FilterSortMenu = ({
           }
         >
           <FilterIcon className={look === 'wide' ? 'size-[20px] shrink-0' : 'size-[1.22em]'} />
-          {look === 'wide' && (applied || '篩選與排序')}
+          {look === 'wide' && (
+            <>
+              {/* Below 1100px, the name of the bookstore needs the room (#197). */}
+              <span className="max-[68.75rem]:hidden">{applied || '篩選與排序'}</span>
+              <span className="min-[68.75rem]:hidden">{brief || '篩選與排序'}</span>
+            </>
+          )}
         </button>
       </Dialog.Trigger>
       {panel === 'options' && (

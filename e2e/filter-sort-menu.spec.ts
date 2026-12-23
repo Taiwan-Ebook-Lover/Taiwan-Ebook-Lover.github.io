@@ -13,7 +13,9 @@ import {
   expectBookstoreTabs,
   expectResultsPage,
   filterSortButton,
+  moreButton,
   openFilter,
+  openMore,
   openSort,
   searchFor,
   switchBookstore,
@@ -253,7 +255,7 @@ for (const size of allSizes) {
         { keyword: '小王子', bookstoreIds: [readmoo.id, kobo.id, pubu.id] },
       ]);
       if (size === 'desktop' || size === 'landscape') {
-        await expect(filterSortButton(page)).toHaveText('價格由低至高 | 已選 3 間');
+        await expect(filterSortButton(page)).toHaveText('價格由低至高 | 已選 3 間', { useInnerText: true });
         await expectBookstoreTabs(page, [
           '全部',
           readmoo.displayName,
@@ -278,28 +280,88 @@ for (const size of ['desktop', 'landscape'] as const) {
     ];
     for (const [ids, query, text] of cases) {
       await openRecord(page, api, ids, query);
-      await expect(filterSortButton(page)).toHaveText(text);
+      await expect(filterSortButton(page)).toHaveText(text, { useInnerText: true });
       await page.getByRole('tab', { name: kobo.displayName }).click();
-      await expect(filterSortButton(page)).toHaveText(text);
+      await expect(filterSortButton(page)).toHaveText(text, { useInnerText: true });
     }
   });
 }
 
-test('最窄的寬版放得下兩段摘要，工具列不超出視窗', async ({ page, api }) => {
-  await page.setViewportSize({ width: 992, height: 800 });
-  await openRecord(page, api, [readmoo.id, kobo.id, pubu.id], '?order=priceAsc');
-  const heading = page.getByRole('banner').getByRole('heading', { level: 2 });
-  const isCut = (element: Element) =>
-    element.scrollWidth > element.clientWidth ||
-    [...element.children].some((child) => child.scrollWidth > child.clientWidth);
-  expect(await heading.evaluate(isCut)).toBe(false);
-  expect((await boxOf(page.getByRole('search'))).right).toBeLessThanOrEqual(992);
-  const entry = await boxOf(filterSortButton(page));
-  const sort = await boxOf(await openSort(page));
-  expect(sort.x).toBeLessThan(entry.right);
-  expect(sort.right).toBeGreaterThan(entry.x);
-  expect(sort.x).toBeGreaterThan(0);
-});
+for (const { width, summary } of [
+  { width: 992, summary: '低價優先 | 已選 3 間' },
+  { width: 1099, summary: '低價優先 | 已選 3 間' },
+  { width: 1100, summary: '價格由低至高 | 已選 3 間' },
+  { width: 1194, summary: '價格由低至高 | 已選 3 間' },
+]) {
+  test(`寬 ${width}px：兩項都套用又有回頂鍵時，書店名稱與筆數完整，選單仍在入口下方`, async ({
+    page,
+    api,
+  }) => {
+    // The longest name of a bookstore that the site shows, with enough books to scroll.
+    const longest = { ...pubu, displayName: 'Google Play 圖書' };
+    api.bookstores = api.bookstores.map((store) => (store.id === pubu.id ? longest : store));
+    const [book] = api.addRecord('小王子', [pubu.id]).results[0].books;
+    api.answers[pubu.id] = Array.from({ length: 120 }, () => book);
+    await page.setViewportSize({ width, height: 800 });
+    await openRecord(page, api, [readmoo.id, kobo.id, pubu.id], '?order=priceAsc');
+    const header = page.getByRole('banner');
+
+    for (const name of ['全部結果', 'Google Play 圖書']) {
+      if (name !== '全部結果') await page.getByRole('tab', { name }).click();
+      await page.evaluate(() => scrollTo(0, 900));
+      await expect(header.getByRole('button', { name: '回到頁首' })).toBeVisible();
+      await expect(filterSortButton(page)).toHaveText(summary, { useInnerText: true });
+      await expectApplied(page, '價格由低至高 | 已選 3 間');
+
+      const heading = header.getByRole('heading', { level: 2, name });
+      const count = header.getByText(/^\d+ 筆$/);
+      const cut = await header.evaluate((element) =>
+        [...element.querySelectorAll('h2, h2 *, h2 + p, button')]
+          // The text itself is measured too: `scrollWidth` leaves out a part of a pixel.
+          .filter((part) => {
+            const text = document.createRange();
+            text.selectNodeContents(part);
+            const { width } = part.getBoundingClientRect();
+            return (
+              part.scrollWidth > part.clientWidth + 1 ||
+              text.getBoundingClientRect().width > width + 0.1
+            );
+          })
+          .map((part) => part.textContent),
+      );
+      expect(cut).toEqual([]);
+
+      // One line, in this order, inside the window.
+      const parts = [
+        heading,
+        count,
+        header.getByRole('button', { name: '回到頁首' }),
+        filterSortButton(page),
+        moreButton(page),
+        page.getByRole('search'),
+      ];
+      const boxes = [];
+      for (const part of parts) boxes.push(await boxOf(part));
+      boxes.reduce((left, right) => {
+        expect(right.x).toBeGreaterThanOrEqual(left.right - 0.5);
+        expect(Math.abs(right.y + right.height / 2 - (left.y + left.height / 2))).toBeLessThan(3);
+        return right;
+      });
+      expect(boxes[5].right).toBeLessThanOrEqual(width);
+      expect(boxes[5].width).toBeGreaterThan(90);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+
+      // The menus follow the field, which gave some of its width away.
+      const more = await boxOf(await openMore(page));
+      expect(Math.abs(more.right - boxes[4].right)).toBeLessThan(10);
+      await page.keyboard.press('Escape');
+      const sort = await boxOf(await openSort(page));
+      expect(Math.abs(sort.right - boxes[4].right)).toBeLessThan(10);
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+    }
+  });
+}
 
 test('收合側欄後，選單仍掛在入口下方', async ({ page, api }) => {
   await page.setViewportSize(sizes.desktop.viewport);

@@ -30,6 +30,22 @@ import { describeSearch } from './searchSummary';
 const sizes =
   '[--cover:54px] [--gap:15px] [--mh:78px] [--pad:25px] [--price:128px] [--rail:250px] [--row:101px] [--seller:152px] [--field:260px] xl:[--gap:18px] xl:[--mh:80px] xl:[--pad:38px] xl:[--price:158px] xl:[--rail:280px] xl:[--row:98px] xl:[--seller:188px] xl:[--field:312px]';
 
+/**
+ * Keeps the width of the field in --field-width on the root element. The menus of the toolbar open in
+ * portals and hang from the left edge of the field, which is narrower when the toolbar is full.
+ */
+const publishFieldWidth = (field: HTMLDivElement) => {
+  const { style } = document.documentElement;
+  const observer = new ResizeObserver(([{ contentRect }]) =>
+    style.setProperty('--field-width', `${contentRect.width}px`),
+  );
+  observer.observe(field);
+  return () => {
+    observer.disconnect();
+    style.removeProperty('--field-width');
+  };
+};
+
 interface WideLayoutProps {
   search: ReturnType<typeof useCurrentSearch>;
   /** The bookstores of the search, once it has results. */
@@ -72,7 +88,7 @@ const WideLayout = ({
   const fieldRef = useRef<HTMLInputElement>(null);
   useSearchShortcut(() => editField(fieldRef.current, editing));
   // Where the menus of the toolbar open, in the portals outside of this layout.
-  const menuAnchor = `${sizes} ${hasSidebar ? '[--edge:var(--pad)]' : '[--edge:5vw]'} top-[calc(var(--mh)-11px)] [--menu-right:calc(var(--edge)+var(--field)+74px)] [--sort-right:calc(var(--edge)+var(--field)+16px)]`;
+  const menuAnchor = `${sizes} ${hasSidebar ? '[--edge:var(--pad)]' : '[--edge:5vw]'} top-[calc(var(--mh)-11px)] [--menu-right:calc(var(--edge)+var(--field-width,var(--field))+74px)] [--sort-right:calc(var(--edge)+var(--field-width,var(--field))+16px)]`;
   // While the keyword is edited, the field is wider with 取消 beside it (170px, the 124px of the
   // prototype and 取消), the other tools are hidden, and the results dim.
   const dimClassName = editing.isEditing ? 'editing-dimmed' : '';
@@ -169,10 +185,12 @@ const WideLayout = ({
                 </div>
               </>
             )}
-            {/* With two conditions in the toolbar, the field gives way before the bookstore's name. When
-                it is narrow, it has no room for the shortcut either. */}
+            {/* The field grows into the room that the other parts leave, up to the width of the
+                prototype. So the name of the bookstore stays whole when two conditions and 回到頁首 fill
+                the toolbar. A narrow field has no room for the shortcut either. */}
             <div
-              className={`@container flex min-w-[140px] shrink-[1000] ${editing.isEditing ? 'w-[calc(var(--field)+170px)]' : 'w-(--field)'}`}
+              ref={publishFieldWidth}
+              className={`@container flex min-w-[48px] grow-[1000] basis-0 ${editing.isEditing ? 'max-w-[calc(var(--field)+170px)]' : 'max-w-(--field)'}`}
             >
               <SearchField
                 look="toolbar"

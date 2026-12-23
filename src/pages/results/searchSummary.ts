@@ -10,11 +10,19 @@ interface Applied {
 
 export const isAnyApplied = ({ bookstores, order }: Applied) => Boolean(bookstores || order);
 
+const joinApplied = (order: string | undefined, bookstores: BookstoreSelection) =>
+  [order, bookstores && `已選 ${bookstores.length} 間`].filter(Boolean).join(' | ');
+
 /** What is applied, for the wide toolbar and for screen readers: `價格由低至高 | 已選 3 間`. */
 export const describeApplied = ({ bookstores, order }: Applied) =>
-  [order && orderLabel(order), bookstores && `已選 ${bookstores.length} 間`]
-    .filter(Boolean)
-    .join(' | ');
+  joinApplied(order && orderLabel(order), bookstores);
+
+/** The same for a narrow toolbar, which has no room for two long parts: `低價優先 | 已選 3 間`. */
+export const describeAppliedBriefly = ({ bookstores, order }: Applied) =>
+  joinApplied(
+    order && (bookstores ? shortOrderLabels[order] : orderLabel(order)),
+    bookstores,
+  );
 
 /**
  * The line below the title of the menus of a phone and of 分享搜尋結果: `小王子 · 56 筆結果`. The
