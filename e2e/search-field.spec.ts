@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { booksByStore, kobo, type MockApi, readmoo } from './support/mockApi';
+import { booksByStore, failing, kobo, type MockApi, readmoo } from './support/mockApi';
 import {
   bookTitles,
   expect,
@@ -315,6 +315,25 @@ for (const [size, { label, viewport }] of Object.entries(sizes) as Array<
       await expect(cancelButton(page)).toBeHidden();
       await expect(message).toBeVisible();
       await expect(page.getByRole('button', { name: '修改搜尋條件' })).toBeVisible();
+      await expectSentKeyword(page, size, '小王子');
+      expect(api.receivedSearches).toEqual([]);
+    });
+
+    test('部分失敗時點搜尋：取消後結果與失敗的提示都在，不查詢', async ({ page, api }) => {
+      const { id } = api.addRecord('小王子', [readmoo.id, failing.id]);
+      await page.goto(`/searches/${id}`);
+      await expectResultsPage(page);
+      const notice = page.getByText('1 間書店查詢失敗，僅顯示已取得的結果。');
+      await expect(notice).toBeVisible();
+
+      await startEditing(page);
+      await expectSelected(page, '小王子');
+      await page.keyboard.type('哈利');
+      await cancelButton(page).click();
+
+      await expect(cancelButton(page)).toBeHidden();
+      await expect(notice).toBeVisible();
+      await expect(bookTitles(page)).toHaveCount(2);
       await expectSentKeyword(page, size, '小王子');
       expect(api.receivedSearches).toEqual([]);
     });

@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
-import { layouts, setColorScheme } from './support/pageStates';
-import { failing, kobo, pubu, readmoo } from './support/mockApi';
+import { type Layout, layouts, setColorScheme } from './support/pageStates';
+import { failing, kobo, type MockApi, pubu, readmoo } from './support/mockApi';
 import {
   bookstoreSwitcher,
   bookTitles,
@@ -309,3 +309,177 @@ test('開啟分享的紀錄時也有載入動畫，提示不寫關鍵字', async
   await expect(bookTitles(page)).toHaveCount(5);
   await expect(art(page)).toHaveCount(0);
 });
+
+const failureNotice = (page: Page) => page.getByText('1 間書店查詢失敗，僅顯示已取得的結果。');
+const message = (page: Page, title: string) => page.getByRole('heading', { name: title, level: 2 });
+
+/** What the list of the bookstores says, in order. A narrow layout has it in 切換書店. */
+const expectBookstores = async (page: Page, layout: Layout, names: string[]) => {
+  if (layout !== 'desktop') await bookstoreSwitcher(page).click();
+  // A phone lists only the bookstores, without 全部書店.
+  await expectTabNames(page.getByRole('tab', { name: /^(?!全部)/ }), names);
+  if (layout !== 'desktop') {
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog', { name: '切換書店' })).toBeHidden();
+  }
+};
+
+const openRecord = async (page: Page, api: MockApi, ids: string[]) => {
+  const { id } = api.addRecord('小王子', ids);
+  await page.goto(`/searches/${id}`);
+  await expectResultsPage(page);
+};
+
+for (const layout of ['desktop', 'tablet', 'phone'] as const) {
+  const { label, viewport } = layouts[layout];
+
+  test.describe(`查詢的開始與結束${label}`, () => {
+    test.use({ viewport });
+
+    const searched = [readmoo, kobo, pubu];
+    const pending = searched.map(({ displayName }) => `${displayName} 查詢中`);
+    for (const { name, answers, statuses, check } of [
+      {
+        name: 'Loading → Ready：有結果且全部完成，沒有失敗的提示',
+        answers: {},
+        statuses: ['2 筆', '2 筆', '1 筆'],
+        check: async (page: Page) => {
+          await expect(bookTitles(page)).toHaveCount(5);
+          await expect(failureNotice(page)).toHaveCount(0);
+          await expect(page.getByRole('button', { name: '重試' })).toHaveCount(0);
+        },
+      },
+      {
+        name: 'Loading → Empty：全部成功且合計為零',
+        answers: { [readmoo.id]: [], [kobo.id]: [], [pubu.id]: [] },
+        statuses: ['0 筆', '0 筆', '0 筆'],
+        check: async (page: Page) => {
+          await expect(message(page, '查無搜尋結果')).toBeVisible();
+          await expect(failureNotice(page)).toHaveCount(0);
+        },
+      },
+      {
+        name: 'Loading → Partial：有結果、0 筆與失敗的書店各自更新',
+        answers: { [kobo.id]: [], [pubu.id]: 'failed' },
+        // A bookstore that failed goes to the end of the list.
+        statuses: ['2 筆', '0 筆', '查詢失敗'],
+        check: async (page: Page) => {
+          await expect(failureNotice(page)).toBeVisible();
+          await expect(bookTitles(page)).toHaveCount(2);
+        },
+      },
+      {
+        name: 'Loading → Error：全部失敗，不說查無結果',
+        answers: { [readmoo.id]: 'failed', [kobo.id]: 'failed', [pubu.id]: 'failed' },
+        statuses: ['查詢失敗', '查詢失敗', '查詢失敗'],
+        check: async (page: Page) => {
+          await expect(message(page, '搜尋失敗')).toBeVisible();
+          await expect(message(page, '查無搜尋結果')).toHaveCount(0);
+        },
+      },
+    ] as Array<{
+      name: string;
+      answers: MockApi['answers'];
+      statuses: string[];
+      check: (page: Page) => Promise<void>;
+    }>) {
+      test(name, async ({ page, api }) => {
+        Object.assign(api.answers, answers);
+        const searches = await holdSearches(page);
+        const query = searched.map(({ id }) => `&bookstores=${id}`).join('');
+        await page.goto(`/searches?q=小王子${query}`);
+        await expectMessage(page, '正在搜尋「小王子」', '正在查詢各書店的電子書與價格。');
+        await expectBookstores(page, layout, pending);
+
+        // The list that is open while the search runs changes in place.
+        if (layout !== 'desktop') await bookstoreSwitcher(page).click();
+        await searches.release();
+        await expectTabNames(
+          page.getByRole('tab', { name: /^(?!全部)/ }),
+          searched.map(({ displayName }, index) => `${displayName} ${statuses[index]}`),
+        );
+        if (layout !== 'desktop') await page.keyboard.press('Escape');
+
+        await check(page);
+        await expect(art(page)).toHaveCount(0);
+        expect(searches.count()).toBe(1);
+      });
+    }
+
+    test('Ready → Loading：套用新範圍，沒選過的書店加入查詢，移除的不再列出', async ({
+      page,
+      api,
+    }) => {
+      await openRecord(page, api, [readmoo.id, kobo.id]);
+      await expect(failureNotice(page)).toHaveCount(0);
+      await expectBookstores(page, layout, [
+        `${readmoo.displayName} 2 筆`,
+        `${kobo.displayName} 2 筆`,
+      ]);
+      const searches = await holdSearches(page);
+
+      await openFilter(page);
+      await page.getByRole('checkbox', { name: readmoo.displayName }).uncheck();
+      await page.getByRole('checkbox', { name: pubu.displayName }).check();
+      await applyFilter(page);
+      await expect(bookStreet(page)).toBeVisible();
+      await expect(bookTitles(page)).toHaveCount(0);
+      await expectBookstores(page, layout, [
+        `${kobo.displayName} 查詢中`,
+        `${pubu.displayName} 查詢中`,
+      ]);
+
+      await searches.release();
+      await expect(bookTitles(page)).toHaveCount(3);
+      expect(api.receivedSearches).toEqual([
+        { keyword: '小王子', bookstoreIds: [kobo.id, pubu.id] },
+      ]);
+    });
+
+    test('Partial → Loading：套用新範圍，失敗的提示跟著舊結果移除', async ({ page, api }) => {
+      await openRecord(page, api, [readmoo.id, kobo.id, failing.id]);
+      await expect(failureNotice(page)).toBeVisible();
+      const searches = await holdSearches(page);
+
+      await openFilter(page);
+      await page.getByRole('checkbox', { name: failing.displayName }).uncheck();
+      await applyFilter(page);
+      await expect(bookStreet(page)).toBeVisible();
+      await expect(failureNotice(page)).toHaveCount(0);
+
+      await searches.release();
+      await expect(bookTitles(page)).toHaveCount(4);
+      await expect(failureNotice(page)).toHaveCount(0);
+      expect(api.receivedSearches).toEqual([
+        { keyword: '小王子', bookstoreIds: [readmoo.id, kobo.id] },
+      ]);
+    });
+
+    test('新一輪搜尋：有結果、0 筆與失敗的書店都重新查詢', async ({ page, api }) => {
+      api.answers[kobo.id] = [];
+      await openRecord(page, api, [readmoo.id, kobo.id, failing.id]);
+      await expectBookstores(page, layout, [
+        `${readmoo.displayName} 2 筆`,
+        `${kobo.displayName} 0 筆`,
+        `${failing.displayName} 查詢失敗`,
+      ]);
+      delete api.answers[kobo.id];
+      const searches = await holdSearches(page);
+
+      await searchFor(page, '哈利波特');
+      await expectMessage(page, '正在搜尋「哈利波特」', '正在查詢各書店的電子書與價格。');
+      await expectBookstores(
+        page,
+        layout,
+        [readmoo, kobo, failing].map(({ displayName }) => `${displayName} 查詢中`),
+      );
+      await searches.release();
+      await expect(bookTitles(page)).toHaveCount(4);
+      await expectBookstores(page, layout, [
+        `${readmoo.displayName} 2 筆`,
+        `${kobo.displayName} 2 筆`,
+        `${failing.displayName} 查詢失敗`,
+      ]);
+    });
+  });
+}

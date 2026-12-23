@@ -357,6 +357,28 @@ for (const layout of ['desktop', 'tablet', 'phone'] as const) {
       await expect(retryingNotice(page, 1)).toBeHidden();
       expect(searches.count()).toBe(2);
     });
+
+    test('重試中從範圍移除那家書店：不再列出，晚到的回應也不會帶回來', async ({ page, api }) => {
+      await openFailedRecord(page, api, [readmoo.id, kobo.id, pubu.id], [kobo.id]);
+      const searches = await holdSearches(page);
+      await retryButton(page).click();
+      await expectStatuses(page, layout, { [kobo.displayName]: '查詢中' });
+
+      await openFilter(page);
+      await page.getByRole('checkbox', { name: kobo.displayName }).uncheck();
+      await applyFilter(page);
+      await expect.poll(searches.count).toBe(2);
+      await searches.release(1);
+      const titles = ['測試書甲', '測試書乙', '測試書戊'];
+      await expect(bookTitles(page)).toHaveText(titles);
+
+      await searches.release();
+      await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 300)));
+      await expect(bookTitles(page)).toHaveText(titles);
+      await openList(page, layout);
+      await expect(tab(page, readmoo.displayName)).toBeVisible();
+      await expect(tab(page, kobo.displayName)).toHaveCount(0);
+    });
   });
 }
 
@@ -537,6 +559,23 @@ test.describe('重試的請求', () => {
     await expect(failureNotice(page, 1)).toBeVisible();
     await expect(bookTitles(page)).toHaveCount(2);
     await expect(page.getByRole('tab')).toHaveCount(3);
+  });
+
+  test('書店停服後：重試仍列為失敗，下一次搜尋才不再列出', async ({ page, api }) => {
+    await openFailedRecord(page, api, [readmoo.id, kobo.id], [kobo.id]);
+    api.bookstores = api.bookstores.map((store) =>
+      store.id === kobo.id ? { ...store, isOnline: false, status: 'Inactive' } : store,
+    );
+    const answered = page.waitForResponse('**/v1/searches?*');
+    await retryButton(page).click();
+    await answered;
+    await expect(tab(page, kobo.displayName)).toHaveAccessibleName(`${kobo.displayName} 查詢失敗`);
+
+    await searchFor(page, '大亨小傳');
+    await expect(message(page, '正在搜尋「大亨小傳」')).toBeHidden();
+    await expect(tab(page, readmoo.displayName)).toHaveAccessibleName(`${readmoo.displayName} 2 筆`);
+    await expect(tab(page, kobo.displayName)).toHaveCount(0);
+    await expect(failureNotice(page, 1)).toHaveCount(0);
   });
 
   test('開啟紀錄的請求失敗：重試再讀同一筆紀錄，不另外搜尋', async ({ page, api }) => {

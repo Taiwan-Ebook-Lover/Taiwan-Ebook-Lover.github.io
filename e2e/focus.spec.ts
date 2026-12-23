@@ -44,6 +44,10 @@ pageStates.forEach(({ name, layout, open }, index) => {
     await page.setViewportSize(layouts[layout].viewport);
     await open(page, api);
     await stopMotion(page);
+    // An icon alone says nothing to a screen reader.
+    for (const role of ['button', 'link', 'tab', 'radio', 'checkbox', 'switch', 'textbox'] as const) {
+      await expect(page.getByRole(role, { name: /^\s*$/ }), `沒有名稱的 ${role}`).toHaveCount(0);
+    }
     const unreached = await walkFocus(page, async (focused) => {
       const contrasts = await measureFocusContrast(page, focused);
       measured.push({ element: await describeElement(focused), contrasts });

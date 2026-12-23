@@ -252,6 +252,7 @@ const definitions: StateDefinition[] = [
   {
     page: '結果頁',
     detail: '載入中',
+    layouts: ['desktop', 'tablet', 'phone'],
     open: async (page) => {
       await page.route('**/v1/searches?*', () => {}); // Never answered.
       await openHome(page);
