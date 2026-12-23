@@ -1,5 +1,5 @@
 import type { Bookstore } from '@/api/bookstores';
-import type { SearchRecord } from '@/api/searches';
+import type { ShownResult } from '@/api/retries';
 import { type BookstoreSelection, listOptions } from '@/lib/bookstoreSelection';
 import { allBookstores } from './resultsView';
 
@@ -23,45 +23,56 @@ export interface BookstoreEntry {
 
 /**
  * The whole search, once it ends (docs/redesign-spec.md 4.1): `ready` with books and no failure,
- * `empty` when every bookstore answered without books, `partial` when some failed and the others
- * answered, `error` when all of them failed or the search could not run, and `expired` when a
- * shared link has no record.
+ * `empty` when every bookstore answered without books, `partial` when some failed or are searched
+ * again and the others answered, `error` when all of them failed or the search could not run, and
+ * `expired` when a shared link has no record. While all of them are searched again there is none.
  */
 export type SearchOutcome = 'ready' | 'empty' | 'partial' | 'error' | 'expired';
 
-export const toOutcome = (results: SearchRecord['results']): SearchOutcome => {
-  const failed = results.filter(({ isOkay }) => !isOkay).length;
-  if (failed > 0) return failed === results.length ? 'error' : 'partial';
+const isWaiting = ({ retry }: ShownResult) => retry === 'waiting';
+
+export const toOutcome = (results: ShownResult[]): SearchOutcome | undefined => {
+  if (results.length > 0 && results.every(isWaiting)) return undefined;
+  if (results.some(({ isOkay }) => !isOkay)) {
+    return results.some((result) => result.isOkay || isWaiting(result)) ? 'partial' : 'error';
+  }
   return results.some(({ books }) => books.length > 0) ? 'ready' : 'empty';
 };
 
 /** The number of books that arrived. A failed bookstore adds nothing to it. */
-export const countBooks = (results: SearchRecord['results']) =>
+export const countBooks = (results: ShownResult[]) =>
   results.reduce((sum, { isOkay, books }) => sum + (isOkay ? books.length : 0), 0);
 
 const rank = ({ status }: BookstoreEntry) => (status.type === 'found' ? status.count : -1);
 
 /**
  * 全部書店 and each bookstore of the search, in the order of the prototype: the most books first,
- * then the ones without books, then the ones that failed. A search of only some bookstores calls the
+ * then the ones without books, then the ones that failed or are searched again. A search of only some bookstores calls the
  * first 全部結果, as in the prototype (`limited`, `filtered`): it has the books of those only. When
  * every bookstore failed, it has no number: none of them answered, so the search did not find 0.
  */
 export const toBookstoreEntries = (
-  results: SearchRecord['results'],
+  results: ShownResult[],
   isLimited: boolean,
 ): BookstoreEntry[] => {
-  const bookstores = results.map(({ bookstore, isOkay, books }) => ({
-    id: bookstore.id,
-    name: bookstore.displayName,
-    status: isOkay ? { type: 'found' as const, count: books.length } : { type: 'failed' as const },
+  const toStatus = (result: ShownResult): BookstoreStatus => {
+    if (isWaiting(result)) return { type: 'pending' };
+    return result.isOkay ? { type: 'found', count: result.books.length } : { type: 'failed' };
+  };
+  const bookstores = results.map((result) => ({
+    id: result.bookstore.id,
+    name: result.bookstore.displayName,
+    status: toStatus(result),
   }));
-  const hasAnswer = results.some(({ isOkay }) => isOkay);
+  const toTotalStatus = (): BookstoreStatus => {
+    if (results.some(({ isOkay }) => isOkay)) return { type: 'found', count: countBooks(results) };
+    return { type: results.every(isWaiting) ? 'pending' : 'unknown' };
+  };
   return [
     {
       id: allBookstores,
       name: isLimited ? '全部結果' : '全部書店',
-      status: hasAnswer ? { type: 'found', count: countBooks(results) } : { type: 'unknown' },
+      status: toTotalStatus(),
     },
     // A stable sort, so that bookstores with as many books keep the order of the search.
     ...bookstores.sort((a, b) => rank(b) - rank(a)),
@@ -70,8 +81,8 @@ export const toBookstoreEntries = (
 
 /**
  * 全部書店 and each bookstore that a running search includes, all of them still searched. The API
- * answers for every bookstore at once, so they all end together; the list still takes the state of
- * each one, for a search that waits for a single bookstore again (#199).
+ * answers for every bookstore at once, so they all end together. Only the failed ones of a finished
+ * search can be searched again on their own, which `toBookstoreEntries` lists.
  */
 export const toPendingEntries = (
   selection: BookstoreSelection,
@@ -116,12 +127,13 @@ export const headerName = (
     : name;
 
 /**
- * Whether the search has its record, which can be shared: none of its bookstores is searched, and
- * it is not a search without a record, whose bookstores have no answer at all.
+ * Whether the search has its record, which can be shared: the search as a whole is not running, and
+ * it is not a search without a record, whose bookstores have no answer at all. It keeps its record
+ * while some of its bookstores are searched again.
  */
 export const hasRecord = (entries: BookstoreEntry[] | undefined) =>
   Boolean(entries) &&
-  !entries?.some(({ status }) => status.type === 'pending') &&
+  !entries?.every(({ status }) => status.type === 'pending') &&
   !entries?.every(({ status }) => status.type === 'unknown');
 
 /** The number of books in the header, which leaves out a bookstore without books. */

@@ -3,12 +3,12 @@ import { Outlet, useChildMatches, useParams, useRouterState } from '@tanstack/re
 import { Tabs } from 'radix-ui';
 import { lazy, Suspense, useRef, useState } from 'react';
 import { useBookstores } from '@/api/bookstores';
+import { useShownResults } from '@/api/retries';
 import { SearchRecordNotFoundError, searchRecordQuery } from '@/api/searches';
 import { track } from '@/lib/analytics';
 import { useResultsLayout } from '@/lib/layout';
 import { scrollToTop } from '@/lib/scroll';
 import { setSidebarCollapsed, useIsSidebarCollapsed } from '@/lib/sidebar';
-import { resultsHeadingId } from './BackToTop';
 import {
   type BookstoreEntry,
   type SearchOutcome,
@@ -20,7 +20,7 @@ import {
 import { useCurrentSearch } from './currentSearch';
 import PhoneLayout from './PhoneLayout';
 import { PartialFailureNotice } from './ResultsMessage';
-import { allBookstores, ResultsViewContext } from './resultsView';
+import { allBookstores, resultsHeadingId, ResultsViewContext } from './resultsView';
 
 // Phones never load the code of the larger layouts, which keeps the results quick to show there.
 const TabletLayout = lazy(() => import('./TabletLayout'));
@@ -36,12 +36,13 @@ const ResultsLayout = () => {
   const { searchId } = useParams({ strict: false });
   // The route loader fetches the record. This only reads it from the cache.
   const { data: record } = useQuery({ ...searchRecordQuery(searchId ?? ''), enabled: false });
+  const recordResults = useShownResults(record);
   const layout = useResultsLayout();
   const isCollapsed = useIsSidebarCollapsed();
 
   // A new search starts with all of its bookstores.
   const [chosen, setChosen] = useState({ searchId, view: allBookstores });
-  const results = searchId ? record?.results : undefined;
+  const results = searchId ? recordResults : undefined;
   const isInSearch = results?.some(({ bookstore }) => bookstore.id === chosen.view);
   const view = chosen.searchId === searchId && isInSearch ? chosen.view : allBookstores;
 
@@ -82,7 +83,7 @@ const ResultsLayout = () => {
   }
   const current = entries?.find(({ id }) => id === view);
   const heading = (
-    // 回到頁首 moves the focus here, at the start of the results.
+    // 回到頁首 and 重試 move the focus here, at the start of the results.
     <h1 id={resultsHeadingId} tabIndex={-1} className="sr-only">
       {search.searchedKeyword ? `「${search.searchedKeyword}」的搜尋結果` : '搜尋結果'}
     </h1>

@@ -20,18 +20,20 @@ export interface Book {
 export const hasPrice = (book: Book): book is Book & { price: number } =>
   book.price !== undefined && book.price >= 0;
 
+export interface BookstoreResult {
+  bookstore: Bookstore;
+  isOkay: boolean;
+  status: string;
+  /** The message of the error, when the bookstore failed. */
+  error?: string;
+  books: Book[];
+}
+
 export interface SearchRecord {
   id: string;
   keywords: string;
   /** A bookstore that failed is listed too, without books. */
-  results: Array<{
-    bookstore: Bookstore;
-    isOkay: boolean;
-    status: string;
-    /** The message of the error, when the bookstore failed. */
-    error?: string;
-    books: Book[];
-  }>;
+  results: BookstoreResult[];
 }
 
 export interface SearchInput {
@@ -57,7 +59,10 @@ const withoutHidden = (record: SearchRecord): SearchRecord => ({
   ),
 });
 
-const createSearch = async ({ keyword, bookstores }: SearchInput) => {
+export const createSearch = async ({
+  keyword,
+  bookstores,
+}: SearchInput): Promise<SearchRecord> => {
   // The API reads a repeated `bookstores`. It ignores `bookstores[]` and then searches all of them.
   const params = new URLSearchParams([
     ['q', keyword],
@@ -65,7 +70,12 @@ const createSearch = async ({ keyword, bookstores }: SearchInput) => {
       .filter((id) => !isHidden(id))
       .map((id) => ['bookstores', id]),
   ]);
-  return withoutHidden(await fetchJson(`${searchesUrl}?${params}`, { method: 'POST' }));
+  const record = withoutHidden(await fetchJson(`${searchesUrl}?${params}`, { method: 'POST' }));
+  // Only here, and not when the record is opened again, so that each search reports once.
+  for (const { bookstore, isOkay, status, error } of record.results) {
+    if (!isOkay) reportBookstoreFailure({ searchId: record.id, bookstore, status, error });
+  }
+  return record;
 };
 
 const fetchSearchRecord = async (id: string) => {
@@ -91,10 +101,6 @@ export const newSearchQuery = (input: SearchInput) =>
     queryFn: async ({ client }) => {
       const record = await createSearch(input);
       client.setQueryData(searchRecordQuery(record.id).queryKey, record);
-      // Only here, and not when the record is opened again, so that each search reports once.
-      for (const { bookstore, isOkay, status, error } of record.results) {
-        if (!isOkay) reportBookstoreFailure({ searchId: record.id, bookstore, status, error });
-      }
       return record.id;
     },
   });

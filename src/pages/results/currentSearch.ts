@@ -13,7 +13,7 @@ import { useStartSearch } from '@/lib/useStartSearch';
 export const useCurrentOrder = () => useSearch({ strict: false }).order;
 
 /** The settings of the search on the page, from the search record or else from the URL. */
-const useSearchedSettings = (searchId: string | undefined): SearchSettings => {
+export const useSearchedSettings = (searchId: string | undefined): SearchSettings => {
   const search = useSearch({ strict: false });
   const order = useCurrentOrder();
   // The route loader fetches the record. This only reads it from the cache.

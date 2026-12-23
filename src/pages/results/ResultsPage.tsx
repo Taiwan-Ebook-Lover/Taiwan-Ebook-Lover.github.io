@@ -2,7 +2,8 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { useParams } from '@tanstack/react-router';
 import { Tabs } from 'radix-ui';
 import { lazy, Suspense } from 'react';
-import { type Book, hasPrice, type SearchRecord, searchRecordQuery } from '@/api/searches';
+import { type ShownResult, useShownResults } from '@/api/retries';
+import { type Book, hasPrice, searchRecordQuery } from '@/api/searches';
 import { requestKeywordEdit } from '@/hooks/useSearchShortcut';
 import { outbound, track } from '@/lib/analytics';
 import { useIsWideLayout } from '@/lib/layout';
@@ -12,8 +13,16 @@ import { useCurrentOrder } from './currentSearch';
 import ResultsList from './ResultsList';
 import { awaitResultsPaint } from './resultsPaint';
 import type { TableRow } from './ResultsTable';
-import { BookstoreFailed, NoBooksInBookstore, NoResults, SearchFailed } from './ResultsMessage';
+import {
+  BookstoreFailed,
+  NoBooksAfterRetry,
+  NoBooksInBookstore,
+  NoResults,
+  SearchFailed,
+} from './ResultsMessage';
 import { allBookstores, currentBookstoreHeadingId, useResultsView } from './resultsView';
+import { KeywordLoading, RetryLoading } from './SearchLoading';
+import { useRetry } from './useRetry';
 
 // Only the wide layout has the table.
 const ResultsTable = lazy(() => import('./ResultsTable'));
@@ -24,30 +33,41 @@ const compareByPrice = (order: Order) => (a: Book, b: Book) => {
   return order === 'priceAsc' ? a.price - b.price : b.price - a.price;
 };
 
+interface ResultsProps {
+  keyword: string;
+  results: ShownResult[];
+  order?: Order;
+}
+
 /**
  * Takes the place of the books when the view has none (docs/redesign-spec.md 4.1). A bookstore is
  * a view of the results, so the whole search can have books while the chosen bookstore has none.
  */
-const NoBooks = ({ results }: Pick<SearchRecord, 'results'>) => {
+const NoBooks = ({ keyword, results }: Pick<ResultsProps, 'keyword' | 'results'>) => {
   const { view } = useResultsView();
+  const retry = useRetry();
   if (view === allBookstores) {
-    return toOutcome(results) === 'error' ? <SearchFailed /> : <NoResults onEdit={requestKeywordEdit} />;
+    const waiting = results.filter((result) => result.retry === 'waiting').length;
+    // All of the search again looks like the search did.
+    if (waiting === results.length && waiting > 0) return <KeywordLoading keyword={keyword} />;
+    if (toOutcome(results) === 'error') return <SearchFailed onRetry={() => retry()} />;
+    // The bookstores that are searched again can still have books.
+    if (waiting > 0) return <RetryLoading target={`${waiting} 間書店`} />;
+    return <NoResults onEdit={requestKeywordEdit} />;
   }
   const result = results.find(({ bookstore }) => bookstore.id === view);
   if (!result) return null;
-  const { bookstore, isOkay } = result;
-  return isOkay ? (
-    <NoBooksInBookstore name={bookstore.displayName} total={countBooks(results)} />
+  const { id, displayName } = result.bookstore;
+  if (result.retry === 'waiting') return <RetryLoading target={displayName} />;
+  if (!result.isOkay) return <BookstoreFailed name={displayName} onRetry={() => retry(id)} />;
+  return result.retry === 'answered' ? (
+    <NoBooksAfterRetry name={displayName} />
   ) : (
-    <BookstoreFailed name={bookstore.displayName} />
+    <NoBooksInBookstore name={displayName} total={countBooks(results)} />
   );
 };
 
-interface ResultsProps extends Pick<SearchRecord, 'results'> {
-  order?: Order;
-}
-
-const Results = ({ results, order }: ResultsProps) => {
+const Results = ({ keyword, results, order }: ResultsProps) => {
   const { view } = useResultsView();
   const isWide = useIsWideLayout();
 
@@ -83,7 +103,7 @@ const Results = ({ results, order }: ResultsProps) => {
             <ResultsTable rows={books} onOpen={trackOpen} />
           </Suspense>
         ) : (
-          <NoBooks results={results} />
+          <NoBooks keyword={keyword} results={results} />
         )}
       </Tabs.Content>
     );
@@ -97,7 +117,11 @@ const Results = ({ results, order }: ResultsProps) => {
       // The scroll margins keep an element that gets the focus clear of the header and the bar.
       className="-outline-offset-2 outline-focus focus-visible:outline-2 **:scroll-mt-[90px] **:scroll-mb-[120px]"
     >
-      {books.length ? <ResultsList rows={books} onOpen={trackOpen} /> : <NoBooks results={results} />}
+      {books.length ? (
+        <ResultsList rows={books} onOpen={trackOpen} />
+      ) : (
+        <NoBooks keyword={keyword} results={results} />
+      )}
       <span hidden ref={awaitResultsPaint} />
     </Tabs.Content>
   );
@@ -107,8 +131,9 @@ const ResultsPage = () => {
   const { searchId } = useParams({ from: '/searches/$searchId' });
   const order = useCurrentOrder();
   const { data: record } = useSuspenseQuery(searchRecordQuery(searchId));
+  const results = useShownResults(record) ?? record.results;
 
-  return <Results results={record.results} order={order} />;
+  return <Results keyword={record.keywords} results={results} order={order} />;
 };
 
 export default ResultsPage;

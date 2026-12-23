@@ -2,12 +2,10 @@ import { BackToTopIcon } from '@/components/icons';
 import { track } from '@/lib/analytics';
 import { useIsScrolledPast } from '@/lib/layout';
 import { scrollToTop } from '@/lib/scroll';
+import { focusResults } from './resultsView';
 
 /** How far the page scrolls before 回到頁首 shows. */
 export const backToTopFrom = 400;
-
-/** The heading at the start of the results, which gets the focus from 回到頁首. */
-export const resultsHeadingId = 'results-heading';
 
 /**
  * Only scrolls: the bookstore, the order and the search stay as they are. The button hides on the
@@ -16,7 +14,7 @@ export const resultsHeadingId = 'results-heading';
  */
 const backToTop = () => {
   track('back_to_top', {});
-  document.getElementById(resultsHeadingId)?.focus({ preventScroll: true });
+  focusResults();
   scrollToTop();
 };
 

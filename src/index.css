@@ -1381,6 +1381,12 @@
   color: var(--color-on-message-action);
 }
 
+/* 重試 of one bookstore: the prototype draws it in a solid green, in both looks. */
+@utility message-action-solid {
+  --fill-message-action: #10695e;
+  --color-on-message-action: #f2fffa;
+}
+
 /* The notice of a partial failure: the glass edge of the message, and the colors of a notice. */
 @utility results-notice {
   border: 1px solid #fff4;

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { booksByStore, kobo, pubu, readmoo } from './support/mockApi';
+import { booksByStore, failing, kobo, pubu, readmoo } from './support/mockApi';
 import {
   applyHomeFilter,
   applyHomeOrder,
@@ -107,6 +107,40 @@ test.describe('頁面瀏覽', () => {
 });
 
 test.describe('搜尋', () => {
+  test('重試書店送 retry_bookstores，不算另一次搜尋', async ({ page }) => {
+    await search(page);
+    const retry = page.getByRole('button', { name: '重試', exact: true });
+    await retry.click();
+    await expectEvents(page, 'retry_bookstores', [{ tab: 'all', bookstore_count: 1 }]);
+    await expect(retry).toBeVisible();
+
+    await page.getByRole('tab', { name: failing.displayName }).click();
+    await retry.click();
+    await expectEvents(page, 'retry_bookstores', [
+      { tab: 'all', bookstore_count: 1 },
+      { tab: failing.id, bookstore_count: 1 },
+    ]);
+    await expect(retry).toBeVisible();
+    expect(await events(page, 'search')).toHaveLength(1);
+    expect(await events(page, 'view_search_results')).toHaveLength(1);
+    expect(await pagePaths(page)).toHaveLength(2);
+  });
+
+  test('請求失敗後重試是一次新的搜尋，來源是 retry', async ({ page, api }) => {
+    api.isSearchDown = true;
+    await openHome(page);
+    await searchFor(page, '小王子');
+    await expect(page.getByText('暫時無法取得搜尋結果，請稍後再試。')).toBeVisible();
+    api.isSearchDown = false;
+    await page.getByRole('button', { name: '重試' }).click();
+    await expectResultsPage(page);
+    await expectEvents(page, 'search', [
+      { search_term: '小王子', search_origin: 'home' },
+      { search_term: '小王子', search_origin: 'retry' },
+    ]);
+    await expectEvents(page, 'retry_bookstores', []);
+  });
+
   test('記下關鍵字、來源、篩選、排序與結果數', async ({ page }) => {
     await openHome(page);
     await applyHomeFilter(page, [readmoo.displayName, kobo.displayName, pubu.displayName]);

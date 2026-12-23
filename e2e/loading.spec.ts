@@ -7,6 +7,7 @@ import {
   confirmFilter,
   expect,
   expectResultsPage,
+  holdSearches,
   keywordInput,
   searchFor,
   test,
@@ -20,25 +21,6 @@ const loadingStatus = (page: Page) =>
 const art = (page: Page) => page.locator('[data-loading-art]');
 const bookStreet = (page: Page) => loadingStatus(page).locator('[data-loading-art]');
 const searchedBookstores = [readmoo, kobo, pubu, failing];
-
-/** Holds the answers of the search API until a test releases them, one by one. */
-const holdSearches = async (page: Page) => {
-  const answers: Array<() => void> = [];
-  let received = 0;
-  await page.route('**/v1/searches?*', async (route) => {
-    received += 1;
-    await new Promise<void>((resolve) => answers.push(resolve));
-    await route.fallback();
-  });
-  return {
-    /** How many searches the page sent since the hold began. */
-    count: () => received,
-    release: async () => {
-      await expect.poll(() => answers.length).toBeGreaterThan(0);
-      answers.shift()?.();
-    },
-  };
-};
 
 /**
  * The names of the tabs, as a screen reader reads them. Their text would also have the styles of

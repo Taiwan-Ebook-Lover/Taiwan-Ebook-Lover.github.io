@@ -22,6 +22,8 @@ export const useStartSearch = () => {
       to: '/searches',
       search: { q, bookstores, order },
       state: { searchOrigin: origin },
+      // It is the same search: going back must not open the failed one, which would run again.
+      replace: origin === 'retry',
     });
     return true;
   };
