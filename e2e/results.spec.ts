@@ -212,6 +212,35 @@ for (const layout of ['desktop', 'tablet', 'phone'] as const) {
   });
 }
 
+for (const viewport of [
+  { width: 992, height: 834 },
+  { width: 1194, height: 834 },
+  { width: 1200, height: 900 },
+  { width: 834, height: 1194 },
+  { width: 390, height: 844 },
+]) {
+  test(`很長的價格不蓋到書店名稱，也不超出畫面（寬 ${viewport.width}）`, async ({ page, api }) => {
+    await page.setViewportSize(viewport);
+    api.bookstores = [{ ...readmoo, id: 'playStore', displayName: 'Google Play 圖書' }];
+    const { id, results } = api.addRecord('小王子');
+    const [book] = booksByStore[readmoo.id];
+    results[0].books = [123456, 1234567, 12345678].map((price) => ({ ...book, price }));
+    await page.goto(`/searches/${id}`);
+    await expect(bookTitles(page)).toHaveCount(3);
+
+    const books = page.getByRole('tabpanel');
+    for (const [index, price] of ['NT$ 123,456', 'NT$ 1,234,567', 'NT$ 12,345,678'].entries()) {
+      const name = await books.getByText('Google Play 圖書', { exact: true }).nth(index).boundingBox();
+      const amount = await books.getByText(price, { exact: true }).boundingBox();
+      if (!name || !amount) throw new Error('The book misses its bookstore or its price.');
+      const isBeside = name.x + name.width <= amount.x;
+      const isBelow = name.y >= amount.y + amount.height || amount.y >= name.y + name.height;
+      expect(isBeside || isBelow, price).toBe(true);
+      expect(amount.x + amount.width).toBeLessThanOrEqual(viewport.width);
+    }
+  });
+}
+
 test('用鍵盤切換書店時才顯示焦點框', async ({ page, api }) => {
   const { id } = api.addRecord('小王子');
   await page.goto(`/searches/${id}`);
