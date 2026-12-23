@@ -1,8 +1,11 @@
 import type { Contrast } from '@/lib/contrast';
 import type { ThemePreference } from '@/lib/theme';
 
-/** Where a visitor started a search. `link` is an address that already holds the search. */
-export type SearchOrigin = 'home' | 'results_bar' | 'link';
+/**
+ * Where a visitor started a search. `link` is an address that already holds the search, and `retry`
+ * the 重試 of a search that could not run.
+ */
+export type SearchOrigin = 'home' | 'results_bar' | 'link' | 'retry';
 
 type OrderName = 'default' | 'priceAsc' | 'priceDesc';
 
@@ -30,6 +33,8 @@ interface Events {
     failed_bookstore_count: number;
   };
   search_error: { search_term: string };
+  /** `tab` is the bookstore that is searched again, or `all` for every one that failed. */
+  retry_bookstores: { tab: string; bookstore_count: number };
   click_book: Outbound & {
     bookstore_id: string;
     bookstore_name: string;

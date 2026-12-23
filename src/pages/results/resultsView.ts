@@ -22,6 +22,16 @@ export const ResultsViewContext = createContext<ResultsView>({
 
 export const useResultsView = () => useContext(ResultsViewContext);
 
+/** The heading at the start of the results, for screen readers. */
+export const resultsHeadingId = 'results-heading';
+
+/**
+ * Moves the focus to the start of the results, where the next Tab key goes on, before the button
+ * that has it goes away.
+ */
+export const focusResults = () =>
+  document.getElementById(resultsHeadingId)?.focus({ preventScroll: true });
+
 /**
  * Below `lg`, the heading with the current bookstore, which names the results. The list of the
  * bookstores is only in the switcher, which is closed most of the time.

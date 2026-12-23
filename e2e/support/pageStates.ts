@@ -302,6 +302,29 @@ const definitions: StateDefinition[] = [
   },
   {
     page: '結果頁',
+    detail: '重試失敗的書店中',
+    layouts: ['desktop', 'phone'],
+    open: async (page) => {
+      await openResults(page);
+      await page.route('**/v1/searches?*', () => {}); // Never answered.
+      await page.getByRole('button', { name: '重試' }).click();
+      await expect(page.getByText(/^正在重新查詢 1 間書店/)).toBeVisible();
+    },
+  },
+  {
+    page: '結果頁',
+    detail: '單店重試後無結果',
+    layouts: ['phone'],
+    open: async (page, api) => {
+      await openResults(page);
+      await chooseBookstore(page, failing.displayName);
+      api.answers[failing.id] = [];
+      await page.getByRole('button', { name: '重試' }).click();
+      await expect(page.getByText('查詢完成，沒有符合的書籍')).toBeVisible();
+    },
+  },
+  {
+    page: '結果頁',
     detail: '全部書店失敗',
     layouts: ['desktop', 'tablet', 'phone'],
     open: async (page, api) => {

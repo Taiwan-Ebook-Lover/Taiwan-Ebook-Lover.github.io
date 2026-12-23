@@ -216,6 +216,28 @@ export const clickOutsideDialog = (page: Page) =>
     await expect(page.getByRole('dialog')).toBeHidden({ timeout: 500 });
   }).toPass();
 
+/** Holds the answers of the search API until a test releases them, one by one. */
+export const holdSearches = async (page: Page) => {
+  const answers: Array<() => void> = [];
+  let received = 0;
+  await page.route('**/v1/searches?*', async (route) => {
+    received += 1;
+    await new Promise<void>((resolve) => answers.push(resolve));
+    await route.fallback();
+  });
+  return {
+    /** How many searches the page sent since the hold began. */
+    count: () => received,
+    /** Answers the oldest search that waits, or a later one: 1 is the second oldest. */
+    release: async (index = 0) => {
+      await expect.poll(() => answers.length).toBeGreaterThan(index);
+      const answered = page.waitForResponse('**/v1/searches?*');
+      answers.splice(index, 1)[0]();
+      await answered;
+    },
+  };
+};
+
 /** Clicks something that opens another site, and returns the address it opened. */
 export const openedAddress = async (page: Page, target: Locator) => {
   const [opened] = await Promise.all([page.context().waitForEvent('page'), target.click()]);

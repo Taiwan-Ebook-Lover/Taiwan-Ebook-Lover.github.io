@@ -6,6 +6,7 @@ import {
   redirect,
 } from '@tanstack/react-router';
 import { bookstoresQuery } from '@/api/bookstores';
+import { keepRetriesOf } from '@/api/retries';
 import { newSearchQuery, searchRecordQuery } from '@/api/searches';
 import { filterParameters, orderName, track } from '@/lib/analytics';
 import { isOrderChange } from '@/lib/orderChange';
@@ -106,6 +107,10 @@ const searchRecordRoute = createRoute({
   loader: async ({ params }) => {
     await queryClient.fetchQuery(searchRecordQuery(params.searchId));
   },
+  // A record that the visitor goes back to is the one that was searched, without its retries
+  // (ADR 0014). The router says `onStay` for another record, and for a new order of this one.
+  onLeave: () => keepRetriesOf(),
+  onStay: ({ params }) => keepRetriesOf(params.searchId),
   component: ResultsPage,
 });
 

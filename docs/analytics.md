@@ -22,6 +22,7 @@
 | `search` | 開始一次搜尋 | `search_term`、`search_origin`、`bookstore_filter`（`all`／`some`）、`bookstore_count`（有篩選時）、`order` |
 | `view_search_results` | 搜尋完成 | `search_term`、`result_count`、`bookstore_count`、`failed_bookstore_count` |
 | `search_error` | 整個搜尋失敗 | `search_term` |
+| `retry_bookstores` | 在有搜尋紀錄的結果頁按「重試」，只再查失敗的書店。不另外送 `search` 與 `view_search_results`；重試中再按不送 | `tab`（只重試一間時是書店 id，重試所有失敗的書店時是 `all`）、`bookstore_count`（這次重試幾間） |
 | `click_book` | 點一本書，前往書店（導流） | `bookstore_id`、`bookstore_name`、`position`、`tab`、`has_price`、`link_url`、`link_domain` |
 | `select_bookstore_tab` | 切換正在看的書店：寬版的側欄，或「切換書店」（寬版收合側欄後與平板直向是浮層，手機是底部面板，含「查看全部結果」）。只改畫面，不重新搜尋；選目前這家不送 | `tab`（書店 id 或 `all`） |
 | `change_order` | 改排序 | `order`（`default`／`priceAsc`／`priceDesc`） |
@@ -48,6 +49,7 @@
 | `home` | 首頁的搜尋框 |
 | `results_bar` | 結果頁的搜尋欄：寬版與平板直向在頁首右側，手機在底部工具列（捲動後點放大鏡打開） |
 | `link` | 直接開啟帶關鍵字的網址，例如別人分享的舊連結 |
+| `retry` | 搜尋的請求失敗、沒有搜尋紀錄時，在「搜尋失敗」按「重試」，整筆重新搜尋 |
 
 要比較「回首頁重新搜尋」與「在結果頁重新搜尋」，看 `search` 事件的 `search_origin`，或比較 `click_logo` 的次數與 `search_origin` 為 `results_bar` 的搜尋次數。第二階段改版（#193）以前，手機在結果頁的搜尋面板另外送 `open_search_panel`，搜尋的 `search_origin` 是 `results_panel`；改版後手機的搜尋欄一律是 `results_bar`。
 
