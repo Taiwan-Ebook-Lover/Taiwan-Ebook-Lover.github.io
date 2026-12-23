@@ -4,12 +4,14 @@ import { type Layout, layouts } from './support/pageStates';
 import {
   bookstoreSwitcher,
   bookTitles,
-  changeOrder,
-  confirmFilter,
+  applyFilter,
+  applyOrder,
   expect,
   expectHomePage,
   expectToolsReady,
+  filterSortButton,
   holdSearches,
+  openFilter,
   searchFor,
   test,
 } from './support/test';
@@ -280,6 +282,81 @@ for (const layout of ['desktop', 'tablet', 'phone'] as const) {
         { keyword: '小王子', bookstoreIds: [readmoo.id, kobo.id] },
       ]);
     });
+
+    test('重試成功後改排序：不發請求，合併後的結果重新排列；再換書店範圍時重新查詢', async ({
+      page,
+      api,
+    }) => {
+      const { id } = await openFailedRecord(page, api, [readmoo.id, kobo.id, pubu.id], [kobo.id]);
+      await retryButton(page).click();
+      await expect(bookTitles(page)).toHaveCount(5);
+      const afterRetry = [{ keyword: '小王子', bookstoreIds: [kobo.id] }];
+      expect(api.receivedSearches).toEqual(afterRetry);
+
+      await applyOrder(page, '價格由低至高');
+      await expect(bookTitles(page)).toHaveText([
+        '測試書丙',
+        '測試書戊',
+        '測試書甲',
+        '測試書丁',
+        '測試書乙',
+      ]);
+      await applyOrder(page, '價格由高至低');
+      await expect(bookTitles(page)).toHaveText([
+        '測試書乙',
+        '測試書丁',
+        '測試書甲',
+        '測試書戊',
+        '測試書丙',
+      ]);
+      await expectAddress(page, id);
+      await expect(failureNotice(page, 1)).toBeHidden();
+      // The same bookstores again keep the answers of the retry too.
+      await openFilter(page);
+      await applyFilter(page);
+      await expect(bookTitles(page)).toHaveCount(5);
+      expect(api.receivedSearches).toEqual(afterRetry);
+
+      // The new search has its own answers, which differ from the ones of the retry.
+      api.answers[kobo.id] = [kindleBook];
+      await openFilter(page);
+      await page.getByRole('checkbox', { name: pubu.displayName }).uncheck();
+      await applyFilter(page);
+      await expect(bookTitles(page)).toHaveText(['測試書乙', '測試書甲', '測試書己']);
+      await expect(page).not.toHaveURL((url) => url.pathname === `/searches/${id}`);
+      expect(new URL(page.url()).search).toBe('?order=priceDesc');
+      expect(api.receivedSearches).toEqual([
+        ...afterRetry,
+        { keyword: '小王子', bookstoreIds: [readmoo.id, kobo.id] },
+      ]);
+    });
+
+    test('重試中套用新的書店範圍：晚到的回應不影響新結果', async ({ page, api }) => {
+      const { id } = await openFailedRecord(page, api, [readmoo.id, kobo.id, pubu.id], [kobo.id]);
+      const searches = await holdSearches(page);
+      await retryButton(page).click();
+      await expect(retryingNotice(page, 1)).toBeVisible();
+
+      // Kobo stays in the search, so that a late answer has a place where it could show up.
+      await expect(filterSortButton(page)).toBeEnabled();
+      await openFilter(page);
+      await page.getByRole('checkbox', { name: pubu.displayName }).uncheck();
+      await applyFilter(page);
+      await expect.poll(searches.count).toBe(2);
+      await searches.release(1);
+      const titles = ['測試書甲', '測試書乙', ...koboTitles];
+      await expect(bookTitles(page)).toHaveText(titles);
+      await expect(page).not.toHaveURL((url) =>
+        ['/searches', `/searches/${id}`].includes(url.pathname),
+      );
+
+      api.answers[kobo.id] = [kindleBook];
+      await searches.release();
+      await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 300)));
+      await expect(bookTitles(page)).toHaveText(titles);
+      await expect(retryingNotice(page, 1)).toBeHidden();
+      expect(searches.count()).toBe(2);
+    });
   });
 }
 
@@ -377,23 +454,6 @@ test.describe('重試的請求', () => {
     await expect(bookTitles(page)).toHaveText(['測試書甲', '測試書乙', ...koboTitles]);
   });
 
-  test('重試中套用新的書店範圍：晚到的回應不影響新結果', async ({ page, api }) => {
-    await openFailedRecord(page, api, [readmoo.id, kobo.id, pubu.id], [kobo.id]);
-    const searches = await holdSearches(page);
-    await retryButton(page).click();
-    await expect(retryingNotice(page, 1)).toBeVisible();
-
-    await page.getByRole('button', { name: '篩選書店' }).click();
-    await page.getByRole('checkbox', { name: kobo.displayName }).uncheck();
-    await confirmFilter(page);
-    await searches.release(1);
-    await expect(tab(page, /^全部/)).toHaveAccessibleName('全部結果 3 筆');
-    await searches.release();
-    await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 300)));
-    await expect(bookTitles(page)).toHaveCount(3);
-    await expect(tab(page, kobo.displayName)).toHaveCount(0);
-  });
-
   test('分享的連結、重新整理與上一頁都是原本那筆紀錄，可以再重試', async ({
     page,
     api,
@@ -412,7 +472,7 @@ test.describe('重試的請求', () => {
     await retry();
 
     // A new order keeps the answers of the retry.
-    await changeOrder(page, '綜合排序', '價格由低至高');
+    await applyOrder(page, '價格由低至高');
     await expect(page).toHaveURL(/order=priceAsc/);
     await expect(bookTitles(page)).toHaveText(['測試書丙', '測試書甲', '測試書丁', '測試書乙']);
 
