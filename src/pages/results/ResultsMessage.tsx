@@ -190,11 +190,14 @@ export const PartialFailureNotice = ({ entries }: { entries: BookstoreEntry[] })
       {failed > 0 ? (
         <>
           <p>{failed} 間書店查詢失敗，僅顯示已取得的結果。</p>
-          {/* The padding makes the button easier to press. The notice keeps its height. */}
+          {/*
+            The padding makes the button easier to press. The notice keeps its height. The margin
+            keeps it clear of the header of the narrower layouts when it gets the focus.
+          */}
           <button
             type="button"
             onClick={() => retry()}
-            className="-m-[10px] ml-auto cursor-pointer rounded-[8px] p-[10px] font-bold whitespace-nowrap underline -outline-offset-4 outline-current focus-visible:outline-2"
+            className="-m-[10px] ml-auto cursor-pointer max-lg:scroll-mt-[90px] rounded-[8px] p-[10px] font-bold whitespace-nowrap underline -outline-offset-4 outline-current focus-visible:outline-2"
           >
             重試
           </button>

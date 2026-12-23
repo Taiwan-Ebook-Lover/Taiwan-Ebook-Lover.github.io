@@ -34,7 +34,7 @@ const isWaiting = ({ retry }: ShownResult) => retry === 'waiting';
 export const toOutcome = (results: ShownResult[]): SearchOutcome | undefined => {
   if (results.length > 0 && results.every(isWaiting)) return undefined;
   if (results.some(({ isOkay }) => !isOkay)) {
-    return results.some(({ isOkay }) => isOkay) ? 'partial' : 'error';
+    return results.some((result) => result.isOkay || isWaiting(result)) ? 'partial' : 'error';
   }
   return results.some(({ books }) => books.length > 0) ? 'ready' : 'empty';
 };

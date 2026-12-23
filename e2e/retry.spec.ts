@@ -7,6 +7,7 @@ import {
   changeOrder,
   confirmFilter,
   expect,
+  expectHomePage,
   expectToolsReady,
   holdSearches,
   searchFor,
@@ -329,6 +330,18 @@ test.describe('重試的請求', () => {
     expect(searches.count()).toBe(1);
   });
 
+  test('整筆重查不多留一筆瀏覽紀錄，上一頁回到搜尋之前的頁面', async ({ page, api }) => {
+    await page.goto('/');
+    api.isSearchDown = true;
+    await searchFor(page, '小王子');
+    await expect(message(page, '搜尋失敗')).toBeVisible();
+    api.isSearchDown = false;
+    await retryButton(page).click();
+    await expect(bookTitles(page)).toHaveCount(5);
+    await page.goBack();
+    await expectHomePage(page);
+  });
+
   test('重試中送出新的關鍵字：晚到的回應不影響新結果，也不影響之後再次的重試', async ({
     page,
     api,
@@ -417,6 +430,33 @@ test.describe('重試的請求', () => {
     expect(await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }))).not.toContain(
       '測試書',
     );
+  });
+
+  test('新的搜尋還在跑時按上一頁：也是原本那筆紀錄', async ({ page, api }) => {
+    const { id } = await openFailedRecord(page, api, [readmoo.id, kobo.id], [kobo.id]);
+    await retryButton(page).click();
+    await expect(bookTitles(page)).toHaveCount(4);
+    await holdSearches(page);
+    await searchFor(page, '大亨小傳');
+    await expect(message(page, '正在搜尋「大亨小傳」')).toBeVisible();
+    await page.goBack();
+    await expectAddress(page, id);
+    await expect(failureNotice(page, 1)).toBeVisible();
+    await expect(bookTitles(page)).toHaveCount(2);
+  });
+
+  test('全部失敗而只重試一家：看全部時說正在重新查詢，其他家仍可重試', async ({ page, api }) => {
+    const ids = [readmoo.id, kobo.id];
+    await openFailedRecord(page, api, ids, ids);
+    const searches = await holdSearches(page);
+    await tab(page, kobo.displayName).click();
+    await retryButton(page).click();
+    await tab(page, /^全部/).click();
+    await expect(message(page, '正在重新查詢')).toBeVisible();
+    await expect(message(page, '搜尋失敗')).toBeHidden();
+    await expect(failureNotice(page, 1)).toBeVisible();
+    await searches.release();
+    await expect(bookTitles(page)).toHaveText(koboTitles);
   });
 
   test('重試的請求失敗：書店仍是查詢失敗，其他結果不變', async ({ page, api }) => {

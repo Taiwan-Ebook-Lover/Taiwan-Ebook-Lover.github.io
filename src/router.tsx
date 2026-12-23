@@ -68,6 +68,8 @@ const searchRoute = createRoute({
     // A new order runs this loader again for the same search, which is counted only once.
     const isNewSearch = !isOrderChange(location.state);
     if (isNewSearch) {
+      // The router leaves a record only once the search ends, and the visitor can go back before.
+      keepRetriesOf();
       track('search', {
         search_term: q,
         search_origin: location.state.searchOrigin ?? 'link',
