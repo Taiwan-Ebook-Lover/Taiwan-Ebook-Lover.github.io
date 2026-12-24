@@ -57,7 +57,9 @@ test.describe('搜尋成功', () => {
     await expect(failure).toBeHidden();
 
     await page.getByRole('tab', { name: failing.displayName }).click();
-    await expect(page.getByRole('heading', { name: `${failing.displayName} 查詢失敗` })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: `${failing.displayName} 查詢失敗` }),
+    ).toBeVisible();
     await expect(failure).toBeVisible();
     await expect(bookTitles(page)).toHaveCount(0);
 
@@ -231,13 +233,61 @@ for (const viewport of [
 
     const books = page.getByRole('tabpanel');
     for (const [index, price] of ['NT$ 123,456', 'NT$ 1,234,567', 'NT$ 1,234,567,890'].entries()) {
-      const name = await books.getByText('Google Play 圖書', { exact: true }).nth(index).boundingBox();
+      const name = await books
+        .getByText('Google Play 圖書', { exact: true })
+        .nth(index)
+        .boundingBox();
       const amount = await books.getByText(price, { exact: true }).boundingBox();
       if (!name || !amount) throw new Error('The book misses its bookstore or its price.');
       const isBeside = name.x + name.width <= amount.x;
       const isBelow = name.y >= amount.y + amount.height || amount.y >= name.y + name.height;
       expect(isBeside || isBelow, price).toBe(true);
       expect(amount.x + amount.width).toBeLessThanOrEqual(viewport.width);
+    }
+  });
+}
+
+for (const width of [992, 1100, 1199, 1200, 1440]) {
+  test(`價格碰到書店名稱才換行，放得下就維持一行（寬 ${width}）`, async ({ page, api }) => {
+    await page.setViewportSize({ width, height: 900 });
+    api.bookstores = [{ ...readmoo, id: 'playStore', displayName: 'Google Play 圖書' }, kobo];
+    const { id, results } = api.addRecord('小王子');
+    const [book] = booksByStore[readmoo.id];
+    const prices = [1280, 12345, 99999, 123456, 1234567];
+    for (const result of results) result.books = prices.map((price) => ({ ...book, price }));
+    await page.goto(`/searches/${id}`);
+    await expect(bookTitles(page)).toHaveCount(2 * prices.length);
+
+    for (const { displayName } of api.bookstores) {
+      for (const price of prices) {
+        const row = page
+          .getByRole('row')
+          .filter({ hasText: displayName })
+          .filter({ hasText: `NT$ ${price.toLocaleString('en')}` });
+        const nameEnd = await row
+          .getByText(displayName, { exact: true })
+          .evaluate((name) => name.getBoundingClientRect().right);
+        // How wide the price is depends on the font of the system, so the test measures it.
+        const amount = await row.getByText(/^NT\$/).evaluate((element) => {
+          const { left, right, height } = element.getBoundingClientRect();
+          const line = element.cloneNode(true) as HTMLElement;
+          line.style.cssText = 'position: absolute; white-space: nowrap';
+          element.after(line);
+          const oneLine = line.getBoundingClientRect();
+          line.remove();
+          return {
+            left,
+            isOneLine: height === oneLine.height,
+            space: right - oneLine.width,
+          };
+        });
+        const label = `${displayName} NT$ ${price}`;
+        expect(amount.left, label).toBeGreaterThanOrEqual(nameEnd);
+        // At less than 6px, the two are too close to tell them apart.
+        const fits = amount.space - nameEnd >= 6;
+        expect(amount.isOneLine, label).toBe(fits);
+        if (displayName === kobo.displayName && price < 1e6) expect(fits, label).toBe(true);
+      }
     }
   });
 }
