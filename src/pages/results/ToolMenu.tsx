@@ -14,14 +14,21 @@ interface MenuRowProps {
   onClick: () => void;
 }
 
-/** A row of a menu of the results page, which goes on to a dialog. */
+/**
+ * A row of a menu of the results page, which goes on to a dialog. The fill and the focus outline of
+ * the first and the last row are round where the menu is (#230): 13px is the radius of the menu
+ * without its border and the space beside the row, 23 - 1 - 9, and 26 - 1 - 12 on a phone.
+ */
 export const MenuRow = ({ Icon, label, value, isPhone, onClick }: MenuRowProps) => (
   <button
     type="button"
     aria-label={value ? `${label}：${value}` : undefined}
     onClick={onClick}
-    className={`flex w-full cursor-pointer items-center gap-[10px] border-results-rule px-[13px] text-left text-[16px] -outline-offset-2 outline-focus hover:bg-glass-hover focus-visible:outline-2 ${
-      isPhone ? 'h-[54px] border-b font-normal' : 'h-[50px] not-first:border-t'
+    className={`flex w-full cursor-pointer items-center gap-[10px] border-results-rule px-[13px] text-left text-[16px] first:rounded-t-[13px] -outline-offset-2 outline-focus hover:bg-glass-hover focus-visible:outline-2 ${
+      isPhone
+        ? // The line under the last row would bend with round corners, so it makes way for the fill.
+          'h-[54px] border-b font-normal last:hover:rounded-b-[13px] last:hover:border-transparent last:focus-visible:rounded-b-[13px] last:focus-visible:border-transparent'
+        : 'h-[50px] not-first:border-t last:rounded-b-[13px]'
     }`}
   >
     <Icon className="size-[1.22em] shrink-0" />
