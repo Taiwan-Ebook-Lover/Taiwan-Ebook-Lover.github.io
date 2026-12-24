@@ -5,6 +5,7 @@ import {
   expect,
   expectHomePage,
   expectResultsPage,
+  homeFilterButton,
   keywordInput,
   openedAddress,
   searchFor,
@@ -56,7 +57,9 @@ test.describe('搜尋成功', () => {
     await expect(failure).toBeHidden();
 
     await page.getByRole('tab', { name: failing.displayName }).click();
-    await expect(page.getByRole('heading', { name: `${failing.displayName} 查詢失敗` })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: `${failing.displayName} 查詢失敗` }),
+    ).toBeVisible();
     await expect(failure).toBeVisible();
     await expect(bookTitles(page)).toHaveCount(0);
 
@@ -209,6 +212,135 @@ for (const layout of ['desktop', 'tablet', 'phone'] as const) {
       '至書店查價',
       'NT$ 0',
     ]);
+  });
+}
+
+for (const viewport of [
+  { width: 992, height: 834 },
+  { width: 1194, height: 834 },
+  { width: 1200, height: 900 },
+  { width: 834, height: 1194 },
+  { width: 390, height: 844 },
+]) {
+  test(`很長的價格不蓋到書店名稱，也不超出畫面（寬 ${viewport.width}）`, async ({ page, api }) => {
+    await page.setViewportSize(viewport);
+    api.bookstores = [{ ...readmoo, id: 'playStore', displayName: 'Google Play 圖書' }];
+    const { id, results } = api.addRecord('小王子');
+    const [book] = booksByStore[readmoo.id];
+    results[0].books = [123456, 1234567, 1234567890].map((price) => ({ ...book, price }));
+    await page.goto(`/searches/${id}`);
+    await expect(bookTitles(page)).toHaveCount(3);
+
+    const books = page.getByRole('tabpanel');
+    for (const [index, price] of ['NT$ 123,456', 'NT$ 1,234,567', 'NT$ 1,234,567,890'].entries()) {
+      const name = await books
+        .getByText('Google Play 圖書', { exact: true })
+        .nth(index)
+        .boundingBox();
+      const amount = await books.getByText(price, { exact: true }).boundingBox();
+      if (!name || !amount) throw new Error('The book misses its bookstore or its price.');
+      const isBeside = name.x + name.width <= amount.x;
+      const isBelow = name.y >= amount.y + amount.height || amount.y >= name.y + name.height;
+      expect(isBeside || isBelow, price).toBe(true);
+      expect(amount.x + amount.width).toBeLessThanOrEqual(viewport.width);
+    }
+  });
+}
+
+for (const width of [992, 1100, 1199, 1200, 1440]) {
+  test(`價格碰到書店名稱才換行，放得下就維持一行（寬 ${width}）`, async ({ page, api }) => {
+    await page.setViewportSize({ width, height: 900 });
+    api.bookstores = [{ ...readmoo, id: 'playStore', displayName: 'Google Play 圖書' }, kobo];
+    const { id, results } = api.addRecord('小王子');
+    const [book] = booksByStore[readmoo.id];
+    const prices = [1280, 12345, 99999, 123456, 1234567];
+    for (const result of results) result.books = prices.map((price) => ({ ...book, price }));
+    await page.goto(`/searches/${id}`);
+    await expect(bookTitles(page)).toHaveCount(2 * prices.length);
+
+    for (const { displayName } of api.bookstores) {
+      for (const price of prices) {
+        const row = page
+          .getByRole('row')
+          .filter({ hasText: displayName })
+          .filter({ hasText: `NT$ ${price.toLocaleString('en')}` });
+        const nameEnd = await row
+          .getByText(displayName, { exact: true })
+          .evaluate((name) => name.getBoundingClientRect().right);
+        // How wide the price is depends on the font of the system, so the test measures it.
+        const amount = await row.getByText(/^NT\$/).evaluate((element) => {
+          const { left, right, height } = element.getBoundingClientRect();
+          const line = element.cloneNode(true) as HTMLElement;
+          line.style.cssText = 'position: absolute; white-space: nowrap';
+          element.after(line);
+          const oneLine = line.getBoundingClientRect();
+          line.remove();
+          return {
+            left,
+            isOneLine: height === oneLine.height,
+            space: right - oneLine.width,
+          };
+        });
+        const label = `${displayName} NT$ ${price}`;
+        expect(amount.left, label).toBeGreaterThanOrEqual(nameEnd);
+        // At less than 6px, the two are too close to tell them apart.
+        const fits = amount.space - nameEnd >= 6;
+        expect(amount.isOneLine, label).toBe(fits);
+        if (displayName === kobo.displayName && price < 1e6) expect(fits, label).toBe(true);
+      }
+    }
+  });
+}
+
+test('價格有小數時照實顯示，整數不加小數', async ({ page, api }) => {
+  const { id, results } = api.addRecord('小王子', [readmoo.id]);
+  const [book] = booksByStore[readmoo.id];
+  results[0].books = [
+    { ...book, price: 9.99, priceCurrency: 'USD' },
+    { ...book, price: 9.5, priceCurrency: 'USD' },
+    { ...book, price: 10, priceCurrency: 'USD' },
+    { ...book, price: 1200 },
+  ];
+  for (const { viewport } of Object.values(layouts)) {
+    await page.setViewportSize(viewport);
+    await page.goto(`/searches/${id}`);
+    await expect(page.getByRole('tabpanel').getByText(/^(NT)?\$ /)).toHaveText([
+      '$ 9.99',
+      '$ 9.50',
+      '$ 10',
+      'NT$ 1,200',
+    ]);
+  }
+});
+
+for (const layout of ['desktop', 'tablet', 'phone'] as const) {
+  test(`網站還沒有圖示的書店，用通用的書店圖示${layouts[layout].label}`, async ({ page, api }) => {
+    await page.setViewportSize(layouts[layout].viewport);
+    const newStore = { ...readmoo, id: 'newStore', displayName: '新書店' };
+    api.bookstores = [newStore, kobo];
+    const { id, results } = api.addRecord('小王子');
+    results[0].books = [{ ...booksByStore[readmoo.id][0], title: '測試書新' }];
+    // An image without a source is the white square.
+    const emptyImages = page.locator('img:not([src])');
+    const genericIcon = (place: ReturnType<typeof page.locator>) =>
+      place.locator('svg').first().locator('path[d^="M4 13v8h16"]');
+
+    await page.goto(`/searches/${id}`);
+    await expect(bookTitles(page)).toHaveCount(3);
+    const seller = page.getByRole('tabpanel').getByText('新書店', { exact: true }).locator('..');
+    await expect(genericIcon(seller)).toBeVisible();
+    if (layout !== 'desktop') await bookstoreSwitcher(page).click();
+    await expect(genericIcon(page.getByRole('tab', { name: '新書店' }))).toBeVisible();
+    await expect(emptyImages).toHaveCount(0);
+
+    await page.goto('/');
+    await page.getByRole('button', { name: '查看支援書店' }).click();
+    await expect(genericIcon(page.getByRole('link', { name: '新書店' }))).toBeVisible();
+    await expect(emptyImages).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await homeFilterButton(page).click();
+    await expect(genericIcon(page.getByRole('checkbox', { name: '新書店' }))).toBeVisible();
+    await expect(emptyImages).toHaveCount(0);
   });
 }
 

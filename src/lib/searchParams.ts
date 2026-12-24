@@ -43,7 +43,7 @@ export const validateSearchSettings = (search: SearchParams): SearchSettings => 
     .flatMap((value) => (typeof value === 'string' ? value.split(',') : []))
     .filter(Boolean);
   return {
-    q: typeof search.q === 'string' && search.q.trim() ? search.q : undefined,
+    q: (typeof search.q === 'string' && search.q.trim()) || undefined,
     bookstores: ids.length ? [...new Set(ids)] : undefined,
     ...validateOrder(search),
   };

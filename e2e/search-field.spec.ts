@@ -205,6 +205,26 @@ for (const [size, { label, viewport }] of Object.entries(sizes) as Array<
       expect(api.receivedSearches).toEqual([]);
     });
 
+    test('關鍵字只多了前後的空白時不查詢，搜尋欄回到送出的關鍵字；新的關鍵字去掉空白再送出', async ({
+      page,
+      api,
+    }) => {
+      await openRecord(page, api);
+      await startEditing(page);
+      await keywordInput(page).fill(' 小王子  ');
+      await page.keyboard.press('Enter');
+      await expect(cancelButton(page)).toBeHidden();
+      await expect(bookTitles(page)).toHaveCount(32);
+      expect(api.receivedSearches).toEqual([]);
+
+      await startEditing(page);
+      await expect(keywordInput(page)).toHaveValue('小王子');
+      await keywordInput(page).fill('  哈利波特 ');
+      await page.keyboard.press('Enter');
+      await expect(bookTitles(page)).toHaveCount(4);
+      expect(api.receivedSearches.map(({ keyword }) => keyword)).toEqual(['哈利波特']);
+    });
+
     test('輸入法組字中按 Enter 不送出，組字結束後才送出', async ({ page, api }) => {
       await openRecord(page, api);
       await startEditing(page);

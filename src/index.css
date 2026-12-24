@@ -16,11 +16,8 @@
   --color-heading: #2f201a;
   --color-text: #30231b;
   --color-text-muted: #655446;
-  --color-placeholder: #bfbfbf;
   --color-border: #d9d9d9;
   --color-border-on-primary: #434343;
-  --color-primary: #05b39c;
-  --color-primary-soft: #e6f7f5;
   --color-on-primary: #fff;
   --color-warning: #faad14;
   --color-error: #f5222d;
@@ -70,11 +67,8 @@
       --color-heading: #fff;
       --color-text: #fff;
       --color-text-muted: #cfc4b9;
-      --color-placeholder: #8c8c8c;
       --color-border: #737373;
       --color-border-on-primary: #141414;
-      --color-primary: #13a893;
-      --color-primary-soft: #12352f;
       --color-on-primary: #141414;
       --color-error: #ff4d4f;
       --color-popup-outline: #434343;
@@ -1061,10 +1055,6 @@
  */
 @layer theme {
   :root[data-contrast='more'][data-theme='light'] {
-    /* The colors of phase one that the results page still uses (#162), until #192 replaces them. */
-    --color-primary: #00796b;
-    --color-placeholder: #6e6e6e;
-
     --color-field-border: #85705e;
     --field-edge-top: #85705e;
     --color-search-border: #85705e;
@@ -1402,7 +1392,7 @@
 }
 
 /*
- * The prototype dims the sidebar while the search has failed or has no record. With 提高對比 it
+ * The prototype dims the sidebar while the search runs, has failed or has no record. With 提高對比 it
  * keeps its full contrast.
  */
 :root:not([data-contrast='more']) .results-dimmed {

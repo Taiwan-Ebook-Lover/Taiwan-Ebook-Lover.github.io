@@ -212,6 +212,29 @@ test('複製的連結帶著書店與排序，別人打開時不重新搜尋', as
   expect(api.receivedSearches).toHaveLength(searchCount);
 });
 
+test('分享的連結只有紀錄與排序，不帶網址裡其他的參數', async ({ page, api }) => {
+  const { id } = api.addRecord('小王子');
+  const link = page.getByRole('textbox', { name: '分享連結' });
+
+  await page.goto(`/searches/${id}?order=priceAsc&fbclid=X&bookstores=kobo#top`);
+  await expectResultsPage(page);
+  await openShare(page);
+  const { origin } = new URL(page.url());
+  await expect(link).toHaveText(`${origin}/searches/${id}?order=priceAsc`);
+  await setClipboard(page, 'accepts');
+  await copyButton(page).click();
+  await expect(page.locator('html')).toHaveAttribute(
+    'data-copied',
+    `${origin}/searches/${id}?order=priceAsc`,
+  );
+
+  // An order that is not one is not part of the search either.
+  await page.goto(`/searches/${id}?order=newest&utm_source=X`);
+  await expectResultsPage(page);
+  await openShare(page);
+  await expect(link).toHaveText(`${origin}/searches/${id}`);
+});
+
 test('重試之後分享的仍是原本那筆紀錄', async ({ page, api }) => {
   const id = await openRecord(page, api, [readmoo.id, failing.id]);
   const before = page.url();

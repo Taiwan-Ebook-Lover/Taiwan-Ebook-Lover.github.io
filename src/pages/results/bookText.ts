@@ -20,12 +20,12 @@ export const byline = (book: Book) => {
   return [author, publisher].filter(Boolean).join('　·　');
 };
 
-/** `NT$ 193`: the symbol of the currency, a space and the amount. */
+/** `NT$ 193` or `$ 9.99`: the symbol of the currency, a space and the amount. */
 export const formatPrice = (price: number, currency = 'TWD') => {
   const parts = new Intl.NumberFormat('en-us', {
     style: 'currency',
     currency,
-    maximumFractionDigits: 0,
+    maximumFractionDigits: Number.isInteger(price) ? 0 : 2,
   }).formatToParts(price);
   const symbol = parts
     .filter(({ type }) => type === 'currency')

@@ -215,7 +215,7 @@ export const guardrails = {
           ),
         ),
         message:
-          'A fixed color does not follow the dark theme. Use a semantic class such as `bg-surface` or `text-primary`, and add a missing color to src/index.css for both themes. See docs/adr/0004-tailwind-and-radix-ui-replace-antd-and-css-in-js.md.',
+          'A fixed color does not follow the dark theme. Use a semantic class such as `bg-surface` or `text-accent`, and add a missing color to src/index.css for both themes. See docs/adr/0004-tailwind-and-radix-ui-replace-antd-and-css-in-js.md.',
       },
     ],
   },

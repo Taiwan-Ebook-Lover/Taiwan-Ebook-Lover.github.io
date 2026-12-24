@@ -1,7 +1,7 @@
 import type { Bookstore } from '@/api/bookstores';
 import { type Book, hasPrice } from '@/api/searches';
+import BookstoreLogo from '@/components/BookstoreLogo';
 import { ExternalIcon } from '@/components/icons';
-import { bookstoreLogo } from '@/lib/bookstoreLogo';
 import { byline, formatPrice } from './bookText';
 import Cover from './Cover';
 
@@ -79,24 +79,25 @@ const ResultsTable = ({ rows, onOpen }: ResultsTableProps) => (
             </td>
             <td className="pr-(--gap)">
               <span className="flex items-center gap-[8px] text-[15px] text-results-seller">
-                <img
-                  src={bookstoreLogo(bookstore.id)}
-                  alt=""
-                  className="size-[21px] shrink-0 rounded-[5px] bg-logo-backdrop"
-                />
+                <BookstoreLogo id={bookstore.id} className="size-[21px] shrink-0 rounded-[5px]" />
                 <span className="truncate">{bookstore.displayName}</span>
               </span>
             </td>
             <td>
-              <span className="flex items-center justify-end gap-[9px] text-[15px] whitespace-nowrap text-accent">
+              {/* The price can use the space that the name of the bookstore leaves. An invisible copy
+                of that cell keeps a longer price from covering the name: it goes on in the next line. */}
+              <span
+                data-bookstore={bookstore.displayName}
+                className="-ml-[calc(var(--seller)+var(--gap))] flex items-center text-[15px] whitespace-nowrap text-accent before:invisible before:mr-[6px] before:max-w-(--seller) before:shrink-0 before:overflow-hidden before:pl-[29px] before:content-[attr(data-bookstore)]"
+              >
                 {hasPrice(book) ? (
-                  <strong className="font-[system-ui] text-[20px] font-semibold">
+                  <strong className="ml-auto text-right font-[system-ui] text-[20px] font-semibold wrap-anywhere whitespace-normal">
                     {formatPrice(book.price, book.priceCurrency || undefined)}
                   </strong>
                 ) : (
-                  '至書店查價'
+                  <span className="ml-auto">至書店查價</span>
                 )}
-                <ExternalIcon className="size-[17px] shrink-0" />
+                <ExternalIcon className="ml-[9px] size-[17px] shrink-0" />
               </span>
             </td>
           </tr>

@@ -1,7 +1,7 @@
 import { Checkbox } from 'radix-ui';
 import type { Bookstore } from '@/api/bookstores';
+import BookstoreLogo from '@/components/BookstoreLogo';
 import { CheckIcon, LockIcon } from '@/components/icons';
-import { bookstoreLogo } from '@/lib/bookstoreLogo';
 import {
   type BookstoreSelection,
   listAllOptions,
@@ -36,10 +36,9 @@ const BookstoreChecklist = ({
         onCheckedChange={() => onChange(toggleBookstore(value, id, bookstores))}
         className="popup-row text-[15px] md:text-[16px]"
       >
-        <img
-          src={bookstoreLogo(id)}
-          alt=""
-          className="size-[26px] shrink-0 rounded-[7px] bg-logo-backdrop md:size-[30px]"
+        <BookstoreLogo
+          id={id}
+          className="size-[26px] shrink-0 rounded-[7px] md:size-[30px]"
         />
         <span className="min-w-0 wrap-anywhere">{displayName}</span>
         {isAvailable ? (

@@ -140,6 +140,11 @@ export const hasRecord = (entries: BookstoreEntry[] | undefined) =>
 export const headerCount = ({ status }: BookstoreEntry) =>
   status.type === 'found' && status.count > 0 ? status.count : undefined;
 
-/** The prototype dims the bookstores while the whole search has failed or has no record. */
-export const isListDimmed = (outcome: SearchOutcome | undefined) =>
-  outcome === 'error' || outcome === 'expired';
+/**
+ * The prototype dims the bookstores while the whole search runs, has failed or has no record. They
+ * keep their colors while only some of them are searched again.
+ */
+export const isListDimmed = (entries: BookstoreEntry[], outcome: SearchOutcome | undefined) =>
+  outcome === 'error' ||
+  outcome === 'expired' ||
+  entries.every(({ status }) => status.type === 'pending');

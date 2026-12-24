@@ -11,6 +11,8 @@ import { popupPrimaryActionClassName } from '@/components/glass';
 import { type DialogLook, GlassDialogPanel } from '@/components/GlassDialog';
 import { AlertIcon, CheckIcon, LinkIcon, ShareIcon, XLogo } from '@/components/icons';
 import { track } from '@/lib/analytics';
+import type { Order } from '@/lib/searchParams';
+import { useCurrentOrder } from './currentSearch';
 import { FacebookIcon, LineIcon, LinkedInIcon, RedditIcon, TelegramIcon } from './shareIcons';
 
 const trackShare = (method: string) => track('share', { method, content_type: 'search_results' });
@@ -68,6 +70,16 @@ const ShareSites = ({ text, url }: { text: string; url: string }) => {
   );
 };
 
+/**
+ * The address of the search record on the page, with only its order (ADR 0014): the address bar can
+ * also have what another site added to a link, such as `fbclid`.
+ */
+const shareLink = (order: Order | undefined) => {
+  const link = new URL(window.location.pathname, window.location.origin);
+  if (order) link.searchParams.set('order', order);
+  return link.href;
+};
+
 type CopyState = 'idle' | 'copying' | 'copied' | 'denied';
 
 const selectText = ({ currentTarget }: FocusEvent) =>
@@ -82,14 +94,14 @@ interface SharePanelProps {
 
 /**
  * 分享搜尋結果 (docs/redesign-spec.md 2.3): six sites, and the link with 複製連結. The link is the
- * address of the page, which is the record of the search, also after some of its bookstores were
+ * address of the record of the search, also after some of its bookstores were
  * searched again (#199). A copied link only turns the icon of the button into a check; when the
  * browser refuses, the link stays to be copied by hand, and the button tries again. Render it only
  * while it is open, so that it starts from `idle`.
  */
 const SharePanel = ({ look, onCloseAutoFocus, description }: SharePanelProps) => {
   const [copyState, setCopyState] = useState<CopyState>('idle');
-  const url = window.location.href;
+  const url = shareLink(useCurrentOrder());
 
   const copyLink = async () => {
     if (copyState === 'copying') return;

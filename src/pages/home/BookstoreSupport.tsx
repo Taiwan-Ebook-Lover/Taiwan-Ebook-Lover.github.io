@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { useBookstores } from '@/api/bookstores';
+import BookstoreLogo from '@/components/BookstoreLogo';
 import { glassButtonClassName, popupPrimaryActionClassName } from '@/components/glass';
 import BookstoreListMessage from '@/components/BookstoreListMessage';
 import GlassDialog, { GlassDialogClose } from '@/components/GlassDialog';
 import { ChevronRightIcon, ExternalIcon, StoreIcon } from '@/components/icons';
 import { outbound, track } from '@/lib/analytics';
-import { bookstoreLogo } from '@/lib/bookstoreLogo';
 
 /**
  * 查看支援書店: a dialog that lists the bookstores of the site, each a link to its website. It is
@@ -61,10 +61,9 @@ const BookstoreSupport = () => {
                 }
                 className="popup-row text-[15px] md:text-[16px]"
               >
-                <img
-                  src={bookstoreLogo(id)}
-                  alt=""
-                  className="size-[26px] shrink-0 rounded-[7px] bg-logo-backdrop md:size-[30px]"
+                <BookstoreLogo
+                  id={id}
+                  className="size-[26px] shrink-0 rounded-[7px] md:size-[30px]"
                 />
                 <span className="min-w-0 wrap-anywhere">{displayName}</span>
                 <ExternalIcon className="ml-auto size-[1.22em] shrink-0 text-popup-link-icon" />

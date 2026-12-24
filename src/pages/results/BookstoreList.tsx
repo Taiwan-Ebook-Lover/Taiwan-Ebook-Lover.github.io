@@ -1,7 +1,7 @@
 import { Tabs } from 'radix-ui';
+import BookstoreLogo from '@/components/BookstoreLogo';
 import { StoreIcon, WarningIcon } from '@/components/icons';
 import { useKeyboardOutline } from '@/hooks/useKeyboardOutline';
-import { bookstoreLogo } from '@/lib/bookstoreLogo';
 import { type BookstoreEntry, type BookstoreStatus, canChoose } from './bookstoreEntries';
 import { MiniSpines } from './LoadingArt';
 import { allBookstores } from './resultsView';
@@ -45,7 +45,7 @@ export const BookstoreIcon = ({ id, className }: { id: string; className: string
   id === allBookstores ? (
     <StoreIcon className={className} />
   ) : (
-    <img src={bookstoreLogo(id)} alt="" className={`bg-logo-backdrop ${className}`} />
+    <BookstoreLogo id={id} className={className} />
   );
 
 interface BookstoreListProps {
