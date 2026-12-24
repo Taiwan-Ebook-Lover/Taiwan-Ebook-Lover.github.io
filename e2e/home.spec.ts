@@ -41,6 +41,18 @@ test('關鍵字前後的空白不送出，網址與標題也沒有', async ({ pa
   expect(api.receivedSearches.map(({ keyword }) => keyword)).toEqual(['原子習慣']);
 });
 
+test('網址的關鍵字前後有空白時，去掉再查詢與顯示', async ({ page, api }) => {
+  const searches = await holdSearches(page);
+  await page.goto(`/searches?q=${encodeURIComponent('  原子習慣  ')}`);
+  await expect(page.getByRole('heading', { name: '正在搜尋「原子習慣」' })).toBeVisible();
+  await expect(page).toHaveURL((url) => url.searchParams.get('q') === '原子習慣');
+
+  await searches.release();
+  await expectResultsPage(page);
+  await expect(keywordInput(page)).toHaveValue('原子習慣');
+  expect(api.receivedSearches.map(({ keyword }) => keyword)).toEqual(['原子習慣']);
+});
+
 test('用 ISBN 搜尋，結果頁的輸入框保留 ISBN', async ({ page }) => {
   await searchFor(page, '9789573317241');
 
