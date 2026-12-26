@@ -9,7 +9,7 @@ import { type Order, orderLabel } from '@/lib/searchParams';
 import { closeOverlay, keepFocusInNextOverlay, type OverlayState } from './overlay';
 import { describeApplied, describeAppliedBriefly, isAnyApplied } from './searchSummary';
 import { MenuRow, ToolMenuPanel } from './ToolMenu';
-import { tabletToolClassName, wideToolClassName } from './toolStyles';
+import { leftToolClassName, tabletToolClassName, wideToolClassName } from './toolStyles';
 
 interface FilterSortMenuProps extends OverlayState {
   look: 'wide' | 'tablet' | 'phone';
@@ -96,8 +96,8 @@ const FilterSortMenu = ({
           aria-label={applied ? `篩選與排序：${applied}` : '篩選與排序'}
           className={
             {
-              wide: `${wideToolClassName} ${appliedClassName}`,
-              tablet: `${tabletToolClassName} ${appliedClassName}`,
+              wide: `${leftToolClassName} ${wideToolClassName} ${appliedClassName}`,
+              tablet: `${leftToolClassName} ${tabletToolClassName} ${appliedClassName}`,
               phone: `${phoneCircleClassName} size-[52px] ${isHighlighted ? 'phone-chosen' : ''}`,
             }[look]
           }

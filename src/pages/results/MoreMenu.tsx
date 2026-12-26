@@ -8,7 +8,7 @@ import { track } from '@/lib/analytics';
 import { closeOverlay, keepFocusInNextOverlay, type OverlayState } from './overlay';
 import SharePanel from './SharePanel';
 import { MenuRow, ToolMenuPanel } from './ToolMenu';
-import { tabletToolClassName, wideToolClassName } from './toolStyles';
+import { rightToolClassName, tabletToolClassName, wideToolClassName } from './toolStyles';
 
 interface MoreMenuProps extends OverlayState {
   look: 'wide' | 'tablet' | 'phone';
@@ -21,8 +21,8 @@ interface MoreMenuProps extends OverlayState {
 }
 
 const buttonClassNames = {
-  wide: `toolbar-divider ${wideToolClassName} min-w-[46px] justify-center`,
-  tablet: `toolbar-divider ${tabletToolClassName}`,
+  wide: `${rightToolClassName} ${wideToolClassName} min-w-[46px] justify-center`,
+  tablet: `${rightToolClassName} ${tabletToolClassName}`,
   phone: `${phoneCircleClassName} size-[44px]`,
 };
 

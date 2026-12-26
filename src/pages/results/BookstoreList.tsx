@@ -68,8 +68,8 @@ const looks = {
   sheet: {
     list: 'gap-[5px]',
     item: 'phone-sheet-row h-[46px] gap-[10px] rounded-[10px] px-[12px] text-[15px]',
-    // The prototype draws the logos 26 pixels wide; this keeps that place without stretching them.
-    icon: 'h-[17px] w-[26px] rounded-[7px] object-contain',
+    // As wide as in the prototype, which flattens them to 17 pixels; a logo is square (#230).
+    icon: 'size-[26px] rounded-[7px]',
     count: 'text-phone-sheet-count',
   },
 };
