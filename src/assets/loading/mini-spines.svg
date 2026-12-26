@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 28" role="img" aria-label="正在查詢書店">
+<style>
+@keyframes spines{0%,60%,100%{transform:translateY(0);opacity:.56}28%{transform:translateY(-4px);opacity:1}}
+rect{animation:spines 1.5s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){rect{animation:none}}
+</style>
+<g fill="#78EAD3" style="fill:var(--book-street-color,#78EAD3)">
+<rect x="13" y="11" width="4" height="12" rx="1.2" style="animation-delay:-.75s"/>
+<rect x="19" y="7" width="4" height="16" rx="1.2" style="animation-delay:-.56s"/>
+<rect x="25" y="9" width="4" height="14" rx="1.2" style="animation-delay:-.37s"/>
+<rect x="31" y="6" width="4" height="17" rx="1.2" style="animation-delay:-.18s"/>
+</g></svg>

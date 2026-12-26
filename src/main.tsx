@@ -6,6 +6,8 @@ import { ToastProvider } from '@/components/Toast';
 import { createPageViewTracker, describeVisitor } from '@/lib/analytics';
 import { reportError } from '@/lib/monitoring';
 import { queryClient } from '@/lib/queryClient';
+// Follows a change of the system's contrast setting, also before the visitor opens 外觀.
+import '@/lib/contrast';
 import { getThemePreference } from '@/lib/theme';
 import { router } from '@/router';
 import '@/index.css';

@@ -1,4 +1,5 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
+import { queryClient } from '@/lib/queryClient';
 
 export interface Bookstore {
   id: string;
@@ -27,5 +28,17 @@ export const bookstoresQuery = queryOptions({
   queryKey: ['bookstores'],
   queryFn: fetchBookstores,
 });
+
+/**
+ * Reads the list again, because bookstores go out of service and come back. When that fails, the
+ * list that is here stays, and it is no error to tell the visitor about.
+ */
+export const refreshBookstores = () => {
+  if (!queryClient.getQueryData(bookstoresQuery.queryKey)) return;
+  fetchBookstores().then(
+    (bookstores) => queryClient.setQueryData(bookstoresQuery.queryKey, bookstores),
+    () => {},
+  );
+};
 
 export const useBookstores = () => useQuery(bookstoresQuery);

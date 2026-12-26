@@ -10,22 +10,22 @@ ADR 0003 到 0011 的決定只寫在文件裡，`eslint.config.mjs` 只有各套
 
 自訂規則定義在 [`lint/guardrails.mjs`](../../lint/guardrails.mjs)，名稱都是 `guardrails/*`：
 
-| 規則 | 擋什麼 | 對應的決定 | 放行的路徑 |
-|---|---|---|---|
-| `no-effect` | `useEffect`、`useLayoutEffect`、`useInsertionEffect` | 本 ADR | `src/hooks/` |
-| `no-generic-effect-hook` | 在 `src/hooks/` 寫 `useMount` 這類 effect 只執行傳入函式的包裝 | 本 ADR | 無 |
-| `no-double-assertion` | `as unknown as` | 本 ADR | 無 |
-| `no-web-storage` | `localStorage`、`sessionStorage` | ADR 0005 | `src/lib/theme.ts`、`src/lib/applyTheme.mts` |
-| `no-context` | `createContext` | ADR 0005、本 ADR | `src/lib/toast.ts` |
-| `no-backend-request` | 在 `src/api/` 以外呼叫 `fetch` 或讀取後端網址 | 本 ADR | `src/api/`、`src/lib/monitoring.ts`、`src/lib/sentry.ts` |
-| `no-bracket-parameter` | 在 `src/api/` 寫 `bookstores[]` 參數 | 本 ADR | 無 |
-| `no-retired-package` | 引入已移除的套件 | ADR 0004、0005、0006、0007、0011 | 無 |
-| `no-icon-index` | 從 Font Awesome 的 index 引入圖示 | 本 ADR | 無 |
-| `no-hardcoded-color` | 寫死的色值、CSS 具名色與 Tailwind 任意色值 | ADR 0004 | 無（色值寫在 `src/index.css`） |
-| `no-default-palette` | Tailwind 預設色票的 class，例如 `bg-white`、`text-gray-600` | ADR 0004 | 無 |
-| `no-focused-test` | `test.only`、`describe.only` | ADR 0008 | 無 |
-| `no-unexplained-skip` | 沒有條件與理由的 `test.skip`、`test.fixme` | ADR 0008 | 無 |
-| `no-fixed-wait` | `page.waitForTimeout` | 本 ADR | 無 |
+| 規則                     | 擋什麼                                                         | 對應的決定                       | 放行的路徑                                               |
+| ------------------------ | -------------------------------------------------------------- | -------------------------------- | -------------------------------------------------------- |
+| `no-effect`              | `useEffect`、`useLayoutEffect`、`useInsertionEffect`           | 本 ADR                           | `src/hooks/`                                             |
+| `no-generic-effect-hook` | 在 `src/hooks/` 寫 `useMount` 這類 effect 只執行傳入函式的包裝 | 本 ADR                           | 無                                                       |
+| `no-double-assertion`    | `as unknown as`                                                | 本 ADR                           | 無                                                       |
+| `no-web-storage`         | `localStorage`、`sessionStorage`                               | ADR 0005                         | `src/lib/theme.ts`、`src/lib/applyTheme.mts`、`src/lib/contrast.ts`、`src/lib/applyContrast.mts`、`src/lib/sidebar.ts` |
+| `no-context`             | `createContext`                                                | ADR 0005、本 ADR                 | `src/lib/toast.ts`、`src/pages/results/resultsView.ts`   |
+| `no-backend-request`     | 在 `src/api/` 以外呼叫 `fetch` 或讀取後端網址                  | 本 ADR                           | `src/api/`、`src/lib/monitoring.ts`、`src/lib/sentry.ts` |
+| `no-bracket-parameter`   | 在 `src/api/` 寫 `bookstores[]` 參數                           | 本 ADR                           | 無                                                       |
+| `no-retired-package`     | 引入已移除的套件                                               | ADR 0004、0005、0006、0007、0011 | 無                                                       |
+| `no-icon-index`          | 從 Font Awesome 的 index 引入圖示                              | 本 ADR                           | 無                                                       |
+| `no-hardcoded-color`     | 寫死的色值、CSS 具名色與 Tailwind 任意色值                     | ADR 0004                         | 無（色值寫在 `src/index.css`）                           |
+| `no-default-palette`     | Tailwind 預設色票的 class，例如 `bg-white`、`text-gray-600`    | ADR 0004                         | 無                                                       |
+| `no-focused-test`        | `test.only`、`describe.only`                                   | ADR 0008                         | 無                                                       |
+| `no-unexplained-skip`    | 沒有條件與理由的 `test.skip`、`test.fixme`                     | ADR 0008                         | 無                                                       |
+| `no-fixed-wait`          | `page.waitForTimeout`                                          | 本 ADR                           | 無                                                       |
 
 `eslint.config.mjs` 另外用現成的規則禁止繞過檢查：非空斷言 `!`、沒有說明的 `@ts-expect-error`、沒有指名規則或理由的停用註解、已經沒有作用的停用註解，以及用註解改規則設定。
 

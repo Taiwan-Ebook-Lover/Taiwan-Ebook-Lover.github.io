@@ -43,6 +43,13 @@ for (const { path, respond } of [
     await expect(notice.getByRole('heading', { name: '請更新瀏覽器' })).toBeVisible();
     await expect(notice).toContainText('Safari 16.4');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    // index.html sends these itself, because the app does not run.
+    const events = await page.evaluate(() =>
+      ((window as { dataLayer?: ArrayLike<unknown>[] }).dataLayer ?? [])
+        .filter((command) => command[0] === 'event')
+        .map((command) => command[1]),
+    );
+    expect(events).toEqual(['page_view', 'view_old_browser_notice']);
   });
 }
 

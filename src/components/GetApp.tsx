@@ -1,6 +1,5 @@
 import appStoreBadge from '@/assets/images/storeBadge/app-store-badge.svg';
 import playStoreBadge from '@/assets/images/storeBadge/play-store-badge.svg';
-import Dialog from '@/components/Dialog';
 import { outbound, track } from '@/lib/analytics';
 
 // The ratios keep the place of a badge until it loads, so that it does not push the other one.
@@ -21,7 +20,8 @@ const apps = [
   },
 ] as const;
 
-const Badges = ({ imageClassName }: { imageClassName: string }) =>
+/** Both badges, side by side in a row of a set height. */
+export const AppBadges = () =>
   apps.map(({ name, event, badge, ratio, href }) => (
     <a
       key={name}
@@ -30,34 +30,15 @@ const Badges = ({ imageClassName }: { imageClassName: string }) =>
       rel="noreferrer"
       onClick={() => track(event, outbound(href))}
     >
-      <img src={badge} alt={name} className={`${ratio} ${imageClassName}`} />
+      <img src={badge} alt={name} className={`${ratio} h-full`} />
     </a>
   ));
 
-const GetApp = ({ triggerClassName = 'text-text-muted' }: { triggerClassName?: string }) => (
-  <>
-    <div className="hidden h-[2.5rem] w-[16.5rem] gap-[0.5rem] md:flex">
-      <Badges imageClassName="h-[2.5rem]" />
-    </div>
-    <div className="h-[2.5rem] md:hidden">
-      <Dialog
-        title="Get App"
-        trigger={
-          <button
-            type="button"
-            onClick={() => track('open_get_app', {})}
-            className={`h-[32px] cursor-pointer rounded-sm px-[16px] ${triggerClassName}`}
-          >
-            Get App
-          </button>
-        }
-      >
-        <div className="mx-auto flex w-[15rem] flex-col items-center gap-[1.5rem] py-[24px]">
-          <Badges imageClassName="w-full" />
-        </div>
-      </Dialog>
-    </div>
-  </>
+/** Both badges, as the home page shows them at every width. */
+const GetApp = () => (
+  <div className="flex h-[28px] gap-[8px] md:h-[40px] md:gap-[10px]">
+    <AppBadges />
+  </div>
 );
 
 export default GetApp;

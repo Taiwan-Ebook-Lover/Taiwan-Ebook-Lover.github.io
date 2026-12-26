@@ -1,20 +1,13 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { mkdir, writeFile } from 'node:fs/promises';
-import {
-  type ColorScheme,
-  colorSchemes,
-  layouts,
-  pageStates,
-  setColorScheme,
-  stopMotion,
-} from './support/pageStates';
+import { type Look, layouts, looks, pageStates, setLook, stopMotion } from './support/pageStates';
 import { test } from './support/test';
 
 const resultsDir = 'quality-results/axe';
 
-const findViolations = async (page: Page, colorScheme: ColorScheme) => {
-  await setColorScheme(page, colorScheme);
+const findViolations = async (page: Page, look: Look) => {
+  await setLook(page, look);
   const { violations } = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
     .analyze();
@@ -34,19 +27,19 @@ const findViolations = async (page: Page, colorScheme: ColorScheme) => {
 // page cannot be brought into its state.
 pageStates.forEach(({ name, layout, open }, index) => {
   test(`axe：${name}`, async ({ page, api }) => {
-    const results: Partial<Record<ColorScheme, unknown>> = {};
+    const results: Partial<Record<Look, unknown>> = {};
     const save = async () => {
       await mkdir(resultsDir, { recursive: true });
       await writeFile(`${resultsDir}/${index}.json`, JSON.stringify({ name, results }));
     };
-    // A color scheme without a result stays in the report as not checked.
+    // A look without a result stays in the report as not checked.
     await save();
 
     await page.setViewportSize(layouts[layout].viewport);
     await open(page, api);
     await stopMotion(page);
-    for (const colorScheme of colorSchemes) {
-      results[colorScheme] = await findViolations(page, colorScheme);
+    for (const look of looks) {
+      results[look] = await findViolations(page, look);
       await save();
     }
   });

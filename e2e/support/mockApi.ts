@@ -88,6 +88,8 @@ export class MockApi {
   bookstores = bookstores;
   isBookstoreListDown = false;
   isSearchDown = false;
+  /** What bookstores answer from now on, by id, in place of what they answer by default. */
+  readonly answers: Record<string, Book[] | 'failed'> = {};
 
   private readonly records = new Map<string, SearchResponse>();
 
@@ -97,12 +99,13 @@ export class MockApi {
     const selected = online.filter(({ id }) => bookstoreIds.includes(id));
     // Like the real backend, a filter that matches no bookstore searches all of them.
     const results = (selected.length ? selected : online).map((store) => {
-      const isOkay = store !== failing && !hidden.includes(store);
+      const answer = this.answers[store.id];
+      const isOkay = answer ? answer !== 'failed' : store !== failing && !hidden.includes(store);
       return {
         bookstore: store,
         isOkay,
         status: isOkay ? 'Crawler success.' : 'Crawler failed.',
-        books: booksByStore[store.id] ?? [],
+        books: answer === 'failed' ? [] : (answer ?? booksByStore[store.id] ?? []),
       };
     });
     const record = {

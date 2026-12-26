@@ -1,21 +1,34 @@
-import { useNavigate } from '@tanstack/react-router';
+import { useNavigate, useRouter } from '@tanstack/react-router';
+import { newSearchQuery } from '@/api/searches';
 import type { SearchOrigin } from '@/lib/analytics';
-import { canSearch } from '@/lib/bookstoreSelection';
+import { queryClient } from '@/lib/queryClient';
 import type { SearchSettings } from '@/lib/searchParams';
-import { useToast } from '@/lib/toast';
+import { newRun } from '@/lib/searchRun';
 
-/** Returns a function that opens the results of a search, unless there is nothing to search. */
+/**
+ * Returns a function that runs a search and opens its results, unless there is nothing to search.
+ * It returns whether the search runs. The same search again is a new one, unless the one on the
+ * page has not ended. The spaces around the keyword are not part of it.
+ */
 export const useStartSearch = () => {
   const navigate = useNavigate();
-  const showToast = useToast();
+  const router = useRouter();
 
   return ({ q, bookstores, order }: SearchSettings, origin: SearchOrigin) => {
-    if (!q?.trim()) return;
-    if (!canSearch(bookstores)) return showToast('請選擇至少一家書店。');
+    const keyword = q?.trim();
+    if (!keyword) return false;
+    const target = { to: '/searches', search: { q: keyword, bookstores, order } } as const;
+    // The latest address and not the one on the page, which changes only a moment after a click.
+    const { href, state } = router.latestLocation;
+    const isSameSearch = router.buildLocation(target).href === href;
+    const { queryKey } = newSearchQuery({ keyword, bookstores }, state.searchRun);
+    if (isSameSearch && queryClient.getQueryState(queryKey)?.status !== 'error') return true;
     navigate({
-      to: '/searches',
-      search: { q, bookstores, order },
-      state: { searchOrigin: origin },
+      ...target,
+      state: newRun(origin),
+      // It takes the place of the failed one, so that going back does not open the failure.
+      replace: isSameSearch || origin === 'retry',
     });
+    return true;
   };
 };
