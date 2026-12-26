@@ -53,7 +53,7 @@
 | `link` | 直接開啟帶關鍵字的網址，例如別人分享的舊連結，或重新整理失敗的搜尋 |
 | `retry` | 搜尋的請求失敗、沒有搜尋紀錄時，在「搜尋失敗」按「重試」，整筆重新搜尋。開啟搜尋紀錄的請求失敗時按「重試」只再讀同一筆紀錄，不算搜尋 |
 
-要比較「回首頁重新搜尋」與「在結果頁重新搜尋」，看 `search` 事件的 `search_origin`，或比較 `click_logo` 的次數與 `search_origin` 為 `results_bar` 的搜尋次數。第二階段改版（#193）以前，手機在結果頁的搜尋面板另外送 `open_search_panel`，搜尋的 `search_origin` 是 `results_panel`；改版後手機的搜尋欄一律是 `results_bar`。
+要比較「回首頁重新搜尋」與「在結果頁重新搜尋」，看 `search` 事件的 `search_origin`，或比較 `click_logo` 的次數與 `search_origin` 為 `results_bar` 的搜尋次數。第二階段改版（版本 4，#193）以前，手機在結果頁的搜尋面板另外送 `open_search_panel`，搜尋的 `search_origin` 是 `results_panel`；改版後手機的搜尋欄一律是 `results_bar`。
 
 `filter_bookstores` 是在「篩選書店」彈窗按「套用篩選」、而且選擇和已套用的不同時才送，勾選個別書店不會各送一次。`change_order` 同理，是在「排序方式」彈窗按「套用排序」、而且排序有變時才送，點選排序列不送。首頁與結果頁相同；在結果頁，平板直向移除頁首下方的條件標籤也算一次。取消、關閉或按 Esc 離開彈窗都不送。
 
