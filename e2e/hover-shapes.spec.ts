@@ -123,6 +123,18 @@ for (const size of Object.keys(sizes) as Size[]) {
       await expect.poll(() => shapeOf(app)).toMatchObject({ corners: square, isFilled: true });
     });
 
+    test('「更多操作」沒有分享時，第一項是「下載 App」，它的上面是圓角', async ({ page }) => {
+      await page.route('**/v1/searches?*', () => {}); // Never answered, so there is nothing to share.
+      await page.goto('/searches?q=小王子');
+      await expect(page.getByText('正在查詢各書店的電子書與價格。')).toBeVisible();
+      await expectToolsReady(page);
+      await moreButton(page).click();
+      const app = menuRow(page, /^下載 App/);
+      await app.hover();
+      await expect.poll(() => shapeOf(app)).toMatchObject({ corners: topRow, isFilled: true });
+      await expect(menuRow(page, /^分享搜尋結果/)).toHaveCount(0);
+    });
+
     test('切換書店的 logo 是正方形，沒有 logo 的書店也是', async ({ page }) => {
       if (size === 'tablet' || size === 'phone') await bookstoreSwitcher(page).click();
       const tabs = page.getByRole('tab');
