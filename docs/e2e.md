@@ -26,3 +26,5 @@ E2E_BASE_URL=http://localhost:4173 pnpm e2e:ci
 - `real-api`：`e2e/real-api.spec.ts`，呼叫真實 API，建置時要設定 `VITE_API_BASE_URL`。CI 不執行。
 
 `e2e/sentry.spec.ts` 只在建置有 Sentry 時執行，其他情況會略過。送往 Sentry 的資料由測試攔截，不會真的送出。建置與執行測試時都要設定同樣的變數，也就是上面 `export` 的那一行。
+
+第二階段狀態機的每條轉移由哪個測試涵蓋，列在 [`docs/acceptance/phase-two.md`](acceptance/phase-two.md)。改了那些轉移或測試名稱時一起更新。

@@ -1,5 +1,5 @@
 import type { JSHandle, Page, PageScreenshotOptions } from '@playwright/test';
-import { type ColorScheme, findOpenLayer, setColorScheme } from './pageStates';
+import { findOpenLayer, type Look, looks, setLook } from './pageStates';
 
 export type FocusedElement = JSHandle<HTMLElement>;
 
@@ -22,6 +22,8 @@ export const describeElement = (element: FocusedElement) =>
       node.getAttribute('aria-label'),
       node.textContent,
       node.closest('label')?.textContent,
+      // A control with a label of its own elsewhere, such as the switch of 提高對比.
+      node instanceof HTMLButtonElement ? node.labels[0]?.textContent : undefined,
       image?.getAttribute('alt'),
     ].find((text) => text?.trim());
     const role = node.getAttribute('role') ?? node.tagName.toLowerCase();
@@ -37,11 +39,11 @@ const findInteractive = async (page: Page) =>
   (await findOpenLayer(page)).evaluateHandle((layer) => {
     const selector = [
       'a[href], button, input, select, textarea, summary, [contenteditable], [tabindex="0"]',
-      ...['button', 'link', 'checkbox', 'combobox', 'option', 'tab'].map((r) => `[role=${r}]`),
+      ...['button', 'link', 'checkbox', 'combobox', 'option', 'tab', 'radio'].map((r) => `[role=${r}]`),
     ].join();
     return [...layer.querySelectorAll<HTMLElement>(selector)].filter(
       (element) =>
-        !element.matches(':disabled, [aria-hidden=true], [role=tablist]') &&
+        !element.matches(':disabled, [aria-hidden=true], [role=tablist], [role=radiogroup]') &&
         element.checkVisibility({ visibilityProperty: true }) &&
         element.getClientRects().length > 0,
     );
@@ -59,6 +61,7 @@ export const walkFocus = async (
   const interactive = [];
   const isMenu = (await page.getByRole('listbox').count()) > 0;
   let key = isMenu ? 'Home' : 'Tab';
+  let hasPassedEnd = false;
 
   for (;;) {
     await pressKey(page, key);
@@ -66,22 +69,40 @@ export const walkFocus = async (
     const { isNew, isPage, role } = await element.evaluate((node, visited) => {
       const isNew = !visited.has(node);
       visited.add(node);
-      return { isNew, isPage: node === document.body, role: node.getAttribute('role') };
+      // The tabs of the sidebar are a vertical list.
+      const isVertical =
+        node.closest('[role=tablist]')?.getAttribute('aria-orientation') === 'vertical';
+      const role = node.getAttribute('role');
+      return {
+        isNew,
+        isPage: node === document.body,
+        role: role === 'tab' && isVertical ? 'vertical tab' : role,
+      };
     }, visited);
 
-    if (isPage && isNew) {
+    if (isPage) {
+      if (hasPassedEnd) break;
       // The end of the page, where it also shows what appears after scrolling, like the button that
-      // goes back to the top. The next Tab starts at its first element.
+      // goes back to the top. The next Tab starts again at the first element, and goes through the
+      // page once more: the toolbar of the wide layout shows that button only after the first pass
+      // scrolled down, and choosing a bookstore on the way scrolled back up.
       interactive.push(await findInteractive(page));
+      hasPassedEnd = true;
       key = 'Tab';
     } else if (isNew) {
       await onStop(element);
-      // The arrow keys move inside of a menu and a list of tabs.
-      key = role === 'tab' ? 'ArrowRight' : role === 'option' ? 'ArrowDown' : 'Tab';
-    } else if (key === 'ArrowRight') {
-      // Back at the first tab, after all of the others.
+      // The arrow keys move inside of a menu, a list of tabs and a group of options side by side.
+      key =
+        role === 'tab' || role === 'radio'
+          ? 'ArrowRight'
+          : role === 'option' || role === 'vertical tab'
+            ? 'ArrowDown'
+            : 'Tab';
+    } else if (key === 'ArrowRight' || (key === 'ArrowDown' && role === 'vertical tab')) {
+      // Back at the first tab or option, after all of the others.
       key = 'Tab';
-    } else {
+    } else if (!hasPassedEnd || key !== 'Tab') {
+      // Around a dialog, or past the last option of a menu.
       break;
     }
   }
@@ -105,7 +126,7 @@ export const walkFocus = async (
  * looks the same in most states, and then its elements need no second measurement. An element
  * that lost its focus style has another screenshot, so it is always measured.
  */
-const contrastsByScreenshot = new Map<string, Record<ColorScheme, number>>();
+const contrastsByScreenshot = new Map<string, Record<Look, number>>();
 
 const screenshot = async (page: Page, clip: PageScreenshotOptions['clip']) =>
   (await page.screenshot({ clip })).toString('base64');
@@ -114,13 +135,13 @@ const screenshot = async (page: Page, clip: PageScreenshotOptions['clip']) =>
  * Measures how well the focus on an element can be seen, as the contrast between the same pixels
  * with and without the focus. Returns the contrast that pixels for a line of 1 pixel around half
  * of the element reach, or 1 when nothing changes. It looks at what is on the screen, so a focus
- * style that is cut off or covered does not count. Measures both color schemes at once, because
- * moving through a page takes longer than changing its colors.
+ * style that is cut off or covered does not count. Measures every look at once, because moving
+ * through a page takes longer than changing its colors.
  */
 export const measureFocusContrast = async (
   page: Page,
   element: FocusedElement,
-): Promise<Record<ColorScheme, number>> => {
+): Promise<Record<Look, number>> => {
   const viewport = page.viewportSize();
   if (!viewport) throw new Error('The page has no fixed viewport.');
   const { clip, length } = await element.evaluate((node, viewport) => {
@@ -143,23 +164,30 @@ export const measureFocusContrast = async (
   }, viewport);
 
   // Outside of the window, so there is nothing to see.
-  if (clip.width <= 0 || clip.height <= 0) return { light: 1, dark: 1 };
+  if (clip.width <= 0 || clip.height <= 0) {
+    return Object.fromEntries(looks.map((look) => [look, 1])) as Record<Look, number>;
+  }
 
-  await setColorScheme(page, 'light');
+  await setLook(page, 'light');
   const focusedInLight = await screenshot(page, clip);
   const known = contrastsByScreenshot.get(focusedInLight);
   if (known) return known;
 
-  await setColorScheme(page, 'dark');
-  const focusedInDark = await screenshot(page, clip);
+  const focused = new Map<Look, string>([['light', focusedInLight]]);
+  for (const look of looks.slice(1)) {
+    await setLook(page, look);
+    focused.set(look, await screenshot(page, clip));
+  }
   await element.evaluate((node) => node.blur());
-  const dark = await compare(page, [focusedInDark, await screenshot(page, clip)], length);
-  await setColorScheme(page, 'light');
-  const light = await compare(page, [focusedInLight, await screenshot(page, clip)], length);
+  const contrasts = {} as Record<Look, number>;
+  for (const look of looks.toReversed()) {
+    await setLook(page, look);
+    contrasts[look] = await compare(page, [focused.get(look) ?? '', await screenshot(page, clip)], length);
+  }
   await element.evaluate((node) => node.focus({ preventScroll: true }));
 
-  contrastsByScreenshot.set(focusedInLight, { light, dark });
-  return { light, dark };
+  contrastsByScreenshot.set(focusedInLight, contrasts);
+  return contrasts;
 };
 
 /** The contrast that `length` pixels reach between the two screenshots. */

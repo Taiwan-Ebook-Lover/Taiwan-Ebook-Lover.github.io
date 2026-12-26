@@ -12,6 +12,21 @@ export interface SearchSettings {
   order?: Order;
 }
 
+/** The names of the orders, as the visitor reads them. */
+export const orderLabels: Record<Order | 'default', string> = {
+  default: '綜合排序',
+  priceAsc: '價格由低至高',
+  priceDesc: '價格由高至低',
+};
+
+/** The shorter names of the orders in the header of a phone. */
+export const shortOrderLabels: Record<Order, string> = {
+  priceAsc: '低價優先',
+  priceDesc: '高價優先',
+};
+
+export const orderLabel = (order: Order | undefined) => orderLabels[order ?? 'default'];
+
 /** Reads the order from the URL. Anything else than an order is left out. */
 export const validateOrder = ({ order }: SearchParams): Pick<SearchSettings, 'order'> => ({
   order: order === 'priceAsc' || order === 'priceDesc' ? order : undefined,
@@ -28,7 +43,7 @@ export const validateSearchSettings = (search: SearchParams): SearchSettings => 
     .flatMap((value) => (typeof value === 'string' ? value.split(',') : []))
     .filter(Boolean);
   return {
-    q: typeof search.q === 'string' && search.q.trim() ? search.q : undefined,
+    q: (typeof search.q === 'string' && search.q.trim()) || undefined,
     bookstores: ids.length ? [...new Set(ids)] : undefined,
     ...validateOrder(search),
   };

@@ -1,23 +1,31 @@
-import { faBoxOpen } from '@fortawesome/free-solid-svg-icons/faBoxOpen';
-import { faCircleExclamation } from '@fortawesome/free-solid-svg-icons/faCircleExclamation';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useParams } from '@tanstack/react-router';
 import { Tabs } from 'radix-ui';
-import { useRef, useState } from 'react';
-import { type Book, hasPrice, type SearchRecord, searchRecordQuery } from '@/api/searches';
+import { lazy, Suspense } from 'react';
+import { type ShownResult, useShownResults } from '@/api/retries';
+import { type Book, hasPrice, searchRecordQuery } from '@/api/searches';
+import { requestKeywordEdit } from '@/hooks/useSearchShortcut';
 import { outbound, track } from '@/lib/analytics';
-import { scrollToTop } from '@/lib/scroll';
+import { useIsWideLayout } from '@/lib/layout';
 import type { Order } from '@/lib/searchParams';
-import BookCard from './BookCard';
-import BookstoreTabs from './BookstoreTabs';
+import { countBooks, toOutcome } from './bookstoreEntries';
 import { useCurrentOrder } from './currentSearch';
-import ShareButton from './ShareButton';
+import ResultsList from './ResultsList';
+import { awaitResultsPaint } from './resultsPaint';
+import type { TableRow } from './ResultsTable';
+import {
+  BookstoreFailed,
+  NoBooksAfterRetry,
+  NoBooksInBookstore,
+  NoResults,
+  SearchFailed,
+} from './ResultsMessage';
+import { allBookstores, currentBookstoreHeadingId, useResultsView } from './resultsView';
+import { KeywordLoading, RetryLoading } from './SearchLoading';
+import { useRetry } from './useRetry';
 
-const allTab = 'all';
-
-/** About as many books as fit on the first screen. Their covers load at once. */
-const firstScreenBooks = 4;
+// Only the wide layout has the table.
+const ResultsTable = lazy(() => import('./ResultsTable'));
 
 /** Books without a price come last in both directions. */
 const compareByPrice = (order: Order) => (a: Book, b: Book) => {
@@ -25,108 +33,107 @@ const compareByPrice = (order: Order) => (a: Book, b: Book) => {
   return order === 'priceAsc' ? a.price - b.price : b.price - a.price;
 };
 
-interface ResultsProps extends Pick<SearchRecord, 'results'> {
+interface ResultsProps {
+  keyword: string;
+  results: ShownResult[];
   order?: Order;
 }
 
-const Results = ({ results, order }: ResultsProps) => {
-  const [currentTab, setCurrentTab] = useState(allTab);
-  const tabsRef = useRef<HTMLDivElement>(null);
-
-  const shown = results.filter(
-    ({ bookstore }) => currentTab === allTab || bookstore.id === currentTab,
+/**
+ * Takes the place of the books when the view has none (docs/redesign-spec.md 4.1). A bookstore is
+ * a view of the results, so the whole search can have books while the chosen bookstore has none.
+ */
+const NoBooks = ({ keyword, results }: Pick<ResultsProps, 'keyword' | 'results'>) => {
+  const { view } = useResultsView();
+  const retry = useRetry();
+  if (view === allBookstores) {
+    const waiting = results.filter((result) => result.retry === 'waiting').length;
+    // All of the search again looks like the search did.
+    if (waiting === results.length && waiting > 0) return <KeywordLoading keyword={keyword} />;
+    if (toOutcome(results) === 'error') return <SearchFailed onRetry={() => retry()} />;
+    // The bookstores that are searched again can still have books.
+    if (waiting > 0) return <RetryLoading target={`${waiting} 間書店`} />;
+    return <NoResults onEdit={requestKeywordEdit} />;
+  }
+  const result = results.find(({ bookstore }) => bookstore.id === view);
+  if (!result) return null;
+  const { id, displayName } = result.bookstore;
+  if (result.retry === 'waiting') return <RetryLoading target={displayName} />;
+  if (!result.isOkay) return <BookstoreFailed name={displayName} onRetry={() => retry(id)} />;
+  return result.retry === 'answered' ? (
+    <NoBooksAfterRetry name={displayName} />
+  ) : (
+    <NoBooksInBookstore name={displayName} total={countBooks(results)} />
   );
-  const hasOnlyFailures = shown.length > 0 && shown.every(({ isOkay }) => !isOkay);
-  const books = shown.flatMap(({ bookstore, books }) => books.map((book) => ({ book, bookstore })));
+};
+
+const Results = ({ keyword, results, order }: ResultsProps) => {
+  const { view } = useResultsView();
+  const isWide = useIsWideLayout();
+
+  // Choosing a bookstore only changes what is shown from the results: nothing is fetched again.
+  const shown = results.filter(({ bookstore }) => view === allBookstores || bookstore.id === view);
+  const books: TableRow[] = shown.flatMap(({ bookstore, books }) =>
+    books.map((book) => ({ book, bookstore })),
+  );
   if (order) {
     const compare = compareByPrice(order);
     books.sort((a, b) => compare(a.book, b.book));
   }
 
-  const trackedTab = useRef(allTab);
+  const trackOpen = ({ book, bookstore }: TableRow, index: number) =>
+    track('click_book', {
+      bookstore_id: bookstore.id,
+      bookstore_name: bookstore.displayName,
+      position: index + 1,
+      tab: view,
+      has_price: hasPrice(book),
+      ...outbound(book.link),
+    });
 
-  const changeTab = (tab: string) => {
-    // The keyboard chooses a tab twice: once with the focus and once here.
-    if (tab !== trackedTab.current) track('select_bookstore_tab', { tab });
-    trackedTab.current = tab;
-    setCurrentTab(tab);
-    scrollToTop();
-  };
-
-  const selectBookstore = (id: string, { byKeyboard }: { byKeyboard: boolean }) => {
-    // The card can go away with the old tab, and the focus on its button would be lost. This is
-    // only for the keyboard, because the mouse does not need the focus.
-    if (byKeyboard) {
-      tabsRef.current?.querySelector<HTMLElement>(`[data-tab="${CSS.escape(id)}"]`)?.focus();
-    }
-    // The focus already chose the tab, but not for the mouse or when the tab is the current one.
-    changeTab(id);
-  };
-
-  return (
-    <Tabs.Root ref={tabsRef} value={currentTab} onValueChange={changeTab}>
-      <BookstoreTabs
-        tabs={[{ id: allTab, displayName: '全部' }, ...results.map(({ bookstore }) => bookstore)]}
-        currentTab={currentTab}
-      />
-      {/* The scroll margins keep an element that gets the focus clear of the sticky tabs. */}
+  if (isWide) {
+    // The scroll margin keeps a row that gets the focus clear of the toolbar, which stays on top.
+    return (
       <Tabs.Content
-        value={currentTab}
-        className="mx-auto max-w-[1200px] scroll-mt-[4rem] px-[1rem] **:scroll-mt-[4rem] xl:px-0"
+        value={view}
+        className="-outline-offset-2 outline-focus focus-visible:outline-2 **:scroll-mt-[130px]"
       >
         {books.length ? (
-          <>
-            <div className="mt-[1rem] mb-[1.5rem] flex items-center justify-between">
-              <p className="text-text-muted">共有 {books.length} 筆結果</p>
-              <ShareButton />
-            </div>
-            {books.map(({ book, bookstore }, index) => (
-              <BookCard
-                // Some bookstores give several books the same broken link.
-                key={`${index} ${book.link}`}
-                book={book}
-                bookstore={bookstore}
-                coverLoading={index < firstScreenBooks ? 'eager' : 'lazy'}
-                onSelectBookstore={selectBookstore}
-                onOpen={() =>
-                  track('click_book', {
-                    bookstore_id: bookstore.id,
-                    bookstore_name: bookstore.displayName,
-                    position: index + 1,
-                    tab: currentTab,
-                    has_price: hasPrice(book),
-                    ...outbound(book.link),
-                  })
-                }
-              />
-            ))}
-          </>
+          <Suspense>
+            <ResultsTable rows={books} onOpen={trackOpen} />
+          </Suspense>
         ) : (
-          <div className="flex flex-col items-center gap-[8px] py-[5rem]">
-            <FontAwesomeIcon
-              icon={hasOnlyFailures ? faCircleExclamation : faBoxOpen}
-              className={hasOnlyFailures ? 'text-[2.5rem] text-warning' : 'text-[5rem] text-border'}
-            />
-            {hasOnlyFailures ? failureMessage(shown) : '查無資料'}
-          </div>
+          <NoBooks keyword={keyword} results={results} />
         )}
       </Tabs.Content>
-    </Tabs.Root>
-  );
-};
+    );
+  }
 
-/** For a tab where every bookstore failed. A failed bookstore has no books. */
-const failureMessage = (failed: SearchRecord['results']) => {
-  const subject = failed.length > 1 ? '所有書店' : `${failed[0].bookstore.displayName} `;
-  return `${subject}暫時無法搜尋，請稍後再試。`;
+  return (
+    <Tabs.Content
+      value={view}
+      // The list of the bookstores is in a switcher, which is closed most of the time.
+      aria-labelledby={currentBookstoreHeadingId}
+      // The scroll margins keep an element that gets the focus clear of the header and the bar.
+      className="-outline-offset-2 outline-focus focus-visible:outline-2 **:scroll-mt-[90px] **:scroll-mb-[120px]"
+    >
+      {books.length ? (
+        <ResultsList rows={books} onOpen={trackOpen} />
+      ) : (
+        <NoBooks keyword={keyword} results={results} />
+      )}
+      <span hidden ref={awaitResultsPaint} />
+    </Tabs.Content>
+  );
 };
 
 const ResultsPage = () => {
   const { searchId } = useParams({ from: '/searches/$searchId' });
   const order = useCurrentOrder();
   const { data: record } = useSuspenseQuery(searchRecordQuery(searchId));
+  const results = useShownResults(record) ?? record.results;
 
-  return <Results key={record.id} results={record.results} order={order} />;
+  return <Results keyword={record.keywords} results={results} order={order} />;
 };
 
 export default ResultsPage;

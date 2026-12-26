@@ -1,7 +1,11 @@
+import type { Contrast } from '@/lib/contrast';
 import type { ThemePreference } from '@/lib/theme';
 
-/** Where a visitor started a search. `link` is an address that already holds the search. */
-export type SearchOrigin = 'home' | 'results_bar' | 'results_panel' | 'link';
+/**
+ * Where a visitor started a search. `link` is an address that already holds the search, and `retry`
+ * the 重試 of a search that could not run.
+ */
+export type SearchOrigin = 'home' | 'results_bar' | 'link' | 'retry';
 
 type OrderName = 'default' | 'priceAsc' | 'priceDesc';
 
@@ -29,6 +33,8 @@ interface Events {
     failed_bookstore_count: number;
   };
   search_error: { search_term: string };
+  /** `tab` is the bookstore that is searched again, or `all` for every one that failed. */
+  retry_bookstores: { tab: string; bookstore_count: number };
   click_book: Outbound & {
     bookstore_id: string;
     bookstore_name: string;
@@ -48,10 +54,12 @@ interface Events {
   click_app_store: Outbound;
   click_google_play: Outbound;
   click_logo: object;
-  open_search_panel: object;
   share: { method: string; content_type: 'search_results' };
   change_theme: { theme_preference: ThemePreference };
+  change_contrast: { contrast: Contrast };
   back_to_top: object;
+  toggle_sidebar: { sidebar: 'collapsed' | 'expanded' };
+  open_bookstore_switcher: object;
 }
 
 declare global {
@@ -117,12 +125,19 @@ export const describeVisitor = (themePreference: ThemePreference) => {
     theme_preference: themePreference,
     // What the visitor sees, also when the preference follows the system.
     theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
+    // Also when the system turned it on.
+    contrast: document.documentElement.dataset.contrast === 'more' ? 'more' : 'normal',
   });
 };
 
 export const trackThemeChange = (themePreference: ThemePreference) => {
   describeVisitor(themePreference);
   track('change_theme', { theme_preference: themePreference });
+};
+
+export const trackContrastChange = (contrast: Contrast, themePreference: ThemePreference) => {
+  describeVisitor(themePreference);
+  track('change_contrast', { contrast });
 };
 
 interface Navigation {

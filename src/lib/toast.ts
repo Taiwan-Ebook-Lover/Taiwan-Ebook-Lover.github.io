@@ -1,8 +1,6 @@
 import { createContext, useContext } from 'react';
 
-export type ToastKind = 'warning' | 'success';
+export const ToastContext = createContext<(text: string) => void>(() => {});
 
-export const ToastContext = createContext<(text: string, kind?: ToastKind) => void>(() => {});
-
-/** Returns a function that shows a short message at the top of the page, a warning by default. */
+/** Returns a function that shows a short warning at the top of the page. */
 export const useToast = () => useContext(ToastContext);

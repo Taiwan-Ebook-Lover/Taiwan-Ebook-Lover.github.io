@@ -101,7 +101,13 @@ export const guardrails = {
   },
   'no-web-storage': {
     files: source,
-    ignores: ['src/lib/theme.ts', 'src/lib/applyTheme.mts'],
+    ignores: [
+      'src/lib/theme.ts',
+      'src/lib/applyTheme.mts',
+      'src/lib/contrast.ts',
+      'src/lib/applyContrast.mts',
+      'src/lib/sidebar.ts',
+    ],
     restrictions: [
       {
         selector: anyOf(
@@ -109,13 +115,13 @@ export const guardrails = {
           'MemberExpression[property.value=/^(localStorage|sessionStorage)$/]',
         ),
         message:
-          'Only the theme is kept in the browser. Keep the keyword, the bookstores and the order in the URL, and API data in the query cache. See docs/adr/0005-state-split-query-url-context.md.',
+          'Only the theme, the contrast and the collapsed sidebar are kept in the browser. Keep the keyword, the bookstores and the order in the URL, and API data in the query cache. See docs/adr/0005-state-split-query-url-context.md.',
       },
     ],
   },
   'no-context': {
     files: source,
-    ignores: ['src/lib/toast.ts'],
+    ignores: ['src/lib/toast.ts', 'src/pages/results/resultsView.ts'],
     restrictions: [
       {
         selector: exportOf('react', 'createContext'),
@@ -209,7 +215,7 @@ export const guardrails = {
           ),
         ),
         message:
-          'A fixed color does not follow the dark theme. Use a semantic class such as `bg-surface` or `text-primary`, and add a missing color to src/index.css for both themes. See docs/adr/0004-tailwind-and-radix-ui-replace-antd-and-css-in-js.md.',
+          'A fixed color does not follow the dark theme. Use a semantic class such as `bg-surface` or `text-accent`, and add a missing color to src/index.css for both themes. See docs/adr/0004-tailwind-and-radix-ui-replace-antd-and-css-in-js.md.',
       },
     ],
   },

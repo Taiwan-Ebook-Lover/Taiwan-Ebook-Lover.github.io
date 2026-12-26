@@ -6,9 +6,10 @@ import { useCallback, useEffect, useState } from 'react';
  * was pressed after the last use of the mouse. The key press can be anywhere on the page, because
  * the Tab key is pressed before the focus gets to the element.
  *
- * Give `onPointerUse` to everything that lets the mouse move the focus.
+ * Give `onPointerUse` to everything that lets the mouse move the focus. `color` is the class of
+ * the color of the outline.
  */
-export const useKeyboardOutline = () => {
+export const useKeyboardOutline = (color = 'outline-text') => {
   const [usesMouse, setUsesMouse] = useState(false);
   const onPointerUse = useCallback(() => setUsesMouse(true), []);
 
@@ -19,5 +20,5 @@ export const useKeyboardOutline = () => {
   }, []);
 
   const outline = usesMouse ? 'outline-none' : 'focus-visible:outline-2';
-  return { outlineClassName: `-outline-offset-2 outline-text ${outline}`, onPointerUse };
+  return { outlineClassName: `-outline-offset-2 ${color} ${outline}`, onPointerUse };
 };

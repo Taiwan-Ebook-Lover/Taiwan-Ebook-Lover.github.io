@@ -3,14 +3,17 @@ import { bookstores, failing, hidden, kobo, readmoo } from './support/mockApi';
 import type { SentryInbox } from './support/sentryInbox';
 import {
   bookTitles,
-  changeOrder,
-  confirmButton,
+  applyOrder,
+  applyFilter,
+  expectApplied,
   expect,
   expectHomePage,
   expectResultsPage,
   keywordInput,
   searchFor,
   test,
+  openFilter,
+  openShare,
 } from './support/test';
 
 const { VITE_API_BASE_URL, VITE_SENTRY_RELEASE } = process.env;
@@ -124,20 +127,20 @@ test('書店失敗的訊息只隨著真的發出的搜尋送出', async ({ page,
   await expect.poll(failures).toHaveLength(1);
 
   // None of these is a search.
-  await changeOrder(page, '綜合排序', '價格由低至高');
+  await applyOrder(page, '價格由低至高');
   await keywordInput(page).press('Enter');
-  await page.getByRole('button', { name: '篩選書店' }).click();
-  await confirmButton(page).click();
+  await openFilter(page);
+  await applyFilter(page);
   await page.goBack();
-  await expect(page.getByText('綜合排序')).toBeVisible();
+  await expectApplied(page);
   // The SDK drops a message that equals the one right before it (ADR 0007).
   await throwError(page, '兩次搜尋之間的錯誤');
   await expect.poll(() => sentry.errorMessages).toEqual(['兩次搜尋之間的錯誤']);
   expect(failures()).toHaveLength(1);
 
-  await page.getByRole('button', { name: '篩選書店' }).click();
+  await openFilter(page);
   await page.getByRole('checkbox', { name: readmoo.displayName }).uncheck();
-  await confirmButton(page).click();
+  await applyFilter(page);
   await expect(bookTitles(page)).toHaveCount(3);
 
   await expect
@@ -161,21 +164,19 @@ test('隱藏的書店失敗時不送訊息', async ({ page, api, sentry }) => {
 
 test('搜尋失敗後改排序不再送一次錯誤，重試又失敗才送', async ({ page, api, sentry }) => {
   const apiError = 'The search API answered 500.';
-  const failed = page.getByText('oops！搜尋出了點問題，請稍後再試。');
+  const failed = page.getByText('暫時無法取得搜尋結果，請稍後再試。');
   api.isSearchDown = true;
   await page.goto('/searches?q=123');
   await expect(failed).toBeVisible();
   await expect.poll(() => sentry.errorMessages).toEqual([apiError]);
 
-  await changeOrder(page, '綜合排序', '價格由低至高');
+  await applyOrder(page, '價格由低至高');
   await expect(failed).toBeVisible();
   await throwError(page, '改排序之後');
   await expect.poll(() => sentry.errorMessages).toEqual([apiError, '改排序之後']);
 
   await keywordInput(page).press('Enter');
-  await expect
-    .poll(() => sentry.errorMessages)
-    .toEqual([apiError, '改排序之後', apiError]);
+  await expect.poll(() => sentry.errorMessages).toEqual([apiError, '改排序之後', apiError]);
 });
 
 test('Replay 只收搜尋 API 的內容，不收其他網域', async ({ page, sentry }) => {
@@ -206,7 +207,7 @@ test('API 的資料讓結果頁出錯時，Replay 有那份資料', async ({ pag
   const { id, results } = api.addRecord('小王子', [readmoo.id]);
   Object.assign(results[0], { books: null });
   await page.goto(`/searches/${id}`);
-  await expect(page.getByText('oops！搜尋出了點問題，請稍後再試。')).toBeVisible();
+  await expect(page.getByText('暫時無法取得搜尋結果，請稍後再試。')).toBeVisible();
 
   await expect.poll(() => sentry.errorMessages).toEqual([expect.stringContaining('null')]);
   await expect
@@ -216,11 +217,11 @@ test('API 的資料讓結果頁出錯時，Replay 有那份資料', async ({ pag
 
 test('搜尋 API 失敗時送出錯誤，找不到紀錄則不送', async ({ page, api, sentry }) => {
   await page.goto('/searches/doesNotExist');
-  await expect(page.getByText('找不到該紀錄，請重新搜尋。')).toBeVisible();
+  await expect(page.getByText('分享連結可能已失效，請重新搜尋。')).toBeVisible();
 
   api.isSearchDown = true;
   await searchFor(page, '小王子');
-  await expect(page.getByText('oops！搜尋出了點問題，請稍後再試。')).toBeVisible();
+  await expect(page.getByText('暫時無法取得搜尋結果，請稍後再試。')).toBeVisible();
 
   await expect.poll(() => sentry.errorMessages).toEqual(['The search API answered 500.']);
 });
@@ -235,30 +236,17 @@ test('不送瀏覽器外掛造成的錯誤', async ({ page, sentry }) => {
   await expect.poll(() => sentry.errorMessages).toEqual(['網站的錯誤']);
 });
 
-test('取消系統分享與複製失敗都不算錯誤', async ({ page, api, sentry }) => {
+test('複製連結失敗不算錯誤', async ({ page, api, sentry }) => {
   const { id } = api.addRecord('小王子', [readmoo.id]);
   await page.goto(`/searches/${id}`);
   await sentryIsConnected(sentry);
-  const setShare = (isSupported: boolean) =>
-    page.evaluate((isSupported) => {
-      const share = async () => {
-        document.documentElement.dataset.shared = 'cancelled';
-        throw new DOMException('Share canceled', 'AbortError');
-      };
-      Object.defineProperty(navigator, 'share', {
-        value: isSupported ? share : undefined,
-        configurable: true,
-      });
-      navigator.clipboard.writeText = () => Promise.reject(new Error('denied'));
-    }, isSupported);
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = () => Promise.reject(new Error('denied'));
+  });
 
-  await setShare(true);
-  await page.getByRole('button', { name: '分享' }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-shared', 'cancelled');
-  await setShare(false);
-  await page.getByRole('button', { name: '分享' }).click();
-  await page.getByRole('button', { name: '複製連結' }).click();
-  await expect(page.getByText('複製失敗。')).toBeVisible();
+  const dialog = await openShare(page);
+  await dialog.getByRole('button', { name: '複製連結' }).click();
+  await expect(dialog.getByRole('alert')).toBeVisible();
   await throwError(page, '分享之後的錯誤');
 
   await expect.poll(() => sentry.errorMessages).toEqual(['分享之後的錯誤']);
@@ -276,7 +264,7 @@ test.describe('取樣', () => {
       await page.goto(`/searches/${id}`);
       await sentryIsConnected(sentry);
       if (!isTraced) await expectUnsampledSpans(page, sentry);
-      await page.getByRole('banner').getByRole('img').first().click();
+      await page.getByRole('link', { name: '回首頁' }).click();
       // The site has its own origin, so an extra header would cost the API a preflight request.
       expect(await (await apiRequest).allHeaders()).not.toHaveProperty('sentry-trace');
 
