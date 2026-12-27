@@ -1,13 +1,14 @@
 import { Response } from '@playwright/test';
 import { hidden, type SearchResponse } from './support/mockApi';
 import {
-  confirmFilter,
+  applyHomeFilter,
   expect,
   expectHomePage,
   expectResultsPage,
   keywordInput,
   searchFor,
   test,
+  expectBookstoreTabs,
 } from './support/test';
 
 test.use({ useRealApi: true });
@@ -24,6 +25,13 @@ const shownResults = ({ results }: SearchResponse) =>
   results.filter(
     ({ bookstore, books }) => books.length > 0 || !hidden.some(({ id }) => id === bookstore.id),
   );
+
+/** The names in the order of the sidebar: the most books first, and the failed bookstores last. */
+const tabNames = (results: SearchResponse['results']) => {
+  const rank = ({ isOkay, books }: (typeof results)[number]) => (isOkay ? books.length : -1);
+  const sorted = results.toSorted((a, b) => rank(b) - rank(a));
+  return ['全部', ...sorted.map(({ bookstore }) => bookstore.displayName)];
+};
 
 // Books, prices and failing bookstores change between runs, so the page is compared with
 // the response it received and never with fixed content.
@@ -42,12 +50,13 @@ test('對真實 API 搜尋，結果頁與 API 回應一致，重新整理後還�
   const expectSameSearch = async () => {
     await expectResultsPage(page);
     await expect(keywordInput(page)).toHaveValue('小王子');
-    await expect(page.getByRole('tab')).toHaveText([
-      '全部',
-      ...results.map(({ bookstore }) => bookstore.displayName),
-    ]);
-    const empty = results.some(({ isOkay }) => isOkay) ? '查無資料' : '暫時無法搜尋，請稍後再試。';
-    await expect(page.getByText(total ? `共有 ${total} 筆結果` : empty)).toBeVisible();
+    await expectBookstoreTabs(page, tabNames(results));
+    const empty = results.some(({ isOkay }) => isOkay) ? '查無搜尋結果' : '暫時無法取得搜尋結果，請稍後再試。';
+    await expect(
+      total
+        ? page.getByRole('banner').getByText(`${total} 筆`, { exact: true })
+        : page.getByText(empty),
+    ).toBeVisible();
   };
 
   await expectSameSearch();
@@ -60,10 +69,7 @@ for (const selected of [['樂天 kobo'], ['Readmoo 讀墨', '樂天 kobo']]) {
     test.setTimeout(2 * searchTimeout);
     await page.goto('/');
     await expectHomePage(page);
-    await page.getByRole('button', { name: '篩選書店' }).click();
-    await page.getByRole('checkbox', { name: '全選' }).uncheck();
-    for (const name of selected) await page.getByRole('checkbox', { name }).check();
-    await confirmFilter(page);
+    await applyHomeFilter(page, selected);
 
     const responsePromise = page.waitForResponse(isSearchRequest, { timeout: searchTimeout });
     await searchFor(page, '小王子');
@@ -75,9 +81,6 @@ for (const selected of [['樂天 kobo'], ['Readmoo 讀墨', '樂天 kobo']]) {
       [...selected].sort(),
     );
     await expectResultsPage(page);
-    await expect(page.getByRole('tab')).toHaveText([
-      '全部',
-      ...results.map(({ bookstore }) => bookstore.displayName),
-    ]);
+    await expectBookstoreTabs(page, tabNames(results));
   });
 }

@@ -34,6 +34,22 @@ export const listOptions = (selection: BookstoreSelection, bookstores: Bookstore
     isSelected: !selection || selection.includes(id),
   }));
 
+/**
+ * Every bookstore of the list, for the filter dialog: the ones out of service stay in sight but
+ * cannot be selected.
+ */
+export const listAllOptions = (selection: BookstoreSelection, bookstores: Bookstore[]) =>
+  bookstores.map(({ id, displayName, isOnline }) => ({
+    id,
+    displayName,
+    isAvailable: isOnline,
+    isSelected: isOnline && (!selection || selection.includes(id)),
+  }));
+
+/** How many bookstores a selection searches. */
+export const countSelected = (selection: BookstoreSelection, bookstores: Bookstore[]) =>
+  selection ? selection.length : onlyOnline(bookstores).length;
+
 export const toggleBookstore = (
   selection: BookstoreSelection,
   toggledId: string,
@@ -45,12 +61,8 @@ export const toggleBookstore = (
   return allWhenComplete(selected, bookstores);
 };
 
-/** Selects all bookstores, or none when all of them are selected already. */
-export const toggleAll = (selection: BookstoreSelection): BookstoreSelection =>
-  selection ? undefined : [];
-
-export const allCheckedState = (selection: BookstoreSelection): boolean | 'indeterminate' =>
-  !selection || (selection.length > 0 && 'indeterminate');
+/** Shown when a filter dialog is applied without any bookstore. */
+export const noBookstoreMessage = '請選擇至少一家書店。';
 
 export const canSearch = (selection: BookstoreSelection) => selection?.length !== 0;
 

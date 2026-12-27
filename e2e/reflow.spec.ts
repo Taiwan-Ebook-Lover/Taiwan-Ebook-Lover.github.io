@@ -10,9 +10,10 @@ const narrow = { width: 320, height: 568 };
  * is cut off, and content on top of other content. With a menu or a dialog open, it looks only at
  * what is inside of it.
  *
- * The list of bookstore tabs may scroll sideways. It has buttons for that, and the arrow keys
- * reach every tab. The title and the description of a book end in an ellipsis on purpose, at
- * every width. The part of them that is shown still has to fit.
+ * Text that ends in an ellipsis on purpose, such as the title of a book or the name of its
+ * bookstore, is cut at every width. The part of it that is shown still has to fit. The header and
+ * the bar at the bottom of a phone stay in place while the books scroll under them, so what is in
+ * them is not compared with what is not.
  */
 const findMisfits = async (page: Page) =>
   (await findOpenLayer(page)).evaluate((scope) => {
@@ -26,6 +27,13 @@ const findMisfits = async (page: Page) =>
     const isShown = (element: Element) =>
       element.checkVisibility({ visibilityProperty: true }) &&
       !element.closest('.sr-only, [aria-hidden=true]');
+    /** The header or the bar that the element stays in while the page scrolls, if any. */
+    const findLayer = (element: Element) => {
+      for (let parent: Element | null = element; parent; parent = parent.parentElement) {
+        if (/fixed|sticky/.test(getComputedStyle(parent).position)) return parent;
+      }
+      return null;
+    };
     const quote = (text: string | null | undefined) => `「${text?.trim().slice(0, 20) ?? ''}」`;
 
     const items: Item[] = [];
@@ -49,7 +57,7 @@ const findMisfits = async (page: Page) =>
 
     const { scrollWidth } = document.documentElement;
     if (scrollWidth > innerWidth) misfits.add(`頁面寬 ${scrollWidth}px，要橫向捲動`);
-    for (const element of scope.querySelectorAll(':not([role=tablist], input)')) {
+    for (const element of scope.querySelectorAll(':not(input)')) {
       const isScrollable = /auto|scroll/.test(getComputedStyle(element).overflowX);
       if (isScrollable && element.scrollWidth > element.clientWidth) {
         misfits.add(`${element.className} 寬 ${element.scrollWidth}px，要橫向捲動`);
@@ -59,12 +67,9 @@ const findMisfits = async (page: Page) =>
     const fitting = items.flatMap(({ element, name, box }) => {
       let { left, right, top, bottom } = box;
       for (let parent: Element | null = element; parent; parent = parent.parentElement) {
-        if (parent.matches('[role=tablist]')) return [];
         const style = getComputedStyle(parent);
         const clip = parent.getBoundingClientRect();
-        const isShortened =
-          parent.matches('article h2') ||
-          (parent.matches('article p') && style.webkitLineClamp !== 'none');
+        const isShortened = style.textOverflow === 'ellipsis' || style.webkitLineClamp !== 'none';
         if (isShortened) {
           left = Math.max(left, clip.left);
           right = Math.min(right, clip.right);
@@ -91,12 +96,13 @@ const findMisfits = async (page: Page) =>
       }
       // A line of a shortened text that is not shown.
       if (right <= left || bottom <= top) return [];
-      return [{ element, name, left, right, top, bottom }];
+      return [{ element, name, left, right, top, bottom, layer: findLayer(element) }];
     });
 
     fitting.forEach((a, index) => {
       for (const b of fitting.slice(index + 1)) {
         if (a.element.contains(b.element) || b.element.contains(a.element)) continue;
+        if (a.layer !== b.layer) continue;
         const width = Math.min(a.right, b.right) - Math.max(a.left, b.left);
         const height = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
         // The boxes of two lines of text touch by a pixel or two, because of the line height.

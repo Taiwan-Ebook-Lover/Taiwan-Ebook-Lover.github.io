@@ -1,33 +1,43 @@
-import { faCircleChevronUp } from '@fortawesome/free-solid-svg-icons/faCircleChevronUp';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { useSyncExternalStore } from 'react';
+import { BackToTopIcon } from '@/components/icons';
 import { track } from '@/lib/analytics';
+import { useIsScrolledPast } from '@/lib/layout';
 import { scrollToTop } from '@/lib/scroll';
+import { focusResults } from './resultsView';
 
-const visibleFrom = 400;
+/** How far the page scrolls before 回到頁首 shows. */
+export const backToTopFrom = 400;
 
-const subscribe = (onChange: () => void) => {
-  window.addEventListener('scroll', onChange, { passive: true });
-  return () => window.removeEventListener('scroll', onChange);
+/**
+ * Only scrolls: the bookstore, the order and the search stay as they are. The button hides on the
+ * way up, and Chrome stops a smooth scroll when it takes the focus from a hidden button. So the
+ * focus goes first to the heading of the results, where the next Tab key continues from the top.
+ */
+const backToTop = () => {
+  track('back_to_top', {});
+  focusResults();
+  scrollToTop();
 };
 
-const BackToTop = () => {
-  const isVisible = useSyncExternalStore(subscribe, () => window.scrollY >= visibleFrom);
+/** The glass button in the toolbar of the wide and the tablet layout, left of the other tools. */
+export const ToolbarBackToTop = () => {
+  const isVisible = useIsScrolledPast(backToTopFrom);
 
-  if (!isVisible) return null;
   return (
     <button
       type="button"
       aria-label="回到頁首"
-      onClick={() => {
-        track('back_to_top', {});
-        scrollToTop();
-      }}
-      className="fixed right-[25px] bottom-[55px] z-10 flex cursor-pointer rounded-full bg-surface text-[2.5rem] text-primary xs:right-[65px] md:right-[105px]"
+      hidden={!isVisible}
+      onClick={backToTop}
+      className="glass-toolbar flex size-[44px] shrink-0 cursor-pointer items-center justify-center rounded-full outline-offset-2 outline-focus focus-visible:outline-2"
     >
-      <FontAwesomeIcon icon={faCircleChevronUp} widthAuto />
+      <BackToTopIcon className="size-[1.22em]" />
     </button>
   );
 };
 
-export default BackToTop;
+/** The round button at the bottom left of a phone. The bar shows it once the page is scrolled. */
+export const PhoneBackToTop = ({ className }: { className: string }) => (
+  <button type="button" aria-label="回到頁首" onClick={backToTop} className={className}>
+    <BackToTopIcon className="size-[1.22em]" />
+  </button>
+);

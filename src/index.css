@@ -12,31 +12,18 @@
   --color-*: initial;
   --color-page: #f5f5f5;
   --color-surface: #fff;
-  --color-badge: #f0f0f0;
-  --color-heading: rgb(0 0 0 / 0.85);
-  --color-text: #595959;
-  --color-text-muted: #8c8c8c;
-  --color-placeholder: #bfbfbf;
+  /* Heading, text and text-muted already have the values of phase two (ADR 0014). */
+  --color-heading: #2f201a;
+  --color-text: #30231b;
+  --color-text-muted: #655446;
   --color-border: #d9d9d9;
-  --color-border-subtle: #f0f0f0;
   --color-border-on-primary: #434343;
-  --color-primary: #05b39c;
-  --color-primary-hover: #37c2b0;
-  --color-primary-soft: #e6f7f5;
   --color-on-primary: #fff;
-  --color-success: #52c41a;
   --color-warning: #faad14;
   --color-error: #f5222d;
-  --color-overlay: rgb(0 0 0 / 0.45);
   --color-popup-outline: transparent;
   /* White in both themes: some bookstore logos are transparent and drawn for a white page. */
   --color-logo-backdrop: #fff;
-  --color-facebook: #2e89ff;
-  --color-line: #07be5b;
-  --color-linkedin: #0a66c2;
-  --color-reddit: #ff4500;
-  --color-telegram: #35abe7;
-  --color-twitter: #1d9bf0;
 
   --breakpoint-*: initial;
   --breakpoint-xs: 30rem;
@@ -62,34 +49,29 @@
 
   --shadow-input: 0 0.1rem 0.1rem rgb(0 0 0 / 0.1);
   --shadow-button: 0 2px 0 rgb(0 0 0 / 0.016);
-  --shadow-button-primary: 0 2px 0 rgb(0 0 0 / 0.043);
   --shadow-header: 0 0.25rem 0.25rem rgb(0 0 0 / 0.3);
   --shadow-popup:
     0 0 0 1px var(--color-popup-outline), 0 3px 6px -4px rgb(0 0 0 / 0.12),
     0 6px 16px 0 rgb(0 0 0 / 0.08), 0 9px 28px 8px rgb(0 0 0 / 0.05);
 }
 
-/* Every text pair reaches 4.5:1 and every control border 3:1 (WCAG AA). */
+/*
+ * Every text pair reaches 4.5:1 and every control border 3:1 (WCAG AA). The light pairs of #162
+ * reach it with 提高對比.
+ */
 @layer theme {
   :root {
     @variant dark {
       --color-page: #141414;
       --color-surface: #1f1f1f;
-      --color-badge: #303030;
-      --color-heading: rgb(255 255 255 / 0.85);
-      --color-text: #bfbfbf;
-      --color-text-muted: #a6a6a6;
-      --color-placeholder: #8c8c8c;
+      --color-heading: #fff;
+      --color-text: #fff;
+      --color-text-muted: #cfc4b9;
       --color-border: #737373;
-      --color-border-subtle: #303030;
       --color-border-on-primary: #141414;
-      --color-primary: #13a893;
-      --color-primary-soft: #12352f;
       --color-on-primary: #141414;
       --color-error: #ff4d4f;
-      --color-overlay: rgb(0 0 0 / 0.65);
       --color-popup-outline: #434343;
-      --color-linkedin: #4a94e0;
     }
   }
 }
@@ -111,89 +93,1539 @@
   }
 }
 
-/* The loading animation of the results page. */
+/*
+ * Phase two: the liquid glass look (ADR 0014, docs/redesign-spec.md).
+ *
+ * The colors come from the table in ADR 0014: the values here are the ones of the prototype, and
+ * the section 提高對比 at the end of this file replaces those that do not reach WCAG AA (#203). They
+ * live next to the colors of phase one until the tickets of phase two replace every use of those.
+ * A color that is a gradient is a `--fill-*` variable, for `background` and `bg-(image:--fill-*)`:
+ * Tailwind has no theme key for gradients. Use the glass classes below rather than the fills.
+ */
 @theme {
-  --animate-book-travel: book-travel 2500ms linear infinite;
-  --animate-shelf-move: shelf-move 250ms linear infinite;
+  /* Prices and applied search settings. */
+  --color-accent: #006857;
+  /* The secondary text of dialogs. */
+  --color-popup-text-muted: #574334;
+  /* The search field of the home page: what is typed, its hint and its border. */
+  --color-field-text: #574c41;
+  --color-field-border: #fffc;
+  /* The search field of the results page. */
+  --color-search-border: #fffe;
+  /* The main action of a dialog, such as 套用. Its fill is --fill-popup-action. */
+  --color-on-popup-action: #fff;
+  /* The options of a dialog: a row, a chosen row, its text, and a checkbox. */
+  --color-popup-row: #ffffff61;
+  --color-popup-row-selected: #d6f7eecc;
+  --color-on-popup-row-selected: #034d43;
+  --color-checkbox-border: #766857;
+  /* The notice of a partial failure. */
+  --color-notice: #fff1dc;
+  --color-on-notice: #773507;
+  /* Behind an open dialog. */
+  --color-scrim-home: #73533226;
+  --color-scrim-results: #09050344;
+  --color-focus: #83e9d5;
+  /* Over a glass button that the pointer is on. */
+  --color-glass-hover: #ffffff66;
+}
 
-  @keyframes book-travel {
-    0% {
-      opacity: 0;
-      transform: translateX(300px) rotateZ(0deg) scaleY(1);
-    }
-    6.5% {
-      transform: translateX(279.5px) rotateZ(0deg) scaleY(1.1);
-    }
-    8.8% {
-      transform: translateX(273.6px) rotateZ(0deg) scaleY(1);
-    }
-    10% {
-      opacity: 1;
-      transform: translateX(270px) rotateZ(0deg);
-    }
-    17.6% {
-      transform: translateX(247.2px) rotateZ(-30deg);
-    }
-    45% {
-      transform: translateX(165px) rotateZ(-30deg);
-    }
-    49.5% {
-      transform: translateX(151.5px) rotateZ(-45deg);
-    }
-    61.5% {
-      transform: translateX(115.5px) rotateZ(-45deg);
-    }
-    67% {
-      transform: translateX(99px) rotateZ(-60deg);
-    }
-    76% {
-      transform: translateX(72px) rotateZ(-60deg);
-    }
-    83.5% {
-      opacity: 1;
-      transform: translateX(49.5px) rotateZ(-90deg);
-    }
-    90% {
-      opacity: 0;
-    }
-    100% {
-      opacity: 0;
-      transform: translateX(0) rotateZ(-90deg);
+/*
+ * The fills, edges, shadows and blur of the glass follow the CSS of the prototype, also the colors
+ * that text sits on. The values for WCAG AA are in the section 提高對比 at the end of this file.
+ */
+@layer theme {
+  :root {
+    --fill-scrim: linear-gradient(#fff9eeea, #f8f1e6f2);
+    --fill-sidebar: linear-gradient(#fffaeecd, #fffaeecd);
+    --fill-glass-button: linear-gradient(155deg, #ffffffdc, #fff9ef94 60%, #fffdf9c4);
+    --fill-glass-field: linear-gradient(155deg, #fffffff7, #fffdf4c7 62%, #ffffffe8);
+    --fill-toolbar: linear-gradient(#ffffffed, #fffaf2a8);
+    --fill-primary: linear-gradient(140deg, #188679, #005d51);
+    --fill-search-button: linear-gradient(145deg, #48b7a5, #007363 78%);
+    --fill-popup-action: linear-gradient(145deg, #137f70, #006254);
+    --fill-popup-home: linear-gradient(130deg, #fffdf6e3, #fff6e8ae 55%, #fffdf6d4);
+    --fill-popup-results: linear-gradient(#fffdf6f7, #f9eddbed);
+    /* Without blur behind them, which happens in the cases listed at the glass classes. */
+    --solid-glass-button: #fffaf2;
+    --solid-glass-field: #fffdf6;
+    --solid-toolbar: #fffaf2;
+    --solid-popup: #fffaf0;
+
+    /* The edge of glass, brighter on the top where the light comes from. */
+    --glass-edge: #fffc;
+    --glass-edge-top: #fff;
+    --glass-shadow:
+      inset 1px 1px 2px #fff, inset -1px -1px 3px #fff, inset 0 0 12px #fff5, 0 4px 15px #56280d30,
+      0 1px 3px #30190521;
+    --glass-text-shadow: none;
+    --glass-blur: blur(19px) saturate(130%);
+    --field-edge-top: #fff;
+    --field-shadow:
+      inset 2px 2px 3px #fff, inset -2px -2px 5px #fff, 0 6px 22px #4e2d1938, 0 1px 3px #30190521;
+    --popup-edge: #fff;
+    --popup-shadow:
+      inset 0 1px 2px #fff, inset 0 0 14px #fff6, 0 20px 64px #4d260c3b, 0 2px 5px #411e0c26;
+    --popup-text-shadow: none;
+    --popup-blur: blur(36px) saturate(128%);
+
+    @variant dark {
+      --color-accent: #9debd8;
+      --color-popup-text-muted: #fff;
+      --color-field-text: #38312c;
+      --color-field-border: #ffffff8c;
+      --color-search-border: #ffffff80;
+      --color-on-popup-action: #291b13;
+      --color-popup-row: #321c101e;
+      --color-popup-row-selected: #ffffff30;
+      --color-on-popup-row-selected: #fff;
+      --color-checkbox-border: #ffffffcc;
+      --color-notice: #5a341acd;
+      --color-on-notice: #fff;
+      --color-scrim-home: #29160540;
+      --color-focus: #83e9d5;
+      --color-glass-hover: #ffffff1f;
+
+      --fill-scrim: linear-gradient(#211a15db, #130f0cee);
+      --fill-sidebar: linear-gradient(#24160aa8, #190f0780);
+      --fill-glass-button: linear-gradient(150deg, #ffffff54, #ffffff10 42%, #ffffff28), #20140983;
+      --fill-glass-field: linear-gradient(160deg, #ffffffeb, #fffaf0ac 55%, #ffffffd6);
+      --fill-toolbar: linear-gradient(#ffffff21, #ffffff11, #ffffff22);
+      --fill-primary: linear-gradient(110deg, #1c8b7edb, #0b6259b8);
+      --fill-popup-action: linear-gradient(#fff, #fff);
+      --fill-popup-home:
+        linear-gradient(120deg, #ffdea436, transparent 45%, #ffc1a32b),
+        radial-gradient(ellipse at 70% 30%, #e4785047, transparent 65%), #6a391c66;
+      --fill-popup-results: linear-gradient(#825b3dbd, #3d281eda), #372314bf;
+      --solid-glass-button: #3b2c21;
+      --solid-glass-field: #fffaf0;
+      --solid-toolbar: #2d221b;
+      --solid-popup: #3f2a1c;
+
+      --glass-edge: #ffffff8c;
+      --glass-edge-top: #ffffffde;
+      --glass-shadow:
+        inset 1px 1px 2px #ffffff61, inset -1px -1px 2px #fffc, inset 0 0 12px #fff2,
+        0 5px 16px #14090045;
+      --glass-text-shadow: 0 1px 4px #170a0399;
+      --glass-blur: blur(18px) saturate(128%);
+      --field-edge-top: #ffffffde;
+      --field-shadow: inset 2px 2px 3px #fff, inset -2px -2px 4px #fff, 0 6px 26px #1e130a59;
+      --popup-edge: #ffffff8c;
+      --popup-shadow: 0 15px 60px #1a080739, inset 0 0 12px #fff1;
+      --popup-text-shadow: 0 1px 4px #3f19086b;
+      --popup-blur: blur(36px) saturate(135%);
     }
   }
 
-  @keyframes shelf-move {
-    to {
-      background-position-x: 10px;
+  /*
+   * Glass needs a blur behind it. Without one the text would sit on the photo, so the glass turns
+   * into a solid color of the same tone (ADR 0014).
+   */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    :root {
+      --fill-glass-button: var(--solid-glass-button);
+      --fill-glass-field: var(--solid-glass-field);
+      --fill-toolbar: var(--solid-toolbar);
+      --fill-popup-home: var(--solid-popup);
+      --fill-popup-results: var(--solid-popup);
+    }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    :root {
+      --fill-glass-button: var(--solid-glass-button);
+      --fill-glass-field: var(--solid-glass-field);
+      --fill-toolbar: var(--solid-toolbar);
+      --fill-popup-home: var(--solid-popup);
+      --fill-popup-results: var(--solid-popup);
     }
   }
 }
 
-/* The arm of the octocat in the GitHub corner. */
-@theme {
-  --animate-octocat-wave: octocat-wave 560ms ease-in-out;
+/*
+ * Frosted glass, only for controls, toolbars and dialogs: never for a whole area behind a form, or
+ * for each result (ADR 0014). Each class sets the fill, the edge, the shadow and the blur, and
+ * leaves the size and the shape to the element.
+ */
 
-  @keyframes octocat-wave {
-    0%,
-    100% {
-      transform: rotate(0);
+/* Buttons and capsules that sit on the bookshelf, such as 篩選書店 and the links to X and GitHub. */
+@utility glass-button {
+  --glass-tint: transparent;
+  border: 1px solid var(--glass-edge);
+  border-top-color: var(--glass-edge-top);
+  background:
+    linear-gradient(var(--glass-tint), var(--glass-tint)),
+    var(--fill-glass-button);
+  box-shadow: var(--glass-shadow);
+  color: var(--color-text);
+  text-shadow: var(--glass-text-shadow);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+
+  &:is(button, a):hover,
+  &[data-state='open'] {
+    --glass-tint: var(--color-glass-hover);
+  }
+}
+
+/*
+ * The search field of the home page. Its edge is white, as in the prototype; with higher contrast
+ * it is the border of ADR 0014, so that the field shows its size on the light glass.
+ */
+@utility glass-field {
+  border: 1px solid var(--color-field-border);
+  border-top-color: var(--field-edge-top);
+  background: var(--fill-glass-field);
+  box-shadow: var(--field-shadow);
+  color: var(--color-field-text);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+
+/* The panel of a dialog, menu or bottom sheet on the home page. */
+@utility glass-popup-home {
+  border: 1px solid var(--popup-edge);
+  border-top-color: var(--glass-edge-top);
+  background: var(--fill-popup-home);
+  box-shadow: var(--popup-shadow);
+  color: var(--color-text);
+  text-shadow: var(--popup-text-shadow);
+  -webkit-backdrop-filter: var(--popup-blur);
+  backdrop-filter: var(--popup-blur);
+}
+
+/* The round search button with only an icon. It is solid, so it needs no blur. */
+@utility search-button {
+  background: var(--fill-search-button);
+  box-shadow:
+    inset 1px 2px 3px #ffffffa8,
+    inset -1px -1px 1px #fff9,
+    0 2px 7px #003b333b;
+  color: #fff;
+}
+
+/*
+ * The bookshelf behind a page (ADR 0014). Put `shelf-backdrop` on the outermost element of the
+ * page. A tiny preview, built into the CSS, shows at once. The photo loads after the `load` event
+ * of the page, when src/lib/shelfBackdrop.mts adds `shelf-loaded` to the root element, and fades
+ * in on top. Only the one file for the current theme and shape of the window is downloaded.
+ */
+@utility shelf-backdrop {
+  --shelf-preview: url('./assets/images/shelf/shelf-light-lqip.webp');
+  --shelf-avif: url('./assets/images/shelf/shelf-light.avif');
+  --shelf-webp: url('./assets/images/shelf/shelf-light.webp');
+
+  @variant dark {
+    --shelf-preview: url('./assets/images/shelf/shelf-dark-lqip.webp');
+    --shelf-avif: url('./assets/images/shelf/shelf-dark.avif');
+    --shelf-webp: url('./assets/images/shelf/shelf-dark.webp');
+  }
+
+  /* A window narrower than 3:4 shows only the middle of the photo, so it gets the middle only. */
+  @media (max-aspect-ratio: 3/4) {
+    --shelf-preview: url('./assets/images/shelf/shelf-light-portrait-lqip.webp');
+    --shelf-avif: url('./assets/images/shelf/shelf-light-portrait.avif');
+    --shelf-webp: url('./assets/images/shelf/shelf-light-portrait.webp');
+
+    @variant dark {
+      --shelf-preview: url('./assets/images/shelf/shelf-dark-portrait-lqip.webp');
+      --shelf-avif: url('./assets/images/shelf/shelf-dark-portrait.avif');
+      --shelf-webp: url('./assets/images/shelf/shelf-dark-portrait.webp');
     }
-    20%,
-    60% {
-      transform: rotate(-25deg);
-    }
-    40%,
-    80% {
-      transform: rotate(10deg);
+  }
+
+  &::before,
+  &::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background-position: center;
+    background-size: cover;
+    pointer-events: none;
+  }
+
+  &::before {
+    background-image: var(--shelf-preview);
+  }
+
+  :where(.shelf-loaded) &::after {
+    background-image: var(--shelf-webp);
+    animation: shelf-fade-in 400ms ease-out;
+
+    /* Browsers that do not know type() in image-set() keep the WebP. */
+    @supports (background-image: image-set(url('') type('image/avif'))) {
+      background-image: image-set(var(--shelf-avif) type('image/avif'), var(--shelf-webp) type('image/webp'));
     }
   }
 }
 
-@utility bg-shelf-dots {
-  background-image: radial-gradient(
-    color-mix(in srgb, var(--color-primary) 50%, transparent) 30%,
-    transparent 0
-  );
-  background-position: 0 -2.5px;
-  background-size: 10px 10px;
+@keyframes shelf-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/*
+ * The home page, as in the prototype: the shade over the photo that keeps the title readable (dark)
+ * or the light behind it (light), and the shadows of the title and the logo. ADR 0014 measured the
+ * contrast of the title with this shade.
+ */
+@utility home-shade {
+  background-image: var(--home-shade);
+}
+
+@utility home-title {
+  text-shadow: var(--home-title-shadow);
+}
+
+@utility home-logo {
+  filter: drop-shadow(var(--home-logo-shadow));
+}
+
+@layer theme {
+  :root {
+    --home-shade:
+      radial-gradient(
+        ellipse 240px 118px at 50% calc(50% - 45px),
+        #fffdf6f2,
+        #fff8eabb 50%,
+        transparent
+      ),
+      linear-gradient(120deg, #fffae977, #fff9ee38 60%, #ffedcf54);
+    --home-title-shadow: 0 1px 2px #fff, 0 0 18px #fffaf1;
+    --home-logo-shadow: 0 4px 9px #57290e28;
+
+    @media (width >= 48rem) {
+      --home-shade:
+        radial-gradient(
+          ellipse 430px 180px at 50% calc(50% - 54px),
+          #fffcf4eb 2%,
+          #fffaf0b8 41%,
+          transparent 100%
+        ),
+        linear-gradient(119deg, #fffbe891, #fff9ea3f 33%, #fffdf131 63%, #ffe4bc4c);
+    }
+
+    @variant dark {
+      --home-shade:
+        radial-gradient(ellipse closest-side, #130d08a1, #130e0a66 74%, #100a062b 145%),
+        linear-gradient(transparent 65%, #110a0666);
+      --home-title-shadow: 0 2px 6px #180d08b3, 0 4px 24px #120801ad;
+      --home-logo-shadow: 0 6px 14px #160a0659;
+    }
+  }
+}
+
+/*
+ * The appearance menu of the home page (#189), and its three options, which the panel of more
+ * actions on the results page also shows. Every value is the one of the prototype, also the
+ * colors: the default look keeps the prototype, and the choices for WCAG AA go to a separate
+ * setting of higher contrast (#203).
+ */
+@layer theme {
+  :root {
+    --menu-edge: #fff;
+    --menu-edge-top: #fff;
+    --fill-menu: linear-gradient(140deg, #ffffffeb, #fff6e6db);
+    --menu-shadow: inset 0 1px 2px #fff, 0 3px 12px #39240e33;
+    --menu-blur: blur(24px) saturate(130%);
+    --color-menu-text: #33271e;
+    --fill-appearance-set: #4f352010;
+    --appearance-set-shadow: inset 0 0 0 1px #58351b12;
+    --fill-appearance-chosen: linear-gradient(145deg, #1b8b7c, #00695b);
+    --appearance-chosen-shadow: inset 0 1px 1px #fff6, 0 2px 5px #061a1633;
+    --solid-menu: #fff8ec;
+    /* The line above 提高對比, the one of the prototype's panel of more actions. */
+    --menu-divider: #613a182b;
+    /* The track of 提高對比 while it is off (#210): darker than the track of the options, with an edge. */
+    --switch-track: #4f35201f;
+    --switch-track-edge: #58351b8c;
+
+    @variant dark {
+      --menu-edge: #ffffff70;
+      --menu-edge-top: #fffb;
+      --fill-menu: linear-gradient(140deg, #fff2, transparent), #211910bc;
+      --menu-shadow: inset 0 1px 3px #fff3, 0 4px 16px #24150534;
+      --color-menu-text: #fff;
+      --fill-appearance-set: #170c0638;
+      --appearance-set-shadow: none;
+      --solid-menu: #2b2118;
+      --menu-divider: #fff3;
+      --switch-track: #0000004d;
+      --switch-track-edge: #ffffff66;
+    }
+  }
+
+  /* Without a blur behind it, the menu turns solid, like the other glass (ADR 0014). */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    :root {
+      --fill-menu: var(--solid-menu);
+    }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    :root {
+      --fill-menu: var(--solid-menu);
+    }
+  }
+}
+
+/* A menu that opens from a button on the home page. */
+@utility glass-menu-home {
+  border: 1px solid var(--menu-edge);
+  border-top-color: var(--menu-edge-top);
+  background: var(--fill-menu);
+  box-shadow: var(--menu-shadow);
+  color: var(--color-menu-text);
+  text-shadow: none;
+  -webkit-backdrop-filter: var(--menu-blur);
+  backdrop-filter: var(--menu-blur);
+}
+
+/*
+ * The 外觀 button, on top of glass-button: it has the glass of the menu, open or closed, as in the
+ * prototype. The extra attribute outranks glass-button.
+ */
+@utility appearance-button {
+  &[aria-haspopup] {
+    border-color: var(--menu-edge);
+    border-top-color: var(--menu-edge-top);
+    background:
+      linear-gradient(var(--glass-tint), var(--glass-tint)),
+      var(--fill-menu);
+    box-shadow: var(--menu-shadow);
+    color: var(--color-menu-text);
+    text-shadow: none;
+    -webkit-backdrop-filter: var(--menu-blur);
+    backdrop-filter: var(--menu-blur);
+  }
+
+  &[data-state='open'] {
+    --glass-tint: transparent;
+  }
+}
+
+/* The track that holds the three options. */
+@utility appearance-set {
+  background: var(--fill-appearance-set);
+  box-shadow: var(--appearance-set-shadow);
+}
+
+@utility appearance-option {
+  &[data-state='off']:hover {
+    background: var(--color-glass-hover);
+  }
+
+  &[data-state='on'] {
+    background: var(--fill-appearance-chosen);
+    box-shadow: var(--appearance-chosen-shadow);
+    color: #fff;
+  }
+}
+
+/* The line between the options and 提高對比. Add the border width. */
+@utility menu-divider {
+  border-color: var(--menu-divider);
+}
+
+/*
+ * The switch of 提高對比: off, a darker track with an edge and a knob in the color of the text; on,
+ * the green of the chosen option with a white knob. The knob tells the state and has 3:1 to what is
+ * around it in both looks (WCAG 1.4.11); the edge shows the size of the switch while it is off.
+ */
+@utility contrast-switch {
+  background: var(--switch-track);
+  box-shadow: inset 0 0 0 1px var(--switch-track-edge);
+
+  &[data-state='checked'] {
+    background: var(--fill-appearance-chosen);
+    box-shadow: var(--appearance-chosen-shadow);
+  }
+}
+
+@utility contrast-switch-knob {
+  background: var(--color-menu-text);
+  box-shadow: 0 1px 2px #1a0c0333;
+
+  [data-state='checked'] > & {
+    background: #fff;
+  }
+}
+
+/*
+ * Phase two: the dialogs (#190), such as 篩選書店 and 排序方式 of the home page. The panel is
+ * `glass-popup-home` above; these are the scrim, the dividers, the option rows, the checkbox and
+ * radio marks, and the buttons of the bottom bar. A color that ADR 0014 lists is its variable
+ * above; every other value here is the one of the prototype's CSS. Used by
+ * src/components/GlassDialog.tsx and its contents.
+ */
+@theme {
+  /* The notice above the options, 取消全選, and the padlock of a bookstore out of service. */
+  --color-popup-note: #574334;
+  /* What is typed in the search field of the home page, in both themes. */
+  --color-field-value: #201b18;
+  /* The line between X and GitHub at the bottom of the home page. */
+  --color-social-rule: #432b1b66;
+}
+
+@layer theme {
+  :root {
+    --scrim-blur: blur(14px) saturate(110%);
+    --popup-divider: #63381d35;
+    --popup-row-edge: #78492735;
+    --popup-row-selected-edge: #228b7b;
+    --popup-row-disabled: #6c56351c;
+    --popup-row-disabled-edge: #62584a73;
+    --popup-row-disabled-text: #554a40;
+    --popup-row-disabled-opacity: 0.68;
+    --popup-mark: #047365;
+    --popup-check-mark: #fff;
+    --popup-radio-ring: #e6fff9;
+    --popup-secondary-fill: #ffffff70;
+    --popup-secondary-edge: #664c346b;
+    --popup-primary-edge: #00685b;
+    --popup-primary-shadow: inset 0 1px 2px #fff4, 0 2px 6px #00685426;
+    /* 篩選書店 and the order on the home page, once they are applied. */
+    --fill-home-applied: linear-gradient(150deg, #eafff9ee, #a2ebdcd9);
+    --solid-home-applied: #c4efe5;
+    --on-home-applied: #004d43;
+    --home-applied-edge: #effffa;
+    --home-applied-edge-top: #effffa;
+
+    @variant dark {
+      --scrim-blur: blur(13px) saturate(118%);
+      --popup-divider: #fff4;
+      --popup-row-edge: #fff4;
+      --popup-row-selected-edge: #fffd;
+      --popup-row-disabled: #20151066;
+      --popup-row-disabled-edge: #fff4;
+      --popup-row-disabled-text: var(--color-text);
+      --popup-row-disabled-opacity: 0.48;
+      --color-popup-note: #fff;
+      --popup-mark: #fff;
+      --popup-check-mark: #6b4932;
+      --popup-radio-ring: #976341;
+      --popup-secondary-fill: transparent;
+      --popup-secondary-edge: #fffd;
+      --popup-primary-edge: #fffd;
+      --popup-primary-shadow: none;
+      --fill-home-applied: linear-gradient(150deg, #ffffff54, #ffffff10 42%, #ffffff28), #004d46bd;
+      --solid-home-applied: #13463f;
+      --on-home-applied: #fff;
+      --home-applied-edge: #ffffff8c;
+      --home-applied-edge-top: #ffffffde;
+    }
+  }
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    :root {
+      --fill-home-applied: var(--solid-home-applied);
+    }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    :root {
+      --fill-home-applied: var(--solid-home-applied);
+    }
+  }
+}
+
+/* Behind a dialog of the home page. */
+@utility glass-scrim-home {
+  background: var(--color-scrim-home);
+  -webkit-backdrop-filter: var(--scrim-blur);
+  backdrop-filter: var(--scrim-blur);
+}
+
+/* The lines below the title bar and above the bottom bar of a dialog. Add the border width. */
+@utility popup-divider {
+  border-color: var(--popup-divider);
+}
+
+/* An option of a dialog: a checkbox or radio button that is a whole row. Add the font size. */
+@utility popup-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 45px;
+  padding: 6px 12px;
+  border: 1px solid var(--popup-row-edge);
+  border-radius: 10px;
+  background: var(--color-popup-row);
+  color: var(--color-text);
+  font-weight: var(--popup-row-weight, 500);
+  line-height: 1.3;
+  text-align: start;
+  cursor: pointer;
+
+  @media (width >= 48rem) {
+    min-height: 55px;
+    padding: 10px 14px;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  &[data-state='checked'] {
+    border-color: var(--popup-row-selected-edge);
+    background: var(--color-popup-row-selected);
+    color: var(--color-on-popup-row-selected);
+    font-weight: 600;
+  }
+
+  &:disabled {
+    border-style: dashed;
+    border-color: var(--popup-row-disabled-edge);
+    background: var(--popup-row-disabled);
+    color: var(--popup-row-disabled-text);
+    cursor: not-allowed;
+    opacity: var(--popup-row-disabled-opacity);
+    filter: grayscale(1);
+  }
+}
+
+/* The box of a checkbox in a `popup-row`. The row's state checks it. */
+@utility popup-check {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 21px;
+  height: 21px;
+  border: 1.6px solid var(--color-checkbox-border);
+  border-radius: 6px;
+
+  [data-state='checked'] > & {
+    border-color: var(--popup-mark);
+    background: var(--popup-mark);
+    color: var(--popup-check-mark);
+  }
+}
+
+/* The circle of a radio button in a `popup-row`. */
+@utility popup-radio {
+  flex: none;
+  width: 21px;
+  height: 21px;
+  border: 1.6px solid var(--color-checkbox-border);
+  border-radius: 50%;
+
+  [data-state='checked'] > & {
+    border-color: var(--popup-mark);
+    background: var(--popup-mark);
+    box-shadow: inset 0 0 0 var(--popup-radio-inset, 4px) var(--popup-radio-ring);
+  }
+}
+
+/* The main action of a dialog, such as 套用篩選. */
+@utility popup-primary-action {
+  border: 1px solid var(--popup-primary-edge);
+  background: var(--fill-popup-action);
+  box-shadow: var(--popup-primary-shadow);
+  color: var(--color-on-popup-action);
+  text-shadow: none;
+}
+
+/* A secondary action of a dialog with a border, such as 全選 and 取消. */
+@utility popup-secondary-action {
+  border: 1px solid var(--popup-secondary-edge);
+  background: var(--popup-secondary-fill);
+
+  &:hover {
+    background: var(--color-glass-hover);
+  }
+}
+
+/* 篩選書店 and the order on the home page once they are applied: a green glass. */
+@utility home-option-applied {
+  --fill-glass-button: var(--fill-home-applied);
+  --color-text: var(--on-home-applied);
+  --glass-edge: var(--home-applied-edge);
+  --glass-edge-top: var(--home-applied-edge-top);
+}
+
+/*
+ * The results page from `lg` (#192, ADR 0014): the sidebar with the bookstores, the toolbar and the
+ * table. Below `lg` the results page keeps the look of phase one until #193. Sizes and the glass
+ * follow the CSS of the prototype; the colors are the ones of ADR 0014.
+ */
+@theme {
+  /* The lines between the rows of the table, and under its column names. */
+  --color-results-rule: #6e51362e;
+  --color-results-rule-strong: #6e51362e;
+  /* The right edge of the sidebar. */
+  --color-sidebar-edge: #83644630;
+  /*
+   * Colors of the prototype that ADR 0014 does not list: 書店 above the list, the numbers in it,
+   * the button of the sidebar, the bookstore of a row, and the text of a popover.
+   */
+  --color-sidebar-caption: #594738;
+  --color-sidebar-count: #655446;
+  --color-sidebar-toggle: #594738;
+  --color-results-seller: #30251e;
+  --color-results-popup-text: #302219;
+}
+
+@layer theme {
+  :root {
+    /*
+     * How much the prototype blurs the photo behind the sidebar and behind the results. The
+     * contrast in ADR 0014 was measured with these.
+     */
+    --results-shelf-blur: blur(12px);
+    --results-scrim-blur: blur(16px);
+    /* The shade that the prototype puts on the photo itself, under the sidebar and the scrim. */
+    --results-shade: linear-gradient(transparent, transparent);
+    --results-text-shadow: none;
+    --results-cover-shadow: drop-shadow(0 2px 6px #0004);
+    --toolbar-edge: #fffe;
+    --toolbar-edge-top: #fffe;
+    --toolbar-shadow: inset 0 1px 3px #fff, 0 2px 8px #4b2a121e;
+    --toolbar-blur: blur(22px);
+    --toolbar-divider: #6e51362e;
+    --header-blur: blur(16px);
+    --choice-shadow: inset 0 1px 2px #ffffff6b, inset 0 0 0 1px #fff3;
+    --results-popup-edge: #fff;
+    --results-popup-edge-top: #fff;
+    --results-popup-shadow: 0 12px 44px #45230038, inset 0 1px 4px #fff;
+    --results-popup-blur: blur(40px);
+    --popup-close-fill: #59300b0e;
+    --popup-close-text: #382b21;
+    /*
+     * The fills of ADR 0014, at the angles of the prototype. The colors are the same as those of
+     * --fill-scrim, --fill-sidebar, --fill-toolbar and --fill-popup-results.
+     */
+    --fill-results-scrim: linear-gradient(128deg, #fff9eeea, #f8f1e6f2);
+    --fill-results-sidebar: linear-gradient(#fffaeecd, #fffaeecd);
+    --fill-results-toolbar: linear-gradient(145deg, #ffffffed, #fffaf2a8);
+    --fill-results-popup: linear-gradient(130deg, #fffdf6f7, #f9eddbed);
+
+    @variant dark {
+      --color-results-rule: #ffffff1c;
+      --color-results-rule-strong: #ffffff44;
+      --color-sidebar-edge: #ffffff33;
+
+      --results-shelf-blur: blur(5px);
+      --results-scrim-blur: blur(14px);
+      --results-shade: linear-gradient(#23181166, #180f098c);
+      --results-text-shadow: 0 1px 3px #0005;
+      --toolbar-edge: #ffffff45;
+      --toolbar-edge-top: #ffffff80;
+      --toolbar-shadow: inset 0 1px 2px #ffffff29, inset 0 -1px 2px #ffffff26, 0 4px 12px #13090024;
+      --toolbar-divider: #fff3;
+      --header-blur: blur(14px);
+      --results-popup-edge: #fff6;
+      --results-popup-edge-top: #ffffffbc;
+      --results-popup-shadow: 0 16px 58px #08030063, inset 0 1px 1px #fff2;
+      --popup-close-fill: transparent;
+      --popup-close-text: #fff;
+      --color-sidebar-caption: #e2d9d0;
+      --color-sidebar-count: #e6dcd3;
+      --color-sidebar-toggle: #ede0d3;
+      --color-results-seller: #eee5dc;
+      --color-results-popup-text: #fff;
+      --fill-results-scrim: linear-gradient(120deg, #211a15db, #130f0cee);
+      --fill-results-sidebar: linear-gradient(125deg, #24160aa8, #190f0780);
+      --fill-results-toolbar: linear-gradient(155deg, #ffffff21, #ffffff11 60%, #ffffff22);
+      --fill-results-popup: linear-gradient(125deg, #825b3dbd, #3d281eda), #372314bf;
+    }
+  }
+}
+
+/*
+ * With `shelf-backdrop` on the same element: the photo is blurred where it is drawn, once, instead
+ * of a `backdrop-filter` over the whole page that would follow the scrolling (ADR 0014). The
+ * element is a stacking context, so that the scrim (`results-scrim`) goes between the photo and the
+ * page.
+ */
+@utility results-shelf {
+  isolation: isolate;
+
+  &.shelf-backdrop::before,
+  &.shelf-backdrop::after {
+    inset: -16px;
+    z-index: -2;
+    filter: var(--results-shelf-blur);
+  }
+}
+
+/*
+ * The fixed layer behind the results, beside the sidebar: the photo again, at the same place but
+ * blurred as much as the prototype blurs it behind the results, under the scrim. Both are drawn
+ * once and do not follow the scrolling. `clip-path` keeps the copy of the photo beside the sidebar.
+ */
+@utility results-scrim {
+  clip-path: inset(0);
+
+  &::before,
+  &::after {
+    content: '';
+    pointer-events: none;
+  }
+
+  &::before {
+    position: fixed;
+    inset: -16px;
+    background-image: var(--shelf-preview);
+    background-position: center;
+    background-size: cover;
+    filter: var(--results-scrim-blur);
+  }
+
+  :where(.shelf-loaded) &::before {
+    background-image: var(--shelf-webp);
+
+    @supports (background-image: image-set(url('') type('image/avif'))) {
+      background-image: image-set(
+        var(--shelf-avif) type('image/avif'),
+        var(--shelf-webp) type('image/webp')
+      );
+    }
+  }
+
+  &::after {
+    position: absolute;
+    inset: 0;
+    background: var(--fill-results-scrim), var(--results-shade);
+  }
+}
+
+@utility results-sidebar {
+  border-right: 1px solid var(--color-sidebar-edge);
+  background: var(--fill-results-sidebar), var(--results-shade);
+}
+
+/* The toolbar when the results scroll under it: the same scrim, over a blur of what is under it. */
+@utility results-header-scrolled {
+  background: var(--fill-results-scrim);
+  -webkit-backdrop-filter: var(--header-blur);
+  backdrop-filter: var(--header-blur);
+}
+
+/* The capsules of the toolbar and the search field (結果頁工具列 in ADR 0014). */
+@utility glass-toolbar {
+  --glass-tint: transparent;
+  border: 1px solid var(--toolbar-edge);
+  border-top-color: var(--toolbar-edge-top);
+  background: linear-gradient(var(--glass-tint), var(--glass-tint)), var(--fill-results-toolbar);
+  box-shadow: var(--toolbar-shadow);
+  color: var(--color-text);
+  -webkit-backdrop-filter: var(--toolbar-blur);
+  backdrop-filter: var(--toolbar-blur);
+
+  &:is(button):hover {
+    --glass-tint: var(--color-glass-hover);
+  }
+}
+
+/* The line between two buttons of a toolbar capsule. */
+@utility toolbar-divider {
+  &::before {
+    content: '';
+    position: absolute;
+    top: 11px;
+    left: 0;
+    height: 20px;
+    border-left: 1px solid var(--toolbar-divider);
+  }
+}
+
+/* The chosen bookstore in the sidebar and in the switcher (主要色 in ADR 0014). */
+@utility choice-selected {
+  background: var(--fill-primary);
+  box-shadow: var(--choice-shadow);
+  color: #fff;
+  font-weight: 600;
+}
+
+@utility results-text-shadow {
+  text-shadow: var(--results-text-shadow);
+}
+
+@utility results-cover {
+  filter: var(--results-cover-shadow);
+}
+
+/* The panel of a popover on the results page (結果頁彈窗 in ADR 0014). */
+@utility glass-popup-results {
+  border: 1px solid var(--results-popup-edge);
+  border-top-color: var(--results-popup-edge-top);
+  background: var(--fill-results-popup);
+  box-shadow: var(--results-popup-shadow);
+  color: var(--color-results-popup-text);
+  -webkit-backdrop-filter: var(--results-popup-blur);
+  backdrop-filter: var(--results-popup-blur);
+}
+
+@utility popup-close {
+  background: var(--popup-close-fill);
+  color: var(--popup-close-text);
+}
+
+/* Without blur behind it, glass turns into the solid color of the same tone (ADR 0014). */
+@layer theme {
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    :root {
+      --fill-results-toolbar: var(--solid-toolbar);
+      --fill-results-popup: var(--solid-popup);
+    }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    :root {
+      --fill-results-toolbar: var(--solid-toolbar);
+      --fill-results-popup: var(--solid-popup);
+    }
+  }
+}
+
+/* The search field of the results page: the toolbar glass with the border of ADR 0014. */
+@utility glass-search-field {
+  border: 1px solid var(--search-field-edge, var(--color-search-border));
+  background: var(--fill-results-toolbar);
+  box-shadow: var(--search-field-shadow, var(--toolbar-shadow));
+  color: var(--color-text);
+  -webkit-backdrop-filter: var(--toolbar-blur);
+  backdrop-filter: var(--toolbar-blur);
+}
+
+/*
+ * Phase two: 查看支援書店 of the home page (#191), src/pages/home/BookstoreSupport.tsx. It is a
+ * `GlassDialog` whose rows are the `popup-row` above, as links. The value here is the one of the
+ * prototype's CSS.
+ */
+@theme {
+  /* The arrow at the end of a bookstore, which says that it opens the bookstore's website. */
+  --color-popup-link-icon: #574334;
+}
+
+@layer theme {
+  :root {
+    @variant dark {
+      --color-popup-link-icon: #fff;
+    }
+  }
+}
+
+/*
+ * The capsule of X and GitHub on the home page. In the dark look the prototype gives it a darker
+ * glass than the other buttons; in the light look it is a glass-button.
+ */
+@layer theme {
+  :root {
+    @variant dark {
+      --color-social-rule: #ffffff80;
+      --fill-social: linear-gradient(120deg, #4b332282, #100e0bd1);
+      --social-edge: #ffffff80;
+      --social-shadow: inset 0 1px 2px #ffffff4a, 0 5px 16px #13090038;
+      --social-blur: blur(15px);
+    }
+  }
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    :root {
+      --fill-social: var(--solid-glass-button);
+    }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    :root {
+      --fill-social: var(--solid-glass-button);
+    }
+  }
+}
+
+@utility social-capsule {
+  @variant dark {
+    --fill-glass-button: var(--fill-social);
+    --glass-edge: var(--social-edge);
+    --glass-edge-top: var(--social-edge);
+    --glass-shadow: var(--social-shadow);
+    --glass-blur: var(--social-blur);
+  }
+}
+
+/*
+ * 提高對比, higher contrast (#203, ADR 0014). The default look keeps the colors of the prototype.
+ * When the visitor turns on 提高對比, or the system asks for more contrast and the visitor has not chosen,
+ * src/lib/applyContrast.mts sets data-contrast="more" on the root element, and these values replace
+ * the ones of the prototype that do not reach WCAG AA, or come close to it. Only semantic variables
+ * change, never a filter over the page: a filter cannot promise a ratio for each pair, and it would
+ * also change the photo, the logo and the covers. The selectors name the theme, so that a value of
+ * one theme never leaks into the other, whatever the order of the rules above.
+ */
+@layer theme {
+  :root[data-contrast='more'][data-theme='light'] {
+    --color-field-border: #85705e;
+    --field-edge-top: #85705e;
+    --color-search-border: #85705e;
+    --color-focus: #006857;
+    --fill-primary: linear-gradient(140deg, #16806f, #005d51);
+    --fill-search-button: linear-gradient(145deg, #2a9a88, #007363 78%);
+    --fill-appearance-chosen: linear-gradient(145deg, #16806f, #00695b);
+  }
+
+  :root[data-contrast='more'][data-theme='dark'] {
+    --color-field-border: #85705e;
+    --field-edge-top: #85705e;
+    --color-popup-row-selected: #0b6259cc;
+    --fill-glass-button: linear-gradient(150deg, #ffffff38, #ffffff10 42%, #ffffff28), #2014098a;
+    --fill-glass-field: linear-gradient(160deg, #ffffffeb, #fffaf0e0 55%, #ffffffd6);
+    --fill-search-button: linear-gradient(145deg, #2a9a88, #007363 78%);
+    --fill-popup-home:
+      linear-gradient(120deg, #ffdea41a, transparent 45%, #ffc1a314),
+      radial-gradient(ellipse at 70% 30%, #e4785020, transparent 65%), #6a391c66;
+    --fill-appearance-chosen: linear-gradient(145deg, #16806f, #00695b);
+  }
+
+  /* As above: glass with no blur behind it turns solid, also with higher contrast. */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    :root[data-contrast='more'][data-theme] {
+      --fill-glass-button: var(--solid-glass-button);
+      --fill-glass-field: var(--solid-glass-field);
+      --fill-popup-home: var(--solid-popup);
+    }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    :root[data-contrast='more'][data-theme] {
+      --fill-glass-button: var(--solid-glass-button);
+      --fill-glass-field: var(--solid-glass-field);
+      --fill-popup-home: var(--solid-popup);
+    }
+  }
+}
+
+/*
+ * The results page below `lg` (#193): the tablet from `md`, and the phone. The tablet reuses the
+ * toolbar, the switcher and the scrim of the wide layout (#192) with the scrim of its own prototype;
+ * the phone has the glass, the bar and the bottom sheet of the mobile prototype, with the values of
+ * the wide layout where the mobile prototype is the same or nearly (#210): its glass is the toolbar,
+ * its sheet the popover, its lines and texts those of the table and the sidebar. What stays here is
+ * what the mobile prototype draws on purpose in another way.
+ */
+@theme {
+  /* 篩選與排序 in the toolbar of the wide layout and a tablet, once something is applied. */
+  --color-tool-applied: #006857;
+  /* What is typed in the search field of a phone, and its hint. */
+  --color-phone-field-text: #30251e;
+  /* The number of books of a bookstore in the bottom sheet. */
+  --color-phone-sheet-count: #594738;
+}
+
+@layer theme {
+  :root {
+    /* The glass of the toolbar. In the dark look the mobile prototype puts a dark base under it. */
+    --fill-phone-glass: var(--fill-results-toolbar);
+    /* 篩選與排序 once the visitor does not look at everything (#210). */
+    --fill-phone-chosen: linear-gradient(#006757, #006757);
+    --phone-chosen-text: #fff;
+    /* The shade behind the bar at the bottom. */
+    --fill-phone-bar: linear-gradient(transparent, #faf2e5ea 63%);
+    /*
+     * The header once the books scroll under it. The prototype has no picture of it; this is the
+     * scrim of the page, as on the wide layout, and in the dark look the shade of a phone.
+     */
+    --fill-phone-header: var(--fill-results-scrim);
+    --phone-sheet-scrim-blur: blur(9px);
+
+    @variant dark {
+      --color-tool-applied: #96f4df;
+      --color-phone-field-text: #eee9e4;
+      --color-phone-sheet-count: #fffd;
+
+      /* The scrim of a tablet, darker at the bottom. The light one is the scrim of the page. */
+      --fill-tablet-scrim: linear-gradient(#211308a1, #191512e0 17%, #0d0a09df);
+      --fill-phone-glass: linear-gradient(145deg, #fffbef32, #ffebd00d 55%, #faf6eb24), #231c16a8;
+      --fill-phone-chosen:
+        linear-gradient(145deg, #fffbef32, #ffebd00d 55%, #faf6eb24), #005a51b8;
+      --phone-chosen-text: #9bf6e3;
+      --fill-phone-bar: linear-gradient(transparent, #150f0ac9 52%, #191511f5);
+      --fill-phone-header: linear-gradient(#110f0dec, #15110eee);
+    }
+  }
+
+  /* Without blur behind it, glass turns into the solid color of the same tone (ADR 0014). */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    :root {
+      --fill-phone-glass: var(--solid-toolbar);
+    }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    :root {
+      --fill-phone-glass: var(--solid-toolbar);
+    }
+  }
+}
+
+/* With `results-shelf` and `results-scrim`: the scrim of a tablet, which is darker at the bottom. */
+@utility results-tablet {
+  @variant dark {
+    --fill-results-scrim: var(--fill-tablet-scrim);
+    --results-scrim-blur: blur(5px);
+  }
+}
+
+/*
+ * With `results-shelf` and `results-scrim`: on a phone, the dark prototype shades the photo itself
+ * and lays a light tint over it, without the blur of the larger layouts.
+ */
+@utility results-phone {
+  @variant dark {
+    --results-shade: linear-gradient(#18120e99, #110f0dec 19%, #15110eee 79%, #1c130c94);
+    --fill-results-scrim: linear-gradient(#0d0c0b22, #0d0b094d);
+    --results-scrim-blur: blur(4px);
+  }
+}
+
+@utility phone-header-scrolled {
+  background: var(--fill-phone-header);
+  -webkit-backdrop-filter: var(--header-blur);
+  backdrop-filter: var(--header-blur);
+}
+
+/* The round buttons of a phone. */
+@utility glass-phone {
+  --glass-tint: transparent;
+  border: 1px solid var(--toolbar-edge);
+  border-top-color: var(--toolbar-edge-top);
+  background:
+    linear-gradient(var(--glass-tint), var(--glass-tint)),
+    var(--phone-glass-fill, var(--fill-phone-glass));
+  box-shadow: var(--toolbar-shadow);
+  color: var(--phone-glass-text, var(--color-text));
+  -webkit-backdrop-filter: var(--toolbar-blur);
+  backdrop-filter: var(--toolbar-blur);
+
+  &:is(button):not(:disabled):hover {
+    --glass-tint: var(--color-glass-hover);
+  }
+}
+
+/* The search field of a phone: its glass, with the border of the results page's field (ADR 0014). */
+@utility phone-field {
+  border: 1px solid var(--color-search-border);
+  background: var(--fill-phone-glass);
+  box-shadow: var(--toolbar-shadow);
+  -webkit-backdrop-filter: var(--toolbar-blur);
+  backdrop-filter: var(--toolbar-blur);
+}
+
+/* With `glass-phone`: 篩選與排序 once the visitor does not look at everything (#210). */
+@utility phone-chosen {
+  --phone-glass-fill: var(--fill-phone-chosen);
+  --phone-glass-text: var(--phone-chosen-text);
+}
+
+@utility phone-bar {
+  background: var(--fill-phone-bar);
+}
+
+/* The bottom sheet of a phone, and what is behind it. */
+@utility glass-sheet-phone {
+  border: 1px solid var(--results-popup-edge);
+  border-top-color: var(--results-popup-edge-top);
+  background: var(--fill-results-popup);
+  box-shadow: var(--results-popup-shadow);
+  color: var(--color-results-popup-text);
+  text-shadow: var(--popup-text-shadow);
+  -webkit-backdrop-filter: var(--results-popup-blur);
+  backdrop-filter: var(--results-popup-blur);
+}
+
+@utility phone-sheet-scrim {
+  background: var(--color-scrim-results);
+  -webkit-backdrop-filter: var(--phone-sheet-scrim-blur);
+  backdrop-filter: var(--phone-sheet-scrim-blur);
+}
+
+@utility phone-sheet-row {
+  border: 1px solid var(--color-results-rule-strong);
+  background: var(--color-popup-row);
+}
+
+/*
+ * 提高對比 for the chosen bookstore in 切換書店 and the sidebar: its focus outline is drawn on its
+ * green fill, where the focus color has 1.9:1, so it turns white there (#193).
+ */
+:root[data-contrast='more'] .bookstore-tab[data-state='active'] {
+  outline-color: #fff;
+}
+
+/*
+ * The photo behind a phone loads once its results are painted (src/pages/results/resultsPaint.ts), so
+ * that it does not slow down their largest content; the preview stays until then (#193).
+ */
+:root:not(.results-painted) .results-phone.shelf-backdrop {
+  --shelf-avif: var(--shelf-preview);
+  --shelf-webp: var(--shelf-preview);
+}
+
+/*
+ * The loading animations (#198, docs/redesign-spec.md 2.4): the lines of Book Street and of the mini
+ * spines, which the SVG files read from `--book-street-color`, and the message of a running search.
+ * From a tablet up, the dark look puts the message in a glass card; the light look and a phone have
+ * none. The messages of a search without books (#194) are the same card.
+ */
+@theme {
+  --color-loading-art: #007669;
+  /* Behind the spines of the chosen bookstore, whose green would hide them in the light look. */
+  --color-loading-art-backdrop: #eefff8;
+  --color-loading-text: #30251e;
+  --color-loading-title: #30251e;
+}
+
+@layer theme {
+  :root {
+    --fill-loading-card: none;
+    --loading-card-border: 0px;
+    --loading-card-edge: transparent;
+    --loading-card-edge-top: transparent;
+    --loading-card-shadow: none;
+    --loading-card-blur: none;
+
+    @variant dark {
+      --color-loading-art: #78ead3;
+      --color-loading-art-backdrop: transparent;
+      --color-loading-text: #efe2d7;
+      --color-loading-title: #fff;
+      --fill-loading-card: linear-gradient(120deg, #483628a8, #140f0de0 90%);
+      --loading-card-border: 1px;
+      --loading-card-edge: #fff4;
+      --loading-card-edge-top: #ffffff70;
+      --loading-card-shadow: inset 0 1px 1px #ffffff1a, 0 8px 18px #15080033;
+      --loading-card-blur: blur(26px) saturate(116%);
+    }
+  }
+}
+
+@utility loading-art {
+  --book-street-color: var(--color-loading-art);
+}
+
+@utility loading-card {
+  border-radius: 23px;
+  color: var(--color-loading-text);
+
+  @variant md {
+    border: var(--loading-card-border) solid var(--loading-card-edge);
+    border-top-color: var(--loading-card-edge-top);
+    background: var(--fill-loading-card);
+    box-shadow: var(--loading-card-shadow);
+    -webkit-backdrop-filter: var(--loading-card-blur);
+    backdrop-filter: var(--loading-card-blur);
+  }
+}
+
+/*
+ * The results page when it has no books to show, or not all of them (#194, docs/redesign-spec.md
+ * 3.2 and 4.1). The message in the middle of the results is a `loading-card`, like the message of a
+ * running search; here are the icon above it, its action, the notice of a partial failure above the
+ * books, the warning of a bookstore that failed, and the placeholder of a cover that did not load.
+ * The values are the ones of the prototype; the notice has its colors from ADR 0014.
+ */
+@theme {
+  /* The orange triangle of a bookstore that failed, and its exclamation mark, in both looks. */
+  --color-warning-mark: #ffb447;
+  --color-on-warning-mark: #40220b;
+  /* The icon above a message, and the text of its action. */
+  --color-message-icon: #006857;
+  --color-on-message-action: #fff;
+}
+
+@layer theme {
+  :root {
+    /* The light prototype draws the action of a message with the main color. */
+    --fill-message-action: var(--fill-primary);
+    --message-action-edge: transparent;
+    /* The place of a cover that did not load. */
+    --fill-cover-placeholder: #ffffff11;
+
+    @variant dark {
+      --color-message-icon: #9eefdf;
+      --color-on-message-action: #bdffef;
+      --fill-message-action: linear-gradient(#88f7df20, #88f7df20);
+      --message-action-edge: #a8f8e58a;
+    }
+  }
+}
+
+@utility message-action {
+  border: 1px solid var(--message-action-edge);
+  background: var(--fill-message-action);
+  color: var(--color-on-message-action);
+}
+
+/* 重試 of one bookstore: the prototype draws it in a solid green, in both looks. */
+@utility message-action-solid {
+  --fill-message-action: #10695e;
+  --color-on-message-action: #f2fffa;
+}
+
+/* The notice of a partial failure: the glass edge of the message, and the colors of a notice. */
+@utility results-notice {
+  border: 1px solid #fff4;
+  border-top-color: #ffffff70;
+  background: var(--color-notice);
+  box-shadow: inset 0 1px 1px #ffffff1a, 0 8px 18px #15080033;
+  color: var(--color-on-notice);
+  -webkit-backdrop-filter: blur(26px) saturate(116%);
+  backdrop-filter: blur(26px) saturate(116%);
+}
+
+/* On the green of the chosen bookstore, the warning gets a shadow that keeps its edge apart. */
+@utility warning-mark {
+  :where([data-state='active']) & {
+    filter: drop-shadow(0 1px 1px #35200655);
+  }
+}
+
+/*
+ * 提高對比: the orange triangle has less than 3:1 on the light sidebar, so it gets a darker edge
+ * there (WCAG 1.4.11). The exclamation mark inside has 8:1 on the orange in both looks.
+ */
+:root[data-contrast='more'][data-theme='light'] .fill-warning-mark {
+  stroke: #a35400;
+  stroke-width: 1.2px;
+}
+
+@utility cover-placeholder {
+  background: var(--fill-cover-placeholder);
+}
+
+/*
+ * The prototype dims the sidebar while the search runs, has failed or has no record. With 提高對比 it
+ * keeps its full contrast.
+ */
+:root:not([data-contrast='more']) .results-dimmed {
+  opacity: 0.6;
+}
+
+/*
+ * The search field of the results page while its keyword is edited (#195): the selected keyword,
+ * 清除, the keys that the wide toolbar shows (⌘ K and ↵), and on a phone the band of the field above
+ * the keyboard. In the light look, and on a phone, the prototype keeps the border of the field;
+ * 提高對比 shows the focus there.
+ */
+@theme {
+  --color-search-selection: #abdcff;
+  --color-on-search-selection: #142c36;
+}
+
+@layer theme {
+  :root {
+    --search-editing-edge: var(--color-search-border);
+    --search-editing-shadow: var(--toolbar-shadow);
+    --fill-search-clear: #48362315;
+    --fill-search-key: #48362315;
+    --search-key-edge: #fff3;
+    --fill-phone-editing: #e4e0dbef;
+    --phone-editing-outline: none;
+    /* How much the results dim while the keyword is edited, as `.editing .lines` of the prototype. */
+    --editing-results-opacity: 0.55;
+
+    @variant dark {
+      --color-search-selection: #2587bc;
+      --color-on-search-selection: #fff;
+      --search-editing-edge: #83e9d5;
+      --search-editing-shadow: 0 0 0 3px #20bfab45, inset 0 1px 3px #fff3;
+      --fill-search-clear: #fff9;
+      --fill-search-key: #0003;
+      --fill-phone-editing: #1d1917aa;
+    }
+  }
+
+  :root[data-contrast='more'][data-theme='light'] {
+    --search-editing-edge: var(--color-focus);
+  }
+
+  /* The dimmed results would be below WCAG AA, and their links still work. */
+  :root[data-contrast='more'] {
+    --phone-editing-outline: 2px solid var(--color-focus);
+    --editing-results-opacity: 1;
+  }
+}
+
+/*
+ * With `glass-search-field`. Variables, not the properties themselves: the order of the two
+ * utilities in the built CSS is not the order of this file.
+ */
+@utility search-field-editing {
+  --search-field-edge: var(--search-editing-edge);
+  --search-field-shadow: var(--search-editing-shadow);
+}
+
+@utility editing-dimmed {
+  opacity: var(--editing-results-opacity);
+}
+
+/* Takes presses up to 6px around a small button, at least 24px of WCAG 2.5.8, and draws nothing. */
+@utility press-area {
+  position: relative;
+
+  &::before {
+    position: absolute;
+    inset: -6px;
+    content: '';
+  }
+}
+
+@utility search-clear {
+  background: var(--fill-search-clear);
+  color: #33291f;
+}
+
+@utility search-key {
+  border: 1px solid var(--search-key-edge);
+  border-radius: 6px;
+  padding: 2px 6px;
+  background: var(--fill-search-key);
+  color: var(--color-text-muted);
+  font-family: system-ui, sans-serif;
+  font-size: 13px;
+}
+
+/*
+ * The field of a phone while it is edited and has the focus. The prototype shows nothing more;
+ * 提高對比 shows the focus outline, as on the field that is not edited.
+ */
+@utility phone-field-editing {
+  outline: var(--phone-editing-outline);
+  outline-offset: 2px;
+}
+
+@utility phone-editing-bar {
+  background: var(--fill-phone-editing);
+}
+
+/*
+ * 篩選與排序 of the results page (#196): the menu, 篩選書店 and 排序方式. The glass is the one of the
+ * other panels of the results page. In the dark look the rows, the marks and the buttons are the
+ * ones of the home page; in the light look the prototype draws them in its own colors.
+ */
+@theme {
+  /* The applied setting on the right of a row of the menu. */
+  --color-menu-value: #655446;
+}
+
+@layer theme {
+  :root {
+    --results-dialog-scrim-blur: blur(6px);
+    --results-popup-row: transparent;
+    --results-popup-order-row: #ffffff40;
+    --results-popup-row-selected: #00887611;
+    --results-popup-green: #006657;
+    --results-popup-action: #006859;
+    --results-popup-mark-edge: #998c7d;
+    --results-popup-button-edge: #65492f40;
+    /* A bookstore that is out of service, which the prototype fills as in the dark look. */
+    --results-popup-row-disabled: #20151066;
+    --results-popup-row-disabled-edge: #fff4;
+    --results-popup-row-disabled-opacity: 0.48;
+    --results-popup-lock: #fff;
+    /* A condition that is applied, below the header of a tablet. */
+    --applied-token-fill: #096b5dcc;
+    --applied-token-text: #aeffec;
+
+    @variant dark {
+      --color-menu-value: #e6dcd3;
+    }
+  }
+
+  :root[data-contrast='more'] {
+    --applied-token-fill: #075a4e;
+    --results-popup-mark-edge: #766857;
+    --results-popup-row-disabled: #6c56351c;
+    --results-popup-row-disabled-edge: #62584a73;
+    --results-popup-row-disabled-opacity: 0.68;
+    --results-popup-lock: var(--color-text);
+  }
+}
+
+/* In the middle of the results page, behind 篩選書店. */
+@utility results-dialog-scrim {
+  background: var(--color-scrim-results);
+  -webkit-backdrop-filter: var(--results-dialog-scrim-blur);
+  backdrop-filter: var(--results-dialog-scrim-blur);
+}
+
+/* With `glass-popup-results` or `glass-sheet-phone`: the colors of what is inside the panel. */
+@utility popup-results {
+  text-shadow: var(--popup-text-shadow);
+
+  [data-theme='light'] & {
+    --popup-divider: var(--color-results-rule-strong);
+    --color-popup-text-muted: var(--color-menu-value);
+    --color-popup-row: var(--results-popup-row);
+    --popup-row-edge: var(--color-results-rule-strong);
+    --color-popup-row-selected: var(--results-popup-row-selected);
+    --popup-row-selected-edge: var(--color-results-rule-strong);
+    --color-on-popup-row-selected: var(--results-popup-green);
+    --popup-text-action: var(--results-popup-green);
+    --color-checkbox-border: var(--results-popup-mark-edge);
+    --popup-mark: var(--results-popup-action);
+    --popup-radio-ring: #fff;
+    --popup-radio-inset: 3px;
+    --popup-secondary-fill: var(--popup-close-fill);
+    --popup-secondary-edge: var(--results-popup-button-edge);
+    --fill-popup-action: var(--results-popup-action);
+    --popup-primary-edge: var(--results-popup-action);
+    --popup-primary-shadow: none;
+  }
+
+  [data-theme='light'] & [role='checkbox']:disabled {
+    --popup-row-disabled: var(--results-popup-row-disabled);
+    --popup-row-disabled-edge: var(--results-popup-row-disabled-edge);
+    --popup-row-disabled-text: var(--color-text);
+    --popup-row-disabled-opacity: var(--results-popup-row-disabled-opacity);
+    --color-popup-note: var(--results-popup-lock);
+  }
+
+  /* The orders: on a light fill, and on a phone taller and thinner than on the home page. */
+  [data-theme='light'] & [role='radio']:not([data-state='checked']) {
+    --color-popup-row: var(--results-popup-order-row);
+  }
+
+  @media (width < 48rem) {
+    & [role='radio'] {
+      --popup-row-weight: 400;
+      height: 55px;
+    }
+  }
+}
+
+@utility applied-token {
+  background: var(--applied-token-fill);
+  color: var(--applied-token-text);
+
+  &:hover {
+    background: linear-gradient(var(--color-glass-hover), var(--color-glass-hover)), var(--applied-token-fill);
+  }
+}
+
+/*
+ * 更多操作 of the results page (#197): what 分享搜尋結果 adds to the other panels. The circles of the
+ * sites have the same colors in both looks.
+ */
+@theme {
+  --color-share-facebook: #1768dc;
+  --color-share-line: #02883c;
+  --color-share-linkedin: #1666ad;
+  --color-share-reddit: #dc4717;
+  --color-share-telegram: #1886b9;
+  --color-share-x: #151515;
+  --color-on-share: #fff;
+  /* The box of the link. */
+  --color-share-link: #fff9;
+  --color-share-link-edge: #66544138;
+  /* 複製失敗，請手動複製上方連結. */
+  --color-share-note: #594738;
+}
+
+@layer theme {
+  :root {
+    @variant dark {
+      --color-share-link: #0003;
+      --color-share-link-edge: #fff4;
+      --color-share-note: #fff;
+    }
+  }
 }
