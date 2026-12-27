@@ -4,6 +4,7 @@ import { phoneCircleClassName } from '@/components/glass';
 import { ChevronDownIcon, FilterIcon, MoreIcon, SearchIcon } from '@/components/icons';
 import { useSearchShortcut } from '@/hooks/useSearchShortcut';
 import { useIsScrolledPast } from '@/lib/layout';
+import { sitePart } from '@/lib/siteParts';
 import { backToTopFrom, PhoneBackToTop } from './BackToTop';
 import {
   type BookstoreEntry,
@@ -21,8 +22,8 @@ import SearchField from './SearchField';
 import { describePhoneView, describeSearch, isAnyApplied } from './searchSummary';
 
 // The menus load after the results are painted, unless the page showed another layout before.
-const PhoneMoreMenu = lazy(() => import('./MoreMenu'));
-const PhoneFilterMenu = lazy(() => import('./FilterSortMenu'));
+const PhoneMoreMenu = lazy(sitePart(() => import('./MoreMenu')));
+const PhoneFilterMenu = lazy(sitePart(() => import('./FilterSortMenu')));
 
 interface PhoneLayoutProps {
   search: ReturnType<typeof useCurrentSearch>;

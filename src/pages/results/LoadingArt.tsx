@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useState } from 'react';
 import miniSpines from '@/assets/loading/mini-spines.svg?raw';
+import { sitePart } from '@/lib/siteParts';
 
 /** Sizes the SVG to its host. The SVG files of the prototype stay as they are. */
 const hostStyle = '<style>svg{display:block;width:100%;height:auto}</style>';
@@ -36,14 +37,15 @@ export const MiniSpines = ({ className = '' }: { className?: string }) => (
   <ShadowSvg svg={miniSpines} className={`aspect-[48/28] w-[48px] shrink-0 ${className}`} />
 );
 
+const loadBookStreet = sitePart(() => import('@/assets/loading/book-street.svg?raw'));
+
 /**
  * The large file of Book Street loads on its own, once the page with its place is painted: the
- * largest content of a page that opens with a search does not wait for it, and a search that ends
- * before that never loads it. Its place stays empty when the file cannot load, such as without a
- * connection: a picture is no reason to lose the page.
+ * largest content of a page that opens with a search does not wait for it. Its place stays empty
+ * when the file cannot load, such as without a connection: a picture is no reason to lose the page.
  */
 const BookStreetArt = lazy(() =>
-  import('@/assets/loading/book-street.svg?raw').then(
+  loadBookStreet().then(
     ({ default: svg }) => ({
       default: ({ className }: { className: string }) => (
         <ShadowSvg svg={svg} className={className} />

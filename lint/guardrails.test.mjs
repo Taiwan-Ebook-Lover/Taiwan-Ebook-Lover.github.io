@@ -278,6 +278,18 @@ const samples = {
       [page, "import type { IconDefinition } from '@fortawesome/fontawesome-svg-core';"],
     ],
   },
+  'guardrails/no-late-part': {
+    fails: [
+      [page, "const Part = lazy(() => import('./Part'));"],
+      ['src/router.tsx', "const Part = lazyRouteComponent(() => import('@/pages/Part'));"],
+      [page, "const open = () => import('./Part').then(({ show }) => show());"],
+    ],
+    passes: [
+      [page, "const Part = lazy(sitePart(() => import('./Part')));"],
+      ['src/lib/monitoring.ts', "const load = () => import('./sentry');"],
+      [page, "type Part = typeof import('./Part');"],
+    ],
+  },
   'guardrails/no-hardcoded-color': {
     fails: [
       [page, "const box = { backgroundColor: 'white' };"],

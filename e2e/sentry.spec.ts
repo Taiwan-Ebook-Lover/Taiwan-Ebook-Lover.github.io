@@ -95,6 +95,17 @@ test('SDK 載入前的錯誤與搜尋也會送出', async ({ page, api, sentry }
     .toMatchObject({ method: 'GET', statusCode: 200, response: { body: { id } } });
 });
 
+// A Release that lacks a file breaks the page for everyone, so this must never be ignored.
+test('網站少了檔案時送出錯誤', async ({ page, api, sentry }) => {
+  const { id } = api.addRecord('小王子');
+  await page.route(/\/assets\/WideLayout-[\w-]+\.js$/, (route) => route.fulfill({ status: 404 }));
+  await page.goto(`/searches/${id}`);
+
+  await expect
+    .poll(() => sentry.errorMessages)
+    .toContainEqual(expect.stringContaining('Failed to fetch dynamically imported module'));
+});
+
 test('搜尋完成時，失敗的書店送一次訊息，重新開啟紀錄不再送', async ({ page, sentry }) => {
   await page.goto('/');
   await searchFor(page, '小王子');

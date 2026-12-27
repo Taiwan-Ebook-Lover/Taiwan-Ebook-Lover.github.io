@@ -16,12 +16,15 @@ import {
   validateOrder,
   validateSearchSettings,
 } from '@/lib/searchParams';
+import { sitePart } from '@/lib/siteParts';
 import HomePage from '@/pages/home/HomePage';
 import SearchLoading from '@/pages/results/SearchLoading';
 import RootLayout from '@/pages/RootLayout';
 
-const ResultsLayout = lazyRouteComponent(() => import('@/pages/results/ResultsLayout'));
-const ResultsPage = lazyRouteComponent(() => import('@/pages/results/ResultsPage'));
+const ResultsLayout = lazyRouteComponent(
+  sitePart(() => import('@/pages/results/ResultsLayout')),
+);
+const ResultsPage = lazyRouteComponent(sitePart(() => import('@/pages/results/ResultsPage')));
 
 const rootRoute = createRootRoute({ component: RootLayout });
 
@@ -46,7 +49,7 @@ const resultsOptions = {
   pendingComponent: SearchLoading,
   // Loads with the results, so that the code of the home page does not grow.
   errorComponent: lazyRouteComponent(
-    () => import('@/pages/results/ResultsMessage'),
+    sitePart(() => import('@/pages/results/ResultsMessage')),
     'FailedSearch',
   ),
 };

@@ -195,6 +195,17 @@ export const guardrails = {
       },
     ],
   },
+  'no-late-part': {
+    files: source,
+    ignores: ['src/lib/monitoring.ts'],
+    restrictions: [
+      {
+        selector: "ImportExpression:not(CallExpression[callee.name='sitePart'] ImportExpression)",
+        message:
+          'A Deploy removes the files of the Release before it, so a page that is still open cannot load this part later. Write `sitePart(() => import(...))`, which also loads it once the page has settled. See docs/adr/0015-open-pages-survive-a-deploy.md.',
+      },
+    ],
+  },
   'no-hardcoded-color': {
     files: source,
     restrictions: [

@@ -1,4 +1,5 @@
 import type { Bookstore } from '@/api/bookstores';
+import { pageSettled } from './pageSettled';
 
 type Sentry = typeof import('./sentry');
 
@@ -19,19 +20,13 @@ export interface FetchCall {
   endTimestamp: number;
 }
 
-// Long enough for the page to show its content first. Loading the SDK earlier makes the LCP
-// more than half a second slower.
-const loadDelayMs = 3000;
-
 let loadNow = () => {};
 
-/** Resolves when the page has been loaded for a while, or earlier when `loadNow` is called. */
+/** Resolves when the page has settled, or earlier when `loadNow` is called. */
 const readyForSentry = () =>
   new Promise<void>((resolve) => {
     loadNow = resolve;
-    const wait = () => setTimeout(resolve, loadDelayMs);
-    if (document.readyState === 'complete') wait();
-    else window.addEventListener('load', wait, { once: true });
+    void pageSettled().then(resolve);
   });
 
 // Never in development, because `vite` also reads the DSN from a local `.env` file.

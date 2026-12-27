@@ -21,6 +21,7 @@ ADR 0003 到 0011 的決定只寫在文件裡，`eslint.config.mjs` 只有各套
 | `no-bracket-parameter`   | 在 `src/api/` 寫 `bookstores[]` 參數                           | 本 ADR                           | 無                                                       |
 | `no-retired-package`     | 引入已移除的套件                                               | ADR 0004、0005、0006、0007、0011 | 無                                                       |
 | `no-icon-index`          | 從 Font Awesome 的 index 引入圖示                              | 本 ADR                           | 無                                                       |
+| `no-late-part`           | 沒有用 `sitePart` 包起來的 `import()`                          | ADR 0015                         | `src/lib/monitoring.ts`                                  |
 | `no-hardcoded-color`     | 寫死的色值、CSS 具名色與 Tailwind 任意色值                     | ADR 0004                         | 無（色值寫在 `src/index.css`）                           |
 | `no-default-palette`     | Tailwind 預設色票的 class，例如 `bg-white`、`text-gray-600`    | ADR 0004                         | 無                                                       |
 | `no-focused-test`        | `test.only`、`describe.only`                                   | ADR 0008                         | 無                                                       |

@@ -8,6 +8,7 @@ import { requestKeywordEdit } from '@/hooks/useSearchShortcut';
 import { outbound, track } from '@/lib/analytics';
 import { useIsWideLayout } from '@/lib/layout';
 import type { Order } from '@/lib/searchParams';
+import { sitePart } from '@/lib/siteParts';
 import { countBooks, toOutcome } from './bookstoreEntries';
 import { useCurrentOrder } from './currentSearch';
 import ResultsList from './ResultsList';
@@ -25,7 +26,7 @@ import { KeywordLoading, RetryLoading } from './SearchLoading';
 import { useRetry } from './useRetry';
 
 // Only the wide layout has the table.
-const ResultsTable = lazy(() => import('./ResultsTable'));
+const ResultsTable = lazy(sitePart(() => import('./ResultsTable')));
 
 /** Books without a price come last in both directions. */
 const compareByPrice = (order: Order) => (a: Book, b: Book) => {
