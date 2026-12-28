@@ -302,8 +302,13 @@ for (const { width, summary } of [
     api.bookstores = api.bookstores.map((store) => (store.id === pubu.id ? longest : store));
     const [book] = api.addRecord('小王子', [pubu.id]).results[0].books;
     api.answers[pubu.id] = Array.from({ length: 120 }, () => book);
+    // Choosing a bookstore scrolls to the top, and a smooth scroll could go on after the test has
+    // scrolled down.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setViewportSize({ width, height: 800 });
     await openRecord(page, api, [readmoo.id, kobo.id, pubu.id], '?order=priceAsc');
+    // The code of the table loads on its own. Without the books the page is too short to scroll.
+    await expect(page.getByRole('table')).toBeVisible();
     const header = page.getByRole('banner');
 
     for (const name of ['全部結果', 'Google Play 圖書']) {

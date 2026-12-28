@@ -57,6 +57,9 @@ const chooseBookstore = async (page: Page, layout: Layout, name: string) => {
   await openList(page, layout);
   await tab(page, name).click();
   await expect(page.getByRole('dialog', { name: '切換書店' })).toBeHidden();
+  // The switcher gives the focus back a moment after it closed, and would take it from what a test
+  // focuses before that.
+  if (layout !== 'desktop') await expect(bookstoreSwitcher(page)).toBeFocused();
 };
 
 /** Goes back to the whole search: 全部書店, or on a phone 查看全部結果 at the end of the sheet. */

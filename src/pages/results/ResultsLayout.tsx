@@ -9,6 +9,7 @@ import { track } from '@/lib/analytics';
 import { useResultsLayout } from '@/lib/layout';
 import { scrollToTop } from '@/lib/scroll';
 import { setSidebarCollapsed, useIsSidebarCollapsed } from '@/lib/sidebar';
+import { sitePart } from '@/lib/siteParts';
 import {
   type BookstoreEntry,
   hasRecord,
@@ -25,9 +26,9 @@ import PhoneLayout from './PhoneLayout';
 import { PartialFailureNotice } from './ResultsMessage';
 import { allBookstores, resultsHeadingId, ResultsViewContext } from './resultsView';
 
-// Phones never load the code of the larger layouts, which keeps the results quick to show there.
-const TabletLayout = lazy(() => import('./TabletLayout'));
-const WideLayout = lazy(() => import('./WideLayout'));
+// A phone shows its results without waiting for the code of the larger layouts.
+const TabletLayout = lazy(sitePart(() => import('./TabletLayout')));
+const WideLayout = lazy(sitePart(() => import('./WideLayout')));
 
 /**
  * The results page around its routes: the search that the visitor can change, the bookstore they
