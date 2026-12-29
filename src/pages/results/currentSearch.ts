@@ -81,7 +81,7 @@ export const useCurrentSearch = () => {
     applyOrder: (next: Order | undefined) => {
       if (next === order) return;
       track('change_order', { order: orderName(next) });
-      navigate({
+      void navigate({
         to: '.',
         search: (previous) => ({ ...previous, order: next }),
         state: sameRun,

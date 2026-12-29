@@ -44,7 +44,7 @@ test('對真實 API 搜尋，結果頁與 API 回應一致，重新整理後還�
   await searchFor(page, '小王子');
   const response = await responsePromise;
   expect(response.ok()).toBe(true);
-  const results = shownResults(await response.json());
+  const results = shownResults((await response.json()) as SearchResponse);
   const total = results.reduce((sum, { books }) => sum + books.length, 0);
 
   const expectSameSearch = async () => {
@@ -75,7 +75,7 @@ for (const selected of [['樂天 kobo'], ['Readmoo 讀墨', '樂天 kobo']]) {
     await searchFor(page, '小王子');
     const response = await responsePromise;
     expect(response.ok()).toBe(true);
-    const { results }: SearchResponse = await response.json();
+    const { results } = (await response.json()) as SearchResponse;
 
     expect(results.map(({ bookstore }) => bookstore.displayName).sort()).toEqual(
       [...selected].sort(),

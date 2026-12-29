@@ -130,7 +130,7 @@ const SharePanel = ({ look, onCloseAutoFocus, description }: SharePanelProps) =>
       primaryAction={
         <button
           type="button"
-          onClick={copyLink}
+          onClick={() => void copyLink()}
           className={`${popupPrimaryActionClassName} gap-[6px] md:gap-[10px]`}
         >
           <CopyIcon className="h-[1.22em] w-[14px] shrink-0 md:ml-[4px] md:w-[16px]" />

@@ -28,6 +28,8 @@ ADR 0003 到 0011 的決定只寫在文件裡，`eslint.config.mjs` 只有各套
 | `no-unexplained-skip`    | 沒有條件與理由的 `test.skip`、`test.fixme`                     | ADR 0008                         | 無                                                       |
 | `no-fixed-wait`          | `page.waitForTimeout`                                          | 本 ADR                           | 無                                                       |
 
+TypeScript 檔使用 typescript-eslint 的 `recommendedTypeChecked` 規則集，這些規則會讀型別：沒有處理的 Promise、來自 `JSON.parse` 或 `response.json()` 的 `any`、把物件直接轉成字串等。`redirect()` 是 TanStack Router 要求用 `throw` 丟出的值，所以 `only-throw-error` 放行它的型別。
+
 `eslint.config.mjs` 另外用現成的規則禁止繞過檢查：非空斷言 `!`、沒有說明的 `@ts-expect-error`、沒有指名規則或理由的停用註解、已經沒有作用的停用註解，以及用註解改規則設定。
 
 標示「本 ADR」的決定，理由如下：
@@ -67,4 +69,7 @@ ADR 0003 到 0011 的決定只寫在文件裡，`eslint.config.mjs` 只有各套
 - 放行是以檔案為單位。色值規則可能誤認文字裡的 `#150` 這類編號，遇到時改寫文字，或調整規則的樣式並補上樣本。
 - ESLint 只讀 JavaScript 與 TypeScript。`index.html` 與 `404.html` 的 `theme-color` 必須在 CSS 載入前就有固定色值，不在檢查範圍。`src/index.css` 以外的 CSS 檔也不會被檢查，所以樣式檔維持只有這一個。
 - 違規樣本裡有 Tailwind class。Tailwind 預設掃描整個 repo，會把樣本編進網站的 CSS，所以 `src/index.css` 指定只掃描 `src/`。
+- 讀型別的規則要先載入 `tsconfig`，`pnpm lint` 從大約 7 秒變成 14 秒，pre-commit 也一樣。
+- `guardrails/*` 的樣本是不存在的檔案，沒有 `tsconfig` 涵蓋，所以樣本檢查關閉讀型別的規則。之後的自訂規則如果要讀型別，樣本要改成真的檔案。
+- `as` 仍然可以把 `any` 或 `unknown` 斷言成任何型別，lint 不會擋。API 回應的實際內容仍然沒有在執行時檢查。
 - commit hook 可以用 `--no-verify` 跳過，真正擋得住的是 PR 的 ESLint check。

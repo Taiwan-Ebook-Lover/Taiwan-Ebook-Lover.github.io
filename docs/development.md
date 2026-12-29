@@ -17,6 +17,6 @@ pnpm build
 
 ## Lint 規則
 
-`pnpm lint` 除了各套件的推薦規則，還會擋下違反 ADR 的寫法，例如直接使用 `useEffect`、寫死顏色、引入已移除的套件。錯誤訊息會寫明原因與該改用什麼。
+`pnpm lint` 除了各套件的推薦規則（TypeScript 檔包含會讀型別的規則），還會擋下違反 ADR 的寫法，例如直接使用 `useEffect`、寫死顏色、引入已移除的套件。錯誤訊息會寫明原因與該改用什麼。
 
 這些規則定義在 [`lint/guardrails.mjs`](../lint/guardrails.mjs)，每條都有違規樣本，`pnpm lint` 會先確認樣本仍然被擋下。例外寫成規則的放行路徑，不用 `eslint-disable`。新增或放寬規則的做法見 [ADR 0012](adr/0012-lint-guardrails.md)。

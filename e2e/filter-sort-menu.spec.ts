@@ -46,7 +46,7 @@ const openRecord = async (page: Page, api: MockApi, ids: string[] = [], query = 
 
 const boxOf = async (locator: ReturnType<Page['getByRole']>) => {
   const box = await locator.boundingBox();
-  if (!box) throw new Error(`${locator} is not on the page.`);
+  if (!box) throw new Error(`${locator.toString()} is not on the page.`);
   return { ...box, right: box.x + box.width, bottom: box.y + box.height };
 };
 

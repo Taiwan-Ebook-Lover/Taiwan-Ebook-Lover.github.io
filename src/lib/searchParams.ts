@@ -67,7 +67,9 @@ export const stringifySearch = (search: SearchParams): string => {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(search)) {
     for (const item of [value].flat()) {
-      if (item !== undefined && item !== null) params.append(key, String(item));
+      if (item === undefined || item === null) continue;
+      // A number reads the same as with `String`, and an object is not `[object Object]`.
+      params.append(key, typeof item === 'string' ? item : JSON.stringify(item));
     }
   }
   const text = params.toString();
