@@ -4,21 +4,11 @@
   <a href="https://github.com/semantic-release/semantic-release">
     <img alt="semantic-release: angular" src="https://img.shields.io/badge/semantic--release-angular-e10079?logo=semantic-release">
   </a>
-  <br />
-  <a href="https://sonarcloud.io/summary/new_code?id=Taiwan-Ebook-Lover_Taiwan-Ebook-Lover.github.io">
-    <img alt="Lines of Code" src="https://sonarcloud.io/api/project_badges/measure?project=Taiwan-Ebook-Lover_Taiwan-Ebook-Lover.github.io&metric=ncloc"/>
+  <a href="https://github.com/Taiwan-Ebook-Lover/Taiwan-Ebook-Lover.github.io/actions/workflows/github-code-scanning/codeql">
+    <img alt="CodeQL" src="https://github.com/Taiwan-Ebook-Lover/Taiwan-Ebook-Lover.github.io/actions/workflows/github-code-scanning/codeql/badge.svg">
   </a>
-  
-  <a href="https://sonarcloud.io/summary/new_code?id=Taiwan-Ebook-Lover_Taiwan-Ebook-Lover.github.io">
-    <img alt="Maintainability Rating" src="https://sonarcloud.io/api/project_badges/measure?project=Taiwan-Ebook-Lover_Taiwan-Ebook-Lover.github.io&metric=sqale_rating"/>
-  </a>
-  
-  <a href="https://sonarcloud.io/summary/new_code?id=Taiwan-Ebook-Lover_Taiwan-Ebook-Lover.github.io">
-    <img alt="Reliability Rating" src="https://sonarcloud.io/api/project_badges/measure?project=Taiwan-Ebook-Lover_Taiwan-Ebook-Lover.github.io&metric=reliability_rating"/>
-  </a>
-  
-  <a href="https://sonarcloud.io/summary/new_code?id=Taiwan-Ebook-Lover_Taiwan-Ebook-Lover.github.io">
-    <img alt="Security Rating" src="https://sonarcloud.io/api/project_badges/measure?project=Taiwan-Ebook-Lover_Taiwan-Ebook-Lover.github.io&metric=security_rating"/>
+  <a href="https://scorecard.dev/viewer/?uri=github.com/Taiwan-Ebook-Lover/Taiwan-Ebook-Lover.github.io">
+    <img alt="OpenSSF Scorecard" src="https://api.scorecard.dev/projects/github.com/Taiwan-Ebook-Lover/Taiwan-Ebook-Lover.github.io/badge">
   </a>
 </p>
 
@@ -46,5 +36,3 @@ Chrome 與 Edge 111、Firefox 128、Safari 與 iOS 16.4，以及更新的版本�
 如果你喜歡這個服務，歡迎在 [Twitter 上跟隨我們](https://twitter.com/TaiwanEBook)！❤
 
 想參與開發，請從 [`AGENTS.md`](AGENTS.md) 開始。
-
-[![SonarCloud](https://sonarcloud.io/images/project_badges/sonarcloud-white.svg)](https://sonarcloud.io/summary/new_code?id=Taiwan-Ebook-Lover_Taiwan-Ebook-Lover.github.io)
