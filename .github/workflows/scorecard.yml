@@ -1,0 +1,43 @@
+name: Scorecard
+
+# OpenSSF Scorecard checks how the repository guards against supply-chain attacks, such as
+# branch protection, workflow permissions and pinned dependencies. The results go to the code
+# scanning alerts of the repository and to the badge in README.md. It blocks nothing.
+on:
+  # A change of the branch protection changes the score.
+  branch_protection_rule:
+  schedule:
+    - cron: '23 3 * * 2'
+  push:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  analysis:
+    name: Scorecard analysis
+    runs-on: ubuntu-latest
+    permissions:
+      # Uploads the results as code scanning alerts.
+      security-events: write
+      # Signs the results, which scorecard.dev requires before it publishes them.
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # scorecard.dev rejects the results when this job has other actions than these three.
+      - name: Run Scorecard
+        uses: ossf/scorecard-action@v2.6.0
+        with:
+          results_file: results.sarif
+          results_format: sarif
+          # Needed for the badge.
+          publish_results: true
+
+      - name: Upload to code scanning
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: results.sarif
