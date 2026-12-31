@@ -6,6 +6,7 @@ import BookstoreListMessage from '@/components/BookstoreListMessage';
 import GlassDialog, { GlassDialogClose } from '@/components/GlassDialog';
 import { ChevronRightIcon, ExternalIcon, StoreIcon } from '@/components/icons';
 import { outbound, track } from '@/lib/analytics';
+import { withReferral } from '@/lib/referral';
 
 /**
  * 查看支援書店: a dialog that lists the bookstores of the site, each a link to its website. It is
@@ -49,7 +50,7 @@ const BookstoreSupport = () => {
           {bookstores.map(({ id, displayName, website }) => (
             <li key={id} className="grid">
               <a
-                href={website}
+                href={withReferral(website, 'supported_bookstores')}
                 target="_blank"
                 rel="noreferrer"
                 onClick={() =>

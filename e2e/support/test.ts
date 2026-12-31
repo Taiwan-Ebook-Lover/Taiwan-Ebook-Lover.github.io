@@ -274,6 +274,10 @@ export const holdSearches = async (page: Page) => {
   };
 };
 
+/** The address of a bookstore with the UTM parameters that say the visitor came from this site. */
+export const referred = (address: string, campaign: 'search_results' | 'supported_bookstores') =>
+  `${address}?utm_source=taiwan-ebook-lover&utm_medium=referral&utm_campaign=${campaign}`;
+
 /** Clicks something that opens another site, and returns the address it opened. */
 export const openedAddress = async (page: Page, target: Locator) => {
   const [opened] = await Promise.all([page.context().waitForEvent('page'), target.click()]);

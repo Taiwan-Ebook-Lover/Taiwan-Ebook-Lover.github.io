@@ -8,6 +8,7 @@ import {
   homeFilterButton,
   keywordInput,
   openedAddress,
+  referred,
   searchFor,
   test,
   expectBookstoreTabs,
@@ -71,7 +72,7 @@ test.describe('搜尋成功', () => {
   test('點書名，在新分頁開啟書店的商品頁', async ({ page }) => {
     const address = await openedAddress(page, bookTitles(page).first());
 
-    expect(address.href).toBe(booksByStore[readmoo.id][0].link);
+    expect(address.href).toBe(referred(booksByStore[readmoo.id][0].link, 'search_results'));
   });
 
   test('在結果頁換關鍵字再搜尋', async ({ page, api }) => {
@@ -122,10 +123,32 @@ for (const layout of ['tablet', 'phone'] as const) {
     test('點書名，在新分頁開啟書店的商品頁', async ({ page }) => {
       const address = await openedAddress(page, bookTitles(page).first());
 
-      expect(address.href).toBe(booksByStore[readmoo.id][0].link);
+      expect(address.href).toBe(referred(booksByStore[readmoo.id][0].link, 'search_results'));
     });
   });
 }
+
+test('書的連結帶上來源，書店原本的網址不變', async ({ page, api }) => {
+  const [book] = booksByStore[readmoo.id];
+  const utm = 'utm_source=taiwan-ebook-lover&utm_medium=referral&utm_campaign=search_results';
+  api.answers[readmoo.id] = [
+    { ...book, title: '有查詢與錨點', link: 'https://books.example.com/b?id=1&q=a%20b#buy' },
+    { ...book, title: '已經有來源', link: 'https://books.example.com/b?utm_source=partner' },
+    { ...book, title: '不是網址', link: 'not an address' },
+  ];
+  await page.goto(`/searches/${api.addRecord('小王子', [readmoo.id]).id}`);
+
+  const link = (name: string) => page.getByRole('link', { name });
+  await expect(link('有查詢與錨點')).toHaveAttribute(
+    'href',
+    `https://books.example.com/b?id=1&q=a%20b&${utm}#buy`,
+  );
+  await expect(link('已經有來源')).toHaveAttribute(
+    'href',
+    'https://books.example.com/b?utm_source=partner',
+  );
+  await expect(link('不是網址')).toHaveAttribute('href', 'not an address');
+});
 
 test('所有書店都失敗時，顯示搜尋失敗而不是查無結果', async ({ page, api }) => {
   const { id, results } = api.addRecord('小王子', [readmoo.id, kobo.id]);
