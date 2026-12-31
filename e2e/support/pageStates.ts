@@ -76,6 +76,14 @@ const openResults = async (page: Page) => {
   await expectToolsReady(page);
 };
 
+/** Edits the keyword and empties the field, which lists the search of `openResults`. */
+const openRecentSearches = async (page: Page) => {
+  await openResults(page);
+  await keywordInput(page).click();
+  await keywordInput(page).fill('');
+  await expect(page.getByRole('region', { name: '最近搜尋' })).toBeVisible();
+};
+
 /** Opens the results of a search in one bookstore that found these books. */
 const openBooks = async (
   page: Page,
@@ -236,6 +244,21 @@ const definitions: StateDefinition[] = [
       await openResults(page);
       await keywordInput(page).click();
       await expect(page.getByRole('button', { name: '取消' })).toBeVisible();
+    },
+  },
+  {
+    page: '結果頁',
+    detail: '最近搜尋',
+    layouts: ['desktop', 'tablet', 'phone'],
+    open: openRecentSearches,
+  },
+  {
+    page: '結果頁',
+    detail: '清除最近搜尋的確認',
+    layouts: ['desktop', 'phone'],
+    open: async (page) => {
+      await openRecentSearches(page);
+      await openDialog(page, '清除最近搜尋', '清除最近搜尋？');
     },
   },
   {

@@ -56,9 +56,6 @@ export const useCurrentSearch = () => {
   const [keyword, setKeyword] = useDraft(searchedKeyword);
   const [bookstores, setBookstores] = useDraft(current.bookstores, isSameSelection);
 
-  const isEdited =
-    keyword.trim() !== searchedKeyword.trim() || !isSameSelection(bookstores, current.bookstores);
-
   return {
     searchedKeyword,
     /** The bookstores that the search on the page has. */
@@ -91,9 +88,11 @@ export const useCurrentSearch = () => {
     },
     // The results of an unchanged search are already here. Without a record, the search is
     // still running or has failed, and then this tries it again. Returns whether it started.
-    search: (origin: SearchOrigin) => {
-      setKeyword(keyword.trim());
-      return (!searchId || isEdited) && startSearch({ q: keyword, bookstores, order }, origin);
+    search: (origin: SearchOrigin, q = keyword) => {
+      setKeyword(q.trim());
+      const isEdited =
+        q.trim() !== searchedKeyword.trim() || !isSameSelection(bookstores, current.bookstores);
+      return (!searchId || isEdited) && startSearch({ q, bookstores, order }, origin);
     },
   };
 };

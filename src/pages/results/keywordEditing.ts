@@ -57,11 +57,12 @@ export const useKeywordEditing = (search: ReturnType<typeof useCurrentSearch>) =
     /**
      * Sends the search. A new keyword starts a new search, whose list shows from the top; the
      * keyword that was sent already goes back to where the page was, as 取消. Returns whether the
-     * editing ended: a field without a keyword stays open.
+     * editing ended: a field without a keyword stays open. A keyword of 最近搜尋 takes the place of
+     * the draft.
      */
-    submit: () => {
-      if (!search.keyword.trim()) return false;
-      const isNewSearch = search.search('results_bar');
+    submit: (keyword = search.keyword) => {
+      if (!keyword.trim()) return false;
+      const isNewSearch = search.search('results_bar', keyword);
       setEditing(false);
       window.scrollTo({ top: isNewSearch ? 0 : editing.current.scrollTop, behavior: 'instant' });
       return true;

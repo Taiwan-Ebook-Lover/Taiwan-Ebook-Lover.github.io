@@ -135,6 +135,7 @@ const TabletLayout = ({
               value={keyword}
               onChange={setKeyword}
               editing={editing}
+              overlays={overlays}
             />
           </div>
         </div>

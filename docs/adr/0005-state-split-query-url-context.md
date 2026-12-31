@@ -24,6 +24,8 @@ status: accepted
 
 這些狀態不存進 Context、localStorage 或 sessionStorage。使用者還沒送出的輸入與勾選，是表單元件自己的 state。
 
+例外是最近搜尋（#29）：訪客送出過的關鍵字存在 localStorage（`src/lib/recentSearches.ts`），只留在這個瀏覽器。它是過去輸入的清單，不是目前的搜尋設定，所以不會成為網址以外的第二個來源；書店與排序不存。
+
 ## Considered Options
 
 - **繼續用 Recoil**：決定淘汰，改用 React 原生 Context。

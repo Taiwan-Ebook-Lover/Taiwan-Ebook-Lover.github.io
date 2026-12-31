@@ -139,7 +139,8 @@ const WideLayout = ({
         <header
           className={`sticky top-0 z-10 ${isScrolled ? 'results-header-scrolled' : ''} ${hasSidebar ? 'px-(--pad)' : 'px-[5vw]'}`}
         >
-          <div className="flex h-(--mh) items-center gap-[11px] whitespace-nowrap xl:gap-[14px]">
+          {/* Above the names of the columns, which 最近搜尋 of the search field covers. */}
+          <div className="relative z-1 flex h-(--mh) items-center gap-[11px] whitespace-nowrap xl:gap-[14px]">
             {!hasSidebar && <LogoLink className="w-[44px]" />}
             <button
               type="button"
@@ -213,6 +214,7 @@ const WideLayout = ({
                 value={keyword}
                 onChange={setKeyword}
                 editing={editing}
+                overlays={overlays}
               />
             </div>
           </div>

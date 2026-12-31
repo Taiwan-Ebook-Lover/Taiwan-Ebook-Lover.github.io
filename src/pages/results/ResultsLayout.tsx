@@ -92,9 +92,10 @@ const ResultsLayout = () => {
   }
   const current = entries?.find(({ id }) => id === view);
   // An overlay without its button is closed, so that it does not open again with the button: the
-  // editing hides the tools, and the visitor can go back to a search without a record.
+  // editing hides the tools, only the editing shows 最近搜尋, and the visitor can go back to a search
+  // without a record.
   const hasLostButton =
-    editing.isEditing ||
+    (overlay?.type === 'erase') !== editing.isEditing ||
     (overlay?.type === 'share' && !hasRecord(entries)) ||
     (overlay?.type === 'switcher' && !current);
   if (overlay && hasLostButton) setOverlay(undefined);
