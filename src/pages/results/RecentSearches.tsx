@@ -1,6 +1,6 @@
 import { Dialog } from 'radix-ui';
 import { type MouseEvent, type Ref, useId } from 'react';
-import { popupDangerActionClassName, popupSecondaryActionClassName } from '@/components/glass';
+import { popupPrimaryActionClassName, popupSecondaryActionClassName } from '@/components/glass';
 import { GlassDialogClose, GlassDialogPanel } from '@/components/GlassDialog';
 import { ClockIcon, CloseIcon } from '@/components/icons';
 import { clearRecentSearches, removeRecentSearch } from '@/lib/recentSearches';
@@ -144,7 +144,7 @@ export const ClearRecentSearches = ({
         <GlassDialogClose className={popupSecondaryActionClassName}>取消</GlassDialogClose>
       }
       primaryAction={
-        <GlassDialogClose className={popupDangerActionClassName} onClick={clearRecentSearches}>
+        <GlassDialogClose className={popupPrimaryActionClassName} onClick={clearRecentSearches}>
           全部清除
         </GlassDialogClose>
       }

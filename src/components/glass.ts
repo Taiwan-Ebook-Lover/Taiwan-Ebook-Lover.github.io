@@ -21,9 +21,6 @@ const popupActionClassName =
 /** The main action of a dialog, such as 套用篩選. */
 export const popupPrimaryActionClassName = `popup-primary-action ${popupActionClassName}`;
 
-/** The main action of a dialog that deletes something, such as 全部清除. */
-export const popupDangerActionClassName = `popup-danger-action ${popupActionClassName}`;
-
 /** A secondary action of a dialog with a border, such as 全選 and 取消. */
 export const popupSecondaryActionClassName = `popup-secondary-action ${popupActionClassName}`;
 

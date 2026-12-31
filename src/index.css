@@ -562,9 +562,6 @@
 @theme {
   /* The notice above the options, 取消全選, and the padlock of a bookstore out of service. */
   --color-popup-note: #574334;
-  /* 全部清除 of 最近搜尋, in both themes: a contrast of 6.6. */
-  --color-popup-danger: #fff;
-  --color-on-popup-danger: #b42318;
   /* What is typed in the search field of the home page, in both themes. */
   --color-field-value: #201b18;
   /* The line between X and GitHub at the bottom of the home page. */
@@ -587,7 +584,6 @@
     --popup-secondary-fill: #ffffff70;
     --popup-secondary-edge: #664c346b;
     --popup-primary-edge: #00685b;
-    --popup-danger-edge: #b4231880;
     --popup-primary-shadow: inset 0 1px 2px #fff4, 0 2px 6px #00685426;
     /* 篩選書店 and the order on the home page, once they are applied. */
     --fill-home-applied: linear-gradient(150deg, #eafff9ee, #a2ebdcd9);
@@ -612,7 +608,6 @@
       --popup-secondary-fill: transparent;
       --popup-secondary-edge: #fffd;
       --popup-primary-edge: #fffd;
-      --popup-danger-edge: #fffd;
       --popup-primary-shadow: none;
       --fill-home-applied: linear-gradient(150deg, #ffffff54, #ffffff10 42%, #ffffff28), #004d46bd;
       --solid-home-applied: #13463f;
@@ -729,18 +724,6 @@
   background: var(--fill-popup-action);
   box-shadow: var(--popup-primary-shadow);
   color: var(--color-on-popup-action);
-  text-shadow: none;
-}
-
-/*
- * The main action of a dialog that deletes something, such as 全部清除 (#29). The light prototype
- * puts its red text on the green of 套用篩選, where it cannot be read, so both looks have the white
- * button of the dark one.
- */
-@utility popup-danger-action {
-  border: 1px solid var(--popup-danger-edge);
-  background: var(--color-popup-danger);
-  color: var(--color-on-popup-danger);
   text-shadow: none;
 }
 
