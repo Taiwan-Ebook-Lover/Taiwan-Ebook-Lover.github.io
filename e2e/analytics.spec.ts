@@ -592,7 +592,7 @@ test('安裝成 app 開啟時，記為 PWA', async ({ page }) => {
     const matchMedia = window.matchMedia.bind(window);
     window.matchMedia = (query) =>
       query === '(display-mode: standalone)'
-        ? ({ ...matchMedia(query), matches: true } as MediaQueryList)
+        ? { ...matchMedia(query), matches: true }
         : matchMedia(query);
   });
   await openHome(page);

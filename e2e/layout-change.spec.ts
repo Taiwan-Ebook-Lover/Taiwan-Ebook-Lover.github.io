@@ -77,7 +77,8 @@ const resizeWithDialog = async (page: Page, size: Size) => {
   await page.setViewportSize(sizes[size].viewport);
   await expectLayout(page, size);
   // Longer than the wait of a phone for its results, after which its menus load.
-  const seen = () => page.evaluate(() => Reflect.get(window, 'seen'));
+  const seen = () =>
+    page.evaluate(() => Reflect.get(window, 'seen') as { without: number; time: number });
   await expect.poll(async () => (await seen()).time).toBeGreaterThan(1600);
   expect(await seen()).toMatchObject({ without: 0 });
 };

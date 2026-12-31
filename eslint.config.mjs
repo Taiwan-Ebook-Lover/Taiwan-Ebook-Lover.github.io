@@ -12,8 +12,19 @@ export default defineConfig([
   globalIgnores(['build', 'playwright-report', 'test-results']),
   {
     files: ['**/*.{ts,mts,tsx}'],
-    extends: [js.configs.recommended, tseslint.configs.recommended],
-    rules: { 'no-console': 'warn', '@typescript-eslint/no-non-null-assertion': 'error' },
+    extends: [js.configs.recommended, tseslint.configs.recommendedTypeChecked],
+    languageOptions: {
+      parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
+    },
+    rules: {
+      'no-console': 'warn',
+      '@typescript-eslint/no-non-null-assertion': 'error',
+      // The router reads a redirect that a loader throws.
+      '@typescript-eslint/only-throw-error': [
+        'error',
+        { allow: [{ from: 'package', package: '@tanstack/router-core', name: 'Redirect' }] },
+      ],
+    },
   },
   {
     files: ['src/**/*.{ts,tsx}'],

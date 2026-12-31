@@ -20,7 +20,7 @@ export const isHidden = (id: string) => hiddenIds.includes(id);
 const fetchBookstores = async (): Promise<Bookstore[]> => {
   const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/v1/bookstores`);
   if (!response.ok) throw new Error(`The bookstore list answered ${response.status}.`);
-  const bookstores: Bookstore[] = await response.json();
+  const bookstores = (await response.json()) as Bookstore[];
   return bookstores.filter(({ id }) => !isHidden(id));
 };
 

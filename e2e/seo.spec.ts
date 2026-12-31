@@ -69,7 +69,7 @@ test.describe('不執行 JS 的爬蟲', () => {
     const { scripts } = await staticTags(page, '/');
     const blocks = scripts.filter(({ type }) => type === 'application/ld+json');
 
-    expect(blocks.map(({ text }) => JSON.parse(text))).toEqual([
+    expect(blocks.map(({ text }) => JSON.parse(text) as unknown)).toEqual([
       {
         '@context': 'https://schema.org',
         '@type': 'WebSite',

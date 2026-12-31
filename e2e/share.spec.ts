@@ -165,8 +165,9 @@ test('分享到六個社群網站，帶著連結；能帶文字的也有網站�
 test('瀏覽器有系統分享時，也開啟同一個分享彈窗', async ({ page, api }) => {
   await page.addInitScript(() => {
     Object.defineProperty(Navigator.prototype, 'share', {
-      value: async () => {
+      value: () => {
         document.documentElement.dataset.shared = 'system';
+        return Promise.resolve();
       },
     });
   });

@@ -13,14 +13,16 @@ export default defineConfig(({ mode }) => {
   // Ref: https://github.com/vitejs/vite/issues/3105#issuecomment-939703781
   const env: Record<string, string> = {
     ...loadEnv(mode, 'env'),
-    THEME_SCRIPT: `(${applyTheme})();(${applyContrast})();(${loadShelfAfterPage})()`,
+    THEME_SCRIPT: [applyTheme, applyContrast, loadShelfAfterPage]
+      .map((run) => `(${run.toString()})()`)
+      .join(';'),
   };
   const htmlPlugin = () => ({
     name: 'html-transform',
     transformIndexHtml: (html: string) =>
       (env.VITE_GTAG_ID ? html : html.replace(gtagBlock, '')).replace(
         /<%=\s*([a-zA-Z_]+)\s*%>/g,
-        (_match, variableName) => env[variableName],
+        (_match, variableName: string) => env[variableName],
       ),
   });
 

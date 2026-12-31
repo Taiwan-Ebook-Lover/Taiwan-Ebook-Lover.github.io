@@ -27,6 +27,25 @@ interface Item {
   payload: Buffer;
 }
 
+interface ItemHeaders {
+  type: string;
+  length?: number;
+}
+
+interface Span {
+  attributes: Record<string, { value: string }>;
+}
+
+interface DiscardedEvents {
+  reason: string;
+  category: string;
+  quantity: number;
+}
+
+interface ReplayRecord {
+  data?: { payload?: NetworkRequest & { op: string } };
+}
+
 const newline = 0x0a;
 
 /** An envelope is a line with its headers, then a line with the headers of each item and its payload. */
@@ -35,7 +54,8 @@ const parseEnvelope = (envelope: Buffer): Item[] => {
   let position = envelope.indexOf(newline) + 1;
   while (position > 0 && position < envelope.length) {
     const start = envelope.indexOf(newline, position) + 1;
-    const { type, length } = JSON.parse(envelope.toString('utf8', position, start));
+    const headers = envelope.toString('utf8', position, start);
+    const { type, length } = JSON.parse(headers) as ItemHeaders;
     const nextLine = envelope.indexOf(newline, start);
     const end = length === undefined ? (nextLine < 0 ? envelope.length : nextLine) : start + length;
     items.push({ type, payload: envelope.subarray(start, end) });
@@ -58,7 +78,7 @@ export class SentryInbox {
   }
 
   get events(): SentryEvent[] {
-    return this.ofType('event').map(({ payload }) => JSON.parse(payload.toString()));
+    return this.ofType('event').map(({ payload }) => JSON.parse(payload.toString()) as SentryEvent);
   }
 
   get errorMessages() {
@@ -70,14 +90,18 @@ export class SentryInbox {
   /** What each span measured, such as `pageload` or `http.client`. */
   get spanOperations(): string[] {
     return this.ofType('span')
-      .flatMap(({ payload }) => JSON.parse(payload.toString()).items)
+      .flatMap(({ payload }) => (JSON.parse(payload.toString()) as { items: Span[] }).items)
       .map(({ attributes }) => attributes['sentry.op'].value);
   }
 
   /** How many spans the SDK says it did not send, because the visit was not chosen for tracing. */
   get unsampledSpans(): number {
     return this.ofType('client_report')
-      .flatMap(({ payload }) => JSON.parse(payload.toString()).discarded_events)
+      .flatMap(
+        ({ payload }) =>
+          (JSON.parse(payload.toString()) as { discarded_events: DiscardedEvents[] })
+            .discarded_events,
+      )
       .filter(({ reason, category }) => reason === 'sample_rate' && category === 'span')
       .reduce((total, { quantity }) => total + quantity, 0);
   }
@@ -96,7 +120,7 @@ export class SentryInbox {
   /** Why each replay was sent: `buffer` for an error, and `session` for a visit chosen at random. */
   get replayTypes(): string[] {
     return this.ofType('replay_event').map(
-      ({ payload }) => JSON.parse(payload.toString()).replay_type,
+      ({ payload }) => (JSON.parse(payload.toString()) as { replay_type: string }).replay_type,
     );
   }
 
@@ -104,9 +128,8 @@ export class SentryInbox {
     return this.replay
       .split('\n')
       .filter(Boolean)
-      .flatMap((segment) => JSON.parse(segment))
-      .map(({ data }) => data?.payload)
-      .filter((payload) => payload?.op === 'resource.fetch');
+      .flatMap((segment) => JSON.parse(segment) as ReplayRecord[])
+      .flatMap(({ data }) => (data?.payload?.op === 'resource.fetch' ? [data.payload] : []));
   }
 
   private ofType(type: string) {

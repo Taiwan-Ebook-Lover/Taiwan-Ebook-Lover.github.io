@@ -26,7 +26,7 @@ const moveTo = async (page: Page, target: Locator, key = 'Tab') => {
     await page.keyboard.press(key);
     if (await target.evaluate((element) => element === document.activeElement)) return;
   }
-  throw new Error(`The ${key} key does not get to ${target}.`);
+  throw new Error(`The ${key} key does not get to ${target.toString()}.`);
 };
 
 const checkbox = (page: Page, name: string) => page.getByRole('checkbox', { name });

@@ -516,7 +516,9 @@ test.describe('手機的搜尋欄', () => {
     });
     await openRecord(page, api);
     await startEditing(page);
-    await page.evaluate(() => Reflect.get(window, 'showKeyboard')(300));
+    await page.evaluate(() =>
+      (Reflect.get(window, 'showKeyboard') as (keyboard: number) => void)(300),
+    );
 
     const field = await page.getByRole('search').boundingBox();
     const cancel = await cancelButton(page).boundingBox();

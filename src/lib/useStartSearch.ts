@@ -23,7 +23,7 @@ export const useStartSearch = () => {
     const isSameSearch = router.buildLocation(target).href === href;
     const { queryKey } = newSearchQuery({ keyword, bookstores }, state.searchRun);
     if (isSameSearch && queryClient.getQueryState(queryKey)?.status !== 'error') return true;
-    navigate({
+    void navigate({
       ...target,
       state: newRun(origin),
       // It takes the place of the failed one, so that going back does not open the failure.

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync, globSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { ESLint } from 'eslint';
+import tseslint from 'typescript-eslint';
 import { guardrails } from './guardrails.mjs';
 
 // Lints small samples with the real config, so that a rule that was relaxed or turned off by
@@ -422,7 +423,8 @@ const samples = {
   },
 };
 
-const eslint = new ESLint();
+// The samples are files that do not exist, so no tsconfig has them. No guardrail reads types.
+const eslint = new ESLint({ overrideConfig: tseslint.configs.disableTypeChecked });
 
 /** The ids of the rules that report an error in a sample. */
 const lint = async ([filePath, code]) => {

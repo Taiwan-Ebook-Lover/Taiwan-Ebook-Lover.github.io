@@ -45,7 +45,7 @@ export class SearchRecordNotFoundError extends Error {}
 
 const searchesUrl = `${import.meta.env.VITE_API_BASE_URL}/v1/searches`;
 
-const fetchJson = async (url: string, init?: RequestInit) => {
+const fetchJson = async (url: string, init?: RequestInit): Promise<unknown> => {
   const response = await recordedFetch(url, init);
   if (!response.ok) throw new Error(`The search API answered ${response.status}.`);
   return response.json();
@@ -70,7 +70,8 @@ export const createSearch = async ({
       .filter((id) => !isHidden(id))
       .map((id) => ['bookstores', id]),
   ]);
-  const record = withoutHidden(await fetchJson(`${searchesUrl}?${params}`, { method: 'POST' }));
+  const answer = await fetchJson(`${searchesUrl}?${params}`, { method: 'POST' });
+  const record = withoutHidden(answer as SearchRecord);
   // Only here, and not when the record is opened again, so that each search reports once.
   for (const { bookstore, isOkay, status, error } of record.results) {
     if (!isOkay) reportBookstoreFailure({ searchId: record.id, bookstore, status, error });
@@ -79,7 +80,8 @@ export const createSearch = async ({
 };
 
 const fetchSearchRecord = async (id: string) => {
-  const record = await fetchJson(`${searchesUrl}/${encodeURIComponent(id)}`);
+  const answer = await fetchJson(`${searchesUrl}/${encodeURIComponent(id)}`);
+  const record = answer as SearchRecord | { id?: undefined };
   // The API answers an unknown id with 200 and an empty object. It does the same when its
   // database fails, so this is an error that is retried, and not a result to cache.
   if (!record.id) throw new SearchRecordNotFoundError(`No search record has the id ${id}.`);
