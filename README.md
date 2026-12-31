@@ -16,7 +16,7 @@
   <a href="https://taiwan-ebook-lover.github.io"><strong>taiwan-ebook-lover.github.io</strong></a>
 </p>
 
-輸入關鍵字，就能同時查詢多間線上書店的電子書，並排比較價格。這個 repo 是網站的前端。
+輸入關鍵字，就能同時查詢多間線上書店的電子書，並排比較價格。
 
 ## 支援的書店
 
