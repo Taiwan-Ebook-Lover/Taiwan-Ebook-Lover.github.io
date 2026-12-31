@@ -2,6 +2,7 @@ import type { Bookstore } from '@/api/bookstores';
 import { type Book, hasPrice } from '@/api/searches';
 import BookstoreLogo from '@/components/BookstoreLogo';
 import { ExternalIcon } from '@/components/icons';
+import { withReferral } from '@/lib/referral';
 import { byline, formatPrice } from './bookText';
 import Cover from './Cover';
 
@@ -64,7 +65,7 @@ const ResultsTable = ({ rows, onOpen }: ResultsTableProps) => (
               {/* The padding keeps the focus outline of the link inside of the clamped title. */}
               <h3 className="-mx-[4px] line-clamp-2 px-[4px] text-[18px] leading-[1.4] font-semibold break-words text-text">
                 <a
-                  href={book.link}
+                  href={withReferral(book.link, 'search_results')}
                   target="_blank"
                   rel="noopener"
                   onClick={() => onOpen(row, index)}

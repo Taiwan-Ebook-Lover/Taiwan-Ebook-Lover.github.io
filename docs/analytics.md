@@ -83,6 +83,20 @@ App 內瀏覽器是從 User-Agent 判斷的，沒有列出的 app 會歸在 `oth
 - `search_term`、`method`、`content_group`、`link_url`、`link_domain` 是 GA 內建的維度，不必註冊。所以不註冊也能用 `link_domain` 看每間書店的導流次數。
 - 建議把 `click_book` 標成重要事件，並把事件資料保留期設為 14 個月。
 
+## 給書店的來源標記
+
+前往書店的連結會加上 UTM 參數，讓書店的流量報表認得訪客來自這個網站。`Referer` 標頭也帶同樣的資訊，但在 App 內建瀏覽器或經過轉址時會消失。參數由 [`src/lib/referral.ts`](../src/lib/referral.ts) 的 `withReferral` 加上：
+
+| 參數 | 值 |
+|---|---|
+| `utm_source` | `taiwan-ebook-lover` |
+| `utm_medium` | `referral` |
+| `utm_campaign` | `search_results`（結果頁的書）或 `supported_bookstores`（「支援書店」彈窗） |
+
+- 不帶搜尋關鍵字，也不帶任何能辨識訪客的資料。
+- 連結已經有 `utm_source` 時不更動。
+- `click_book` 與 `click_bookstore_website` 的 `link_url` 是加上參數之前的網址。
+
 ## 測試
 
 [`e2e/analytics.spec.ts`](../e2e/analytics.spec.ts) 檢查網站交給 GA 的指令（`window.dataLayer`）。測試會擋下所有對外連線，所以不會有資料送到 GA。舊瀏覽器的兩個事件在 [`e2e/old-browser.spec.ts`](../e2e/old-browser.spec.ts)。
