@@ -1,3 +1,4 @@
+import { parseUrl } from '@/lib/parseUrl';
 import type { Contrast } from '@/lib/contrast';
 import type { ThemePreference } from '@/lib/theme';
 
@@ -103,7 +104,7 @@ export const track = <Name extends keyof Events>(name: Name, parameters: Events[
 
 export const outbound = (address: string): Outbound => ({
   link_url: address,
-  link_domain: URL.parse(address)?.hostname ?? '',
+  link_domain: parseUrl(address)?.hostname ?? '',
   outbound: true,
 });
 
