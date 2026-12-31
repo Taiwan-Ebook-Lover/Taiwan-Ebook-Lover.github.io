@@ -11,6 +11,7 @@ import {
   homeOrderButton,
   keywordInput,
   openedAddress,
+  referred,
   searchFor,
   test,
 } from './support/test';
@@ -43,7 +44,7 @@ test('預設收合；打開後列出數量與每家書店的網站，不列服�
   await expect(links).toHaveText(bookstores.map(({ displayName }) => displayName));
   for (const { displayName, website } of bookstores) {
     const link = dialog.getByRole('link', { name: displayName });
-    await expect(link).toHaveAttribute('href', website);
+    await expect(link).toHaveAttribute('href', referred(website, 'supported_bookstores'));
     await expect(link).toHaveAttribute('target', '_blank');
   }
   // A bookstore out of service is in the directory too, without a status.
@@ -53,7 +54,7 @@ test('預設收合；打開後列出數量與每家書店的網站，不列服�
 test('點書店，在新分頁開它的網站，彈窗留著', async ({ page }) => {
   await supportButton(page).click();
   const address = await openedAddress(page, supportDialog(page).getByRole('link', { name: kobo.displayName }));
-  expect(address.href).toBe(new URL(kobo.website).href);
+  expect(address.href).toBe(referred(kobo.website, 'supported_bookstores'));
   await expect(supportDialog(page)).toBeVisible();
 });
 
@@ -106,7 +107,8 @@ test('只用鍵盤打開、走過每家書店、用 Enter 開網站，再用 Esc
     page.keyboard.press('Enter'),
   ]);
   await opened.waitForURL((url) => url.protocol.startsWith('http'));
-  expect(opened.url()).toBe(new URL(last.website).href);
+  // The browser writes the host in lower case.
+  expect(opened.url()).toBe(referred(new URL(last.website).href, 'supported_bookstores'));
   await opened.close();
 
   await page.keyboard.press('Escape');

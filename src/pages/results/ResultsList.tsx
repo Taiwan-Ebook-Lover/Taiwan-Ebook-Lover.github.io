@@ -1,6 +1,7 @@
 import { hasPrice } from '@/api/searches';
 import BookstoreLogo from '@/components/BookstoreLogo';
 import { ExternalIcon } from '@/components/icons';
+import { withReferral } from '@/lib/referral';
 import { bylineParts, formatPrice } from './bookText';
 import Cover from './Cover';
 import type { TableRow } from './ResultsTable';
@@ -45,7 +46,7 @@ const ResultsList = ({ rows, onOpen }: ResultsListProps) => (
             <div className="md:col-start-2 md:row-start-1 md:self-end">
               <h3 className="text-[17px] leading-[1.36] font-semibold break-words text-text md:text-[19px] md:leading-[1.4]">
                 <a
-                  href={book.link}
+                  href={withReferral(book.link, 'search_results')}
                   target="_blank"
                   rel="noopener"
                   onClick={() => onOpen(row, index)}
