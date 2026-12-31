@@ -194,6 +194,7 @@ const samples = {
       ['src/lib/contrast.ts', "localStorage.getItem('contrast');"],
       ['src/lib/applyContrast.mts', "localStorage.getItem('contrast');"],
       ['src/lib/sidebar.ts', "localStorage.getItem('sidebar');"],
+      ['src/lib/recentSearches.ts', "localStorage.getItem('recent-searches');"],
       ['e2e/theme.spec.ts', "localStorage.setItem('theme', 'purple');"],
     ],
   },

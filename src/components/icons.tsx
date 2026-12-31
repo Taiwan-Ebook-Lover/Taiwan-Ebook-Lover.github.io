@@ -127,6 +127,13 @@ export const BookIcon = (props: IconProps) => (
   </LineIcon>
 );
 
+/** 最近搜尋. */
+export const ClockIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <path d="M22 12a10 10 0 1 0 0 .1M12 6v6l3 2" />
+  </LineIcon>
+);
+
 /** 關閉 of a dialog. */
 export const CloseIcon = (props: IconProps) => (
   <LineIcon {...props}>

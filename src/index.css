@@ -896,11 +896,21 @@
   background: var(--fill-results-sidebar), var(--results-shade);
 }
 
-/* The toolbar when the results scroll under it: the same scrim, over a blur of what is under it. */
+/*
+ * The toolbar when the results scroll under it: the same scrim, over a blur of what is under it. It
+ * is on a layer of its own, because glass inside an element with a `backdrop-filter` does not blur
+ * the page behind that element, and 最近搜尋 hangs from the toolbar over the results.
+ */
 @utility results-header-scrolled {
-  background: var(--fill-results-scrim);
-  -webkit-backdrop-filter: var(--header-blur);
-  backdrop-filter: var(--header-blur);
+  &::before {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--fill-results-scrim);
+    content: '';
+    -webkit-backdrop-filter: var(--header-blur);
+    backdrop-filter: var(--header-blur);
+  }
 }
 
 /* The capsules of the toolbar and the search field (結果頁工具列 in ADR 0014). */

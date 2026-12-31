@@ -1,9 +1,10 @@
-import { lazy, type ReactNode, Suspense, useRef } from 'react';
+import { type CSSProperties, lazy, type ReactNode, Suspense, useRef } from 'react';
 import { flushSync } from 'react-dom';
 import { phoneCircleClassName } from '@/components/glass';
 import { ChevronDownIcon, FilterIcon, MoreIcon, SearchIcon } from '@/components/icons';
 import { useSearchShortcut } from '@/hooks/useSearchShortcut';
 import { useIsScrolledPast } from '@/lib/layout';
+import { useRecentSearches } from '@/lib/recentSearches';
 import { sitePart } from '@/lib/siteParts';
 import { backToTopFrom, PhoneBackToTop } from './BackToTop';
 import {
@@ -116,11 +117,11 @@ const PhoneBar = ({ search, entries, overlays, editing, isSwitched }: PhoneBarPr
   // Only the buttons take taps: the shade above them lets them through to the books.
   return (
     <div
-      style={isEditing ? { bottom: keyboardInset } : undefined}
-      className={`fixed inset-x-0 bottom-0 flex items-center *:pointer-events-auto ${
+      style={isEditing ? ({ '--keyboard-inset': `${keyboardInset}px` } as CSSProperties) : undefined}
+      className={`fixed inset-x-0 flex items-center *:pointer-events-auto ${
         isEditing
-          ? 'phone-editing-bar z-30 px-[14px] pt-[10px] pb-[max(10px,env(safe-area-inset-bottom))]'
-          : 'phone-bar pointer-events-none z-10 gap-[10px] px-[17px] pt-[20px] pb-[calc(24px+env(safe-area-inset-bottom))]'
+          ? 'phone-editing-bar bottom-(--keyboard-inset) z-30 px-[14px] pt-[10px] pb-[max(10px,env(safe-area-inset-bottom))]'
+          : 'phone-bar pointer-events-none bottom-0 z-10 gap-[10px] px-[17px] pt-[20px] pb-[calc(24px+env(safe-area-inset-bottom))]'
       }`}
     >
       {hasField ? (
@@ -132,6 +133,7 @@ const PhoneBar = ({ search, entries, overlays, editing, isSwitched }: PhoneBarPr
           placeholder={isEditing ? undefined : phoneFieldHint}
           onChange={setKeyword}
           editing={editing}
+          overlays={overlays}
         />
       ) : (
         <>
@@ -165,15 +167,20 @@ const PhoneBar = ({ search, entries, overlays, editing, isSwitched }: PhoneBarPr
   );
 };
 
-/** Over the page while the keyword is edited: what the field is for. The page stays where it was. */
-const EditingGuide = () => (
+/**
+ * Over the page while the keyword is edited: 最近搜尋, which the field shows, or else what the field
+ * is for. The page stays where it was.
+ */
+const EditingGuide = ({ hasRecentSearches }: { hasRecentSearches: boolean }) => (
   <div className="fixed inset-0 z-20 text-heading">
     <h2 className="px-[20px] pt-[23px] pb-[14px] text-[27px] leading-[1.3] font-[650]">搜尋</h2>
-    <div className="mx-auto mt-[123px] px-[20px] text-center text-[14px] text-sidebar-caption">
-      <SearchIcon className="mx-auto size-[42px] text-accent" />
-      <p className="mt-[14px] mb-[8px] text-[21px] font-semibold text-heading">搜尋電子書</p>
-      <p>輸入書名或 ISBN，按鍵盤的「搜尋」送出。</p>
-    </div>
+    {!hasRecentSearches && (
+      <div className="mx-auto mt-[123px] px-[20px] text-center text-[14px] text-sidebar-caption">
+        <SearchIcon className="mx-auto size-[42px] text-accent" />
+        <p className="mt-[14px] mb-[8px] text-[21px] font-semibold text-heading">搜尋電子書</p>
+        <p>輸入書名或 ISBN，按鍵盤的「搜尋」送出。</p>
+      </div>
+    )}
   </div>
 );
 
@@ -195,6 +202,7 @@ const PhoneLayout = ({
   children,
 }: PhoneLayoutProps) => {
   const isScrolled = useIsScrolledPast(1);
+  const hasRecentSearches = useRecentSearches(search.keyword).length > 0;
   // While the keyword is edited, the guide takes the place of the page, which keeps its scrolling.
   const pageClassName = editing.isEditing ? 'invisible' : '';
 
@@ -252,7 +260,7 @@ const PhoneLayout = ({
         {notice && <div className="mt-[10px]">{notice}</div>}
         {children}
       </main>
-      {editing.isEditing && <EditingGuide />}
+      {editing.isEditing && <EditingGuide hasRecentSearches={hasRecentSearches} />}
       <PhoneBar
         search={search}
         entries={entries}

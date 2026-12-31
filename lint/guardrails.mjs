@@ -107,6 +107,7 @@ export const guardrails = {
       'src/lib/contrast.ts',
       'src/lib/applyContrast.mts',
       'src/lib/sidebar.ts',
+      'src/lib/recentSearches.ts',
     ],
     restrictions: [
       {
@@ -115,7 +116,7 @@ export const guardrails = {
           'MemberExpression[property.value=/^(localStorage|sessionStorage)$/]',
         ),
         message:
-          'Only the theme, the contrast and the collapsed sidebar are kept in the browser. Keep the keyword, the bookstores and the order in the URL, and API data in the query cache. See docs/adr/0005-state-split-query-url-context.md.',
+          'Only the theme, the contrast, the collapsed sidebar and the recent searches are kept in the browser. Keep the keyword of the page, the bookstores and the order in the URL, and API data in the query cache. See docs/adr/0005-state-split-query-url-context.md.',
       },
     ],
   },

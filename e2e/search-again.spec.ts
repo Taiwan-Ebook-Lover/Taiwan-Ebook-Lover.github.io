@@ -44,6 +44,13 @@ const goHome = async (page: Page) => {
 const expectRecord = (page: Page, number: number) =>
   expect(page).toHaveURL((url) => url.pathname === `/searches/e2eRecord${number}`);
 
+/**
+ * The results of this keyword are on the page. The address is the record a moment before the page
+ * is: until then the page before still shows, and what is typed in its field is lost.
+ */
+const expectResultsOf = (page: Page, keyword: string) =>
+  expect(page.getByRole('heading', { name: `「${keyword}」的搜尋結果`, level: 1 })).toBeVisible();
+
 for (const layout of ['desktop', 'tablet', 'phone'] as const) {
   const { label, viewport } = layouts[layout];
 
@@ -71,9 +78,11 @@ for (const layout of ['desktop', 'tablet', 'phone'] as const) {
       await page.goto('/');
       await searchFor(page, '原子習慣');
       await expectRecord(page, 1);
+      await expectResultsOf(page, '原子習慣');
       await expectToolsReady(page);
       await searchFor(page, '深度工作');
       await expectRecord(page, 2);
+      await expectResultsOf(page, '深度工作');
       await expectToolsReady(page);
 
       const searches = await holdSearches(page);

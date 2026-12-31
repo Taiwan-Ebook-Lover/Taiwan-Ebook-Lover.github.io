@@ -5,10 +5,10 @@ import type { Order } from '@/lib/searchParams';
 /**
  * What is open over the results, one at a time, with the draft that it has (docs/redesign-spec.md 4,
  * `overlay`): the menu of 篩選與排序 (`tools`) and its two dialogs, the menu of ⋯ (`more`) and its two
- * dialogs, or 切換書店.
+ * dialogs, 切換書店, or 清除最近搜尋？ (`erase`), which is the only one of the editing.
  */
 export type Overlay =
-  | { type: 'tools' | 'more' | 'share' | 'app' | 'switcher' }
+  | { type: 'tools' | 'more' | 'share' | 'app' | 'switcher' | 'erase' }
   | { type: 'filter'; draft?: FilterDraft }
   | { type: 'sort'; draft: Order | undefined };
 
