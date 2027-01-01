@@ -1,6 +1,7 @@
 import type { Page, Route } from '@playwright/test';
 import { Linter } from 'eslint';
-import { expect, test } from './support/test';
+import { booksByStore, readmoo } from './support/mockApi';
+import { bookTitles, expect, openedAddress, referred, test } from './support/test';
 
 const mainScript = /\/assets\/index-[^/]*\.js$/;
 
@@ -102,4 +103,47 @@ test('不執行 JS 的爬蟲讀不到提示', async ({ browser, baseURL }) => {
 
   expect(await page.locator('body').innerText()).not.toContain('更新');
   await context.close();
+});
+
+// Chrome 111 to 125, Firefox before 126 and Safari before 18 do not have `URL.parse`. The build
+// changes only the syntax for the supported browsers, so it does not add a missing function.
+test.describe('支援的瀏覽器沒有 URL.parse 時', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => Reflect.deleteProperty(URL, 'parse'));
+  });
+
+  test('結果頁列出書，點書前往書店並算一次導流', async ({ page, api }) => {
+    const [book] = booksByStore[readmoo.id];
+    await page.goto(`/searches/${api.addRecord('小王子', [readmoo.id]).id}`);
+
+    const address = await openedAddress(page, bookTitles(page).first());
+    expect(address.href).toBe(referred(book.link, 'search_results'));
+    const domains = await page.evaluate(() =>
+      ((window as { dataLayer?: ArrayLike<unknown>[] }).dataLayer ?? [])
+        .filter((command) => command[1] === 'click_book')
+        .map((command) => (command[2] as { link_domain: string }).link_domain),
+    );
+    expect(domains).toEqual(['books.example.com']);
+  });
+
+  test('不是網址的連結維持原樣', async ({ page, api }) => {
+    const [book] = booksByStore[readmoo.id];
+    api.answers[readmoo.id] = [{ ...book, title: '不是網址', link: 'not an address' }];
+    await page.goto(`/searches/${api.addRecord('小王子', [readmoo.id]).id}`);
+
+    await expect(page.getByRole('link', { name: '不是網址' })).toHaveAttribute(
+      'href',
+      'not an address',
+    );
+  });
+
+  test('首頁可以打開支援書店', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: '查看支援書店' }).click();
+
+    await expect(page.getByRole('dialog').getByRole('link').first()).toHaveAttribute(
+      'href',
+      /utm_campaign=supported_bookstores/,
+    );
+  });
 });

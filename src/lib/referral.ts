@@ -1,3 +1,5 @@
+import { parseUrl } from '@/lib/parseUrl';
+
 /** Which part of the site sent the visitor. It is the `utm_campaign` of the address. */
 export type ReferralCampaign = 'search_results' | 'supported_bookstores';
 
@@ -10,7 +12,7 @@ const source = 'taiwan-ebook-lover';
  * encode the whole query again. An address that already says where it came from stays as it is.
  */
 export const withReferral = (address: string, campaign: ReferralCampaign): string => {
-  const url = URL.parse(address);
+  const url = parseUrl(address);
   if (!url || !url.protocol.startsWith('http') || url.searchParams.has('utm_source')) {
     return address;
   }
